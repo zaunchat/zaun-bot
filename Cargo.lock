@@ -162,6 +162,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-music"
+version = "0.1.0"
+dependencies = [
+ "zaun-bot",
+]
+
+[[package]]
 name = "example-ping"
 version = "0.1.0"
 dependencies = [
@@ -170,6 +177,13 @@ dependencies = [
 
 [[package]]
 name = "example-poll-buttons"
+version = "0.1.0"
+dependencies = [
+ "zaun-bot",
+]
+
+[[package]]
+name = "example-welcome-dm"
 version = "0.1.0"
 dependencies = [
  "zaun-bot",

@@ -43,6 +43,7 @@ Grants are **permission bits** (through the managed role) and **capabilities**:
 | `presence` | receive online-status events |
 | `timers` | schedule timers |
 | `attachments` | upload files for its messages |
+| `voice` | join voice channels and play audio ([voice and music](voice-and-music.md)) |
 | `storage_bytes` | size of its private key-value store |
 | `network` | the internet hosts it may contact over HTTPS |
 

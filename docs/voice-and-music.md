@@ -1,0 +1,105 @@
+# Voice and music
+
+A bot with the `voice` capability can join a voice channel and play audio: a music bot, a
+soundboard, text-to-speech, an alarm. The **host** joins as the bot and sends the audio in
+real time. The bot only says what to play, so a guest never runs a codec, a network stack or a
+clock.
+
+```rust
+use zaun_bot::Voice;
+
+Voice::join(channel_id)?;                                         // returns once audio can flow
+Voice::play_url("https://music.example.org/intro.opus", Some("Intro"))?;
+Voice::enqueue_url("https://music.example.org/song.opus", Some("Song"))?;
+Voice::pause();
+Voice::resume();
+Voice::skip();
+Voice::stop();                                                    // and clear the queue
+Voice::leave();
+```
+
+The complete bot is [`examples/rust/music`](../examples/rust/music): `/join`, `/play`, `/queue`,
+`/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message.
+
+## What the bot needs
+
+```toml
+# zaun-bot.toml
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "CONNECT", "SPEAK"]
+
+[capabilities]
+voice = true                       # join voice channels and play audio
+network = ["music.example.org"]    # where play_url may fetch from
+```
+
+- `voice` is a capability the owner grants, within the operator's ceiling
+  (`[bots] allow_voice`, on by default). Every member can see it on the bot card.
+- `CONNECT` and `SPEAK` apply exactly as for members, per channel. A bot without `SPEAK` (or
+  server-muted) stays in the channel and its player pauses itself.
+- `play_url` fetches through the bot's `network` grant, with the same checks as
+  [`http`](storage-timers-http.md): `https://` only, no private addresses, no redirects. The
+  server learns the host's network address.
+
+## Audio sources
+
+Nothing is transcoded. Audio is **Opus**, the codec every Zaun client plays:
+
+| Source | Call | Notes |
+|---|---|---|
+| An `https://` Ogg Opus file or stream (`.opus`, `.ogg` holding Opus) | `Voice::play_url`, `Voice::enqueue_url` | Fetched by the host as it plays; ≤ 128 MiB |
+| Ogg Opus bytes the bot holds | `Voice::play_ogg` | ≤ 16 MiB per call |
+| Opus packets the bot makes | `Voice::start_stream`, `Voice::push_opus`, `Voice::end_stream` | 2.5–120 ms per packet, ≤ 1 000 bytes; `BUSY` past 3 s buffered |
+
+To play MP3, FLAC or anything else, convert it to Opus once, before publishing it:
+
+```sh
+ffmpeg -i song.flac -c:a libopus -b:a 128k -vbr on -frame_duration 20 song.opus
+```
+
+A bot that synthesises audio (text to speech, tones) encodes Opus itself and pushes packets:
+
+```rust
+Voice::start_stream(Some("Announcement"))?;
+for chunk in opus_packets.chunks(25) {            // 25 × 20 ms = 0.5 s per call
+    loop {
+        match Voice::push_opus(chunk) {
+            Ok(_buffered_ms) => break,
+            Err(e) if e.code == "BUSY" => { /* try again on the next timer */ break }
+            Err(e) => return Err(e),
+        }
+    }
+}
+Voice::end_stream();
+```
+
+## Queue and state
+
+`play_*` replaces the current track; `enqueue_url` adds to the queue (≤ 100 tracks).
+`Voice::state()` answers the channel, the player's status (`Idle`, `Playing`, `Paused`, or
+`AutoPaused` while nobody can hear), the current title and the queued titles.
+
+## Events
+
+Implement `Bot::on_voice_event`:
+
+| Event | When |
+|---|---|
+| `TrackStart(title)` / `TrackEnd(title)` | a track starts; it played out, was skipped, stopped, or failed |
+| `TrackError(text)` | a track could not be fetched or read (the text names no URL) |
+| `MemberJoined(id)` / `MemberLeft(id)` | someone joined or left the bot's channel |
+| `Ended(reason)` | the bot's stay ended: it left, was moved or disconnected by a moderator, or the host or relay went away |
+
+## How it works
+
+The host runs a voice participant for the bot (`zaun-voice`, the same code a member's client
+runs): it publishes the bot's post-quantum key package (X-Wing, signed with the bot member's
+key), wraps a fresh SFrame key to each listener on every join and leave, and sends each Opus
+packet sealed with SFrame through WebRTC and the host's TURN relay. Listeners' clients need
+nothing new: to them the bot is a member speaking. The host keeps the bot member's secret only
+to sign these keys. Incoming audio is never decrypted: a bot joins deafened.
+
+## Not yet
+
+- **Volume** and formats other than Opus: both need an Opus encoder in the host.
+- **Listening** (speech recognition, recording): the bot joins deafened, and no import delivers
+  incoming audio.

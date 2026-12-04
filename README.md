@@ -16,7 +16,8 @@ community. It is a small, signed WebAssembly component that runs **inside your o
 - **Fast.** The bot talks to the community engine in-process. There are no SimpleX round trips
   between bot and host; a warm Rust handler call costs well under a microsecond.
 - **Familiar.** Slash, user and message commands, buttons, selects, Components V2 layouts,
-  modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know.
+  modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know;
+  Discord.js-style events (`on_message_create`, `on_member_join`, …) and direct messages.
 
 > Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and
 > `zbot build`/`pack`/`inspect` work today, and so does the host side (`zaun-bot-runtime` in
@@ -120,9 +121,11 @@ or upload the package from the community settings as the owner.
 | Components V2: section, text display, thumbnail, media gallery, file, separator, container | ✅ | Components V2 |
 | Modals: label, text input, selects, file upload, radio group, checkbox group, checkbox | ✅ | Modals (2025 components) |
 | Embeds | ✅ | Embeds |
-| Events (messages, reactions, members) | ✅ chosen in the manifest | Gateway intents |
+| Events: messages, reactions, members, channels, roles, typing, presence, DMs | ✅ chosen in the manifest by group | Gateway intents + events |
+| Direct messages to members | ✅ capability `dms`; members can turn bot DMs off | DM channels |
 | Message content | privileged capability, visible to every member | Message Content intent |
 | Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
+| Voice channels: play Ogg Opus files and streams, a queue, pause/skip, pushed Opus packets | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
 | Webhooks, premium buttons, polls, activities | ❌ not in Zaun | — |
 
 Differences from Discord are deliberate: pictures are attachments, never URLs; link buttons are
@@ -149,8 +152,8 @@ wit/                  the zaun:bot WIT world: the source of truth
 crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
 sdk/js/               TypeScript SDK @zaun/bot (MIT OR Apache-2.0)
-examples/rust/        ping, poll-buttons, feedback-modal
-examples/ts/          the same three bots in TypeScript
+examples/rust/        ping, poll-buttons, feedback-modal, music, welcome-dm
+examples/ts/          the same five bots in TypeScript
 docs/                 guides and references
 ```
 
@@ -160,7 +163,9 @@ docs/                 guides and references
 [Getting started (Rust)](docs/getting-started-rust.md) ·
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
+[Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
 [Embeds](docs/embeds.md) · [Storage, timers, HTTP](docs/storage-timers-http.md) ·
+[Voice and music](docs/voice-and-music.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md)
@@ -174,6 +179,9 @@ docs/                 guides and references
 - [x] TypeScript SDK `@zaun/bot` (discord.js-style)
 - [ ] `zbot keygen` / `sign` with composite ML-DSA-65 + Ed25519 publisher keys
 - [ ] `zbot dev`: run a bot against an in-memory community with a REPL
+- [x] Voice channels and music (`voice` capability, ADR-0020)
+- [x] Typed events and direct messages (`dms` capability)
+- [ ] Volume and formats other than Opus (needs an Opus encoder in the host)
 - [ ] Go and Python (experimental)
 - [ ] Client UI in Zaun apps: command picker, components, modals, bot cards
 

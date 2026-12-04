@@ -28,7 +28,7 @@ A bot is a type implementing [`Bot`](../crates/zaun-bot/src/bot.rs), exported on
 | `on_component(ctx, ComponentData)` | someone clicked a button or changed a select on the bot's message |
 | `on_modal(ctx, ModalData)` | someone submitted a modal the bot opened |
 | `on_autocomplete(ctx, CommandData) -> Vec<Choice>` | someone is typing in an `autocomplete` option |
-| `on_event(Event)` | an event the manifest subscribed to |
+| `on_ready(ctx, Ready)`, `on_message_create(ctx, Message, is_dm)`, `on_member_join(ctx, Member)`, … | an event the manifest subscribed to ([events](events.md)) |
 | `on_timer(id, tag)` | a timer fired |
 
 ```rust

@@ -97,11 +97,11 @@ jobs:
           npm ci
           npm run build
           cargo build --release --locked --target wasm32-wasip2 \
-            -p example-ping -p example-poll-buttons -p example-feedback-modal
+            -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm
           scripts/check-imports.sh target/wasm32-wasip2/release/*.wasm
           cargo build --release --locked -p zbot
           mkdir -p dist
-          for ex in ping poll-buttons feedback-modal; do
+          for ex in ping poll-buttons feedback-modal music welcome-dm; do
             target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/example-$ex-${GITHUB_REF_NAME}.zbot"
             target/release/zbot build "examples/ts/$ex"
             target/release/zbot pack "examples/ts/$ex" --unsigned -o "dist/example-ts-$ex-${GITHUB_REF_NAME}.zbot"
