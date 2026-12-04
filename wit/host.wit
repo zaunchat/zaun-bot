@@ -20,6 +20,22 @@ interface messages {
     /// Uploads a file for the bot's next message (capability `attachments`). Returns the
     /// attachment id to put in `message-body.attachments`.
     upload: func(channel-id: id, name: string, mime: string, bytes: list<u8>) -> result<id, host-error>;
+    /// A direct message to member `member-id` (capability `dms`): opens the DM when needed,
+    /// then sends. Returns the DM's channel id and the message id.
+    dm: func(member-id: id, body: message-body) -> result<tuple<id, id>, host-error>;
+}
+
+/// Direct-message channels with members (capability `dms`, specification §8.15). The member
+/// decides: `FORBIDDEN` (`dms_closed`) when they turned DMs from bots off or closed this one.
+interface dms {
+    use types.{id, host-error, channel};
+
+    /// `dm.open`: the DM with `member-id`, created when there is none.
+    open: func(member-id: id) -> result<channel, host-error>;
+    /// `dm.close`: hides it from the bot's list.
+    close: func(channel-id: id) -> result<_, host-error>;
+    /// `dm.list`: the DMs the bot has open.
+    list-open: func() -> result<list<channel>, host-error>;
 }
 
 /// Answers to interactions (§8.14). Only the bot that received an interaction may answer it.
@@ -128,6 +144,7 @@ world bot {
     import messages;
     import interactions;
     import commands;
+    import dms;
     import community;
     import storage;
     import http;

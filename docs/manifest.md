@@ -9,7 +9,7 @@ version = "1.2.0"                  # MAJOR.MINOR.PATCH[-pre]; updates must incre
 name = "Weather"                   # the bot member's display name, 1-32
 description = "Forecasts on demand."   # ≤ 400
 permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS"]   # names from permissions.md
-events = ["message.created"]       # event types to receive (default: only interactions)
+events = ["messages", "members"]   # event types or groups, or "*" (default: only interactions); see events.md
 update_url = "https://example.org/weather/"   # optional, https only
 
 [capabilities]
@@ -18,6 +18,7 @@ members = false                    # list members
 presence = false                   # online status
 timers = true                      # schedule timers
 attachments = false                # upload files
+dms = false                        # direct messages with members (see direct-messages.md)
 storage_bytes = 1048576            # private key-value storage (≤ 1 GiB)
 network = ["api.open-meteo.com"]   # HTTPS hosts; "*.example.org" allowed as a leading label
 

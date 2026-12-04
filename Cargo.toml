@@ -6,6 +6,7 @@ members = [
     "examples/rust/ping",
     "examples/rust/poll-buttons",
     "examples/rust/feedback-modal",
+    "examples/rust/welcome-dm",
 ]
 
 [workspace.package]

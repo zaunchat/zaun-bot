@@ -32,6 +32,8 @@ mod button;
 mod command;
 mod context;
 mod embed;
+mod events;
+mod export;
 mod layout;
 mod modal;
 mod options;
@@ -52,7 +54,7 @@ pub mod bindings {
 
 pub use bindings::zaun::bot::types;
 pub use bindings::zaun::bot::{
-    commands, community, http, interactions, log, messages, storage, timers,
+    commands, community, dms, http, interactions, log, messages, storage, timers,
 };
 
 pub use body::Reply;
@@ -61,6 +63,7 @@ pub use button::Button;
 pub use command::{SlashCommand, SubCommand, SubCommandGroup};
 pub use context::Context;
 pub use embed::EmbedBuilder;
+pub use events::{EventContext, dispatch};
 pub use layout::{Container, Section, TextDisplay};
 pub use modal::{Modal, TextInput};
 pub use options::{CommandOptionBuilder, Options, text_choice};
@@ -69,13 +72,13 @@ pub use select::{ActionRow, Select};
 /// Everything a typical bot needs.
 pub mod prelude {
     pub use crate::types::{
-        ApplicationCommand, Choice, ChoiceValue, CommandData, ComponentData, Event, HostError,
-        ModalData,
+        ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
+        HostError, Member, Message, ModalData, Reaction, Ready,
     };
     pub use crate::{
         ActionRow, Bot, Button, CommandOptionBuilder, Config, Container, Context, EmbedBuilder,
-        Modal, Options, Reply, Section, Select, SlashCommand, SubCommand, SubCommandGroup,
-        TextDisplay, TextInput, export_bot, log_info, text_choice,
+        EventContext, Modal, Options, Reply, Section, Select, SlashCommand, SubCommand,
+        SubCommandGroup, TextDisplay, TextInput, export_bot, log_info, text_choice,
     };
 }
 

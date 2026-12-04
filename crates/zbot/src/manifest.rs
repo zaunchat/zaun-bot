@@ -38,6 +38,9 @@ pub struct Capabilities {
     pub timers: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<bool>,
+    /// Direct messages with members (§8.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dms: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
