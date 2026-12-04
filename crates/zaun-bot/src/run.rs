@@ -42,7 +42,7 @@ std::thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// `on-event`: remembers `ready`, then calls [`Bot::on_event`] with an [`EventContext`].
+/// `on-event`: remembers `ready`, then calls [`Bot::on_event`] with an [`EventContext`](crate::EventContext).
 pub fn event<B: Bot>(bot: &mut B, event: crate::types::Event) {
     if let crate::types::Event::Ready(r) = &event {
         ME.with_borrow_mut(|me| *me = Some(r.clone()));
