@@ -240,3 +240,25 @@ WIT: a new interface `audio` (`open`, `write-opus`, `write-pcm`, `buffered-ms`, 
   application by rate. It shares the encoder with volume (section 7), which also applies to the
   stream.
 - 0.1.0 bots do not import `audio`, and get neither event (drop them).
+
+## 9. Mentions
+
+The WIT is unchanged (`mentions` on `message-body` and `message`, both 0.1.0 and 0.2.0); the
+SDKs build and read it. What a host must do so bots get what [mentions](mentions.md) says:
+
+- **Honour** `mentions` on every message a bot sends (`message.send`, interaction replies and
+  follow-ups): `@everyone` and roles that are not mentionable only with `MENTION_EVERYONE`;
+  drop members not in the community and unknown roles, without an error.
+- **Keep them.** Store the honoured member and role mentions with the message, so
+  `messages.history` returns them as `message.created` carried them.
+- **Edits.** `messages.edit` and the interaction edits pass `mentions`: when present they
+  replace the message's mentions, honoured the same way (naming anyone needs
+  `SEND_MESSAGES`), and `message.updated` carries them; when absent the mentions stay and
+  `message.updated` omits them (the bot then gets an empty `mentions`).
+- **Message content.** A bot without `message_content` gets a message whole when its stored
+  `mentions.members` names the bot: live, in `messages.history`, and in its edits.
+
+zaun-host does all of this from zaun-community commits 3706538, cd88bc6 and 6fc1166 (not in a
+release yet). An older host honours and delivers mentions on new messages only: history
+returns `everyone` alone, edits ignore `mentions`, and a mentioned bot without
+`message_content` reads the message only live.

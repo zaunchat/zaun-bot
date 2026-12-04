@@ -58,6 +58,11 @@ The message as members receive it carries what the host kept.
 An edit with mentions replaces the message's mentions; an edit without them (`mentions` absent,
 no `mention_*` call) leaves them as they were. `.mentions(mention::none())` or `mentions: {}`
 clears them. This works for `message.edit` and for interaction edits (`editReply`, `update`).
+Naming anyone in an edit needs `SEND_MESSAGES`, as a new message does.
+
+Edits with mentions, mentions in history and the history of a mentioned bot (below) need a
+host that keeps mentions with the message ([host requirements](host-requirements.md#9-mentions));
+an older host ignores mentions on edits and returns only `everyone` in history.
 
 ## Reading
 

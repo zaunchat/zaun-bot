@@ -25,8 +25,10 @@ test('the text of a mention, for members, roles and everyone', () => {
 });
 
 test('parseMentions finds each well-formed id once, within the limits', () => {
-  const found = parseMentions(`hi <@${A}> <@!${A}> <@&${B}> @everyone <@${B}x> <@&short>`);
-  assert.deepEqual(found, { everyone: true, members: [A], roles: [B] });
+  // `<@ x` and `<@&` are not tags; the well-formed tags right after them still count.
+  const C = 'CCCCCCCCCCCCCCCCCCCCCg';
+  const found = parseMentions(`hi <@ x <@${C}> <@${A}> <@!${A}> <@&<@&${B}> @everyone <@${B}x> <@&short>`);
+  assert.deepEqual(found, { everyone: true, members: [C, A], roles: [B] });
   assert.equal(isId('AAAAAAAAAAAAAAAAAAAAAB'), false, 'a 16-byte id ends in A, Q, g or w');
   const many = Array.from({ length: 60 }, (_, n) => `<@${String(n).padStart(21, '0')}A>`).join(' ');
   assert.equal(parseMentions(many).members.length, 50);

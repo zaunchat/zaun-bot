@@ -55,7 +55,13 @@ pub fn parse(content: &str) -> Mentions {
     let mut rest = content;
     while let Some(start) = rest.find("<@") {
         rest = &rest[start + 2..];
-        let Some(end) = rest.find('>') else { break };
+        // A tag ends at the first `>`; a `<` or a space first means this was not one.
+        let end = rest
+            .find(|c: char| c == '>' || c == '<' || c.is_whitespace())
+            .unwrap_or(rest.len());
+        if !rest[end..].starts_with('>') {
+            continue;
+        }
         let inner = &rest[..end];
         let (is_role, id) = match inner.as_bytes().first() {
             Some(b'&') => (true, &inner[1..]),
@@ -129,10 +135,12 @@ mod tests {
 
     #[test]
     fn parse_finds_members_roles_and_everyone_once_each() {
-        let text = format!("hi <@{A}> <@!{A}> <@&{B}> @everyone <@{B}x> <@&short>");
+        // `<@ x` and `<@&` are not tags; the well-formed tags right after them still count.
+        const C: &str = "CCCCCCCCCCCCCCCCCCCCCg";
+        let text = format!("hi <@ x <@{C}> <@{A}> <@!{A}> <@&<@&{B}> @everyone <@{B}x> <@&short>");
         let m = parse(&text);
         assert!(m.everyone);
-        assert_eq!(m.members, vec![A.to_owned()]);
+        assert_eq!(m.members, vec![C.to_owned(), A.to_owned()]);
         assert_eq!(m.roles, vec![B.to_owned()]);
         assert_eq!(member(A), format!("<@{A}>"));
         assert_eq!(role(B), format!("<@&{B}>"));
