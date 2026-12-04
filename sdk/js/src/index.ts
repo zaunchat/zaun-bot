@@ -9,6 +9,8 @@ export { Bot, type Command } from './bot.js';
 export type { BotEvents } from './events.js';
 export { EventContext, type EventMessage, type Me } from './context.js';
 export { dms } from './dms.js';
+export { Member, MemberRoles } from './member.js';
+export { Message } from './message-object.js';
 export { Activity, presence, type PresenceStatus } from './presence.js';
 export { voice, type TrackOptions, type VoiceState } from './voice.js';
 export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse } from './api.js';

@@ -4,6 +4,8 @@ import type * as wit from 'zaun:bot/types@0.2.0';
 import type { Bot } from './bot.js';
 import type { EventContext, EventMessage, Me } from './context.js';
 import type { Interaction } from './interactions/index.js';
+import { Member, member } from './member.js';
+import { message } from './message-object.js';
 
 /** Handlers may return anything (a reply's id, a promise); the result is ignored. */
 type Maybe<_T> = unknown;
@@ -33,8 +35,8 @@ export interface BotEvents {
   messageReactionAdd: On<wit.Reaction>;
   messageReactionRemove: On<wit.Reaction>;
   /** (`members`, capability `members`) discord.js `guildMemberAdd`. */
-  memberAdd: On<wit.Member>;
-  memberUpdate: On<wit.Member>;
+  memberAdd: On<Member>;
+  memberUpdate: On<Member>;
   /** A member left, was kicked or banned: its id. */
   memberRemove: On<string>;
   /** This bot was removed (kicked or banned): the reason. */
@@ -79,7 +81,7 @@ export interface BotEvents {
   error: (error: Error) => Maybe<void>;
 }
 
-const msg = (e: wit.MessageEvent): EventMessage => ({ ...e.message, isDM: e.isDm });
+const msg = (e: wit.MessageEvent): EventMessage => Object.assign(message(e.message), { isDM: e.isDm });
 
 /** Emits the `BotEvents` form of a WIT event. */
 export function emitEvent(bot: Bot, e: wit.Event, ctx: EventContext): void {
@@ -91,8 +93,8 @@ export function emitEvent(bot: Bot, e: wit.Event, ctx: EventContext): void {
     case 'messages-bulk-deleted': return bot.emit('messageDeleteBulk', e.val, ctx);
     case 'reaction-added': return bot.emit('messageReactionAdd', e.val, ctx);
     case 'reaction-removed': return bot.emit('messageReactionRemove', e.val, ctx);
-    case 'member-joined': return bot.emit('memberAdd', e.val, ctx);
-    case 'member-updated': return bot.emit('memberUpdate', e.val, ctx);
+    case 'member-joined': return bot.emit('memberAdd', member(e.val), ctx);
+    case 'member-updated': return bot.emit('memberUpdate', member(e.val), ctx);
     case 'member-left': return bot.emit('memberRemove', e.val, ctx);
     case 'member-removed': return bot.emit('removed', e.val, ctx);
     case 'member-roles-updated': return bot.emit('memberRolesUpdate', e.val, ctx);

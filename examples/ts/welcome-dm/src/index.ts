@@ -7,10 +7,10 @@ let greeted = 0;
 
 bot.on('ready', (me) => bot.log.info(`welcome bot ${me.memberId} is up`));
 
-bot.on('memberAdd', (member, ctx) => {
-  if (member.botId) return;
+bot.on('memberAdd', (member) => {
+  if (member.bot) return;
   try {
-    ctx.dm(member.memberId, `Welcome, ${member.displayName}! Reply here if you have a question, or type \`rules\` to see them.`);
+    member.send(`Welcome, ${member.displayName}! Reply here if you have a question, or type \`rules\` to see them.`);
     greeted += 1;
   } catch (e) {
     // The member turned DMs from bots off: respect it.
@@ -23,12 +23,12 @@ bot.on('messageCreate', (message, ctx) => {
   const answer = message.content.trim().toLowerCase() === 'rules'
     ? '1. Be kind. 2. No spam. 3. Have fun.'
     : 'Thanks! A moderator will read this soon.';
-  ctx.reply(message, answer);
+  message.reply(answer);
 });
 
 bot.command(new SlashCommandBuilder().setName('dm-me').setDescription('Get a direct message from the welcome bot'), (i) => {
   try {
-    bot.messages.dm(i.member.memberId, 'Hi! What can I help you with?');
+    i.member.send('Hi! What can I help you with?');
     i.reply({ content: 'Check your direct messages.', ephemeral: true });
   } catch {
     i.reply({ content: "I can't message you: you have direct messages from bots turned off.", ephemeral: true });

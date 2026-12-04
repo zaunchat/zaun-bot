@@ -18,15 +18,15 @@ impl Bot for Welcome {
         log_info!("welcome bot {} is up", me.member_id);
     }
 
-    fn on_member_join(&mut self, ctx: EventContext, member: Member) {
-        if member.bot_id.is_some() {
+    fn on_member_join(&mut self, _ctx: EventContext, member: Member) {
+        if member.is_bot() {
             return;
         }
         let text = format!(
             "Welcome, {}! Reply here if you have a question, or type `rules` to see them.",
             member.display_name
         );
-        match ctx.dm(&member.member_id, text) {
+        match member.send(text) {
             Ok(_) => self.greeted += 1,
             // The member turned DMs from bots off: respect it.
             Err(e) => log_info!("no welcome DM for {}: {}", member.member_id, e.code),
@@ -42,15 +42,14 @@ impl Bot for Welcome {
         } else {
             "Thanks! A moderator will read this soon."
         };
-        let _ = ctx.reply_to(&message, answer);
+        let _ = message.reply(answer);
     }
 
     fn on_command(&mut self, ctx: Context, command: CommandData) {
         if command.name != "dm-me" {
             return;
         }
-        let member_id = ctx.member.member_id.clone();
-        let answer = match ctx.dm(&member_id, "Hi! What can I help you with?") {
+        let answer = match ctx.member.send("Hi! What can I help you with?") {
             Ok(_) => "Check your direct messages.",
             Err(_) => "I can't message you: you have direct messages from bots turned off.",
         };

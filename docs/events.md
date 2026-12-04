@@ -56,16 +56,16 @@ impl Bot for Greeter {
             return; // never answer yourself
         }
         if message.content.contains("hello") {
-            let _ = ctx.react(&message, "👋");
-            let _ = ctx.reply_to(&message, "Hello!");
+            let _ = message.react("👋");
+            let _ = message.reply("Hello!");
         }
         if is_dm {
             let _ = ctx.send(&message.channel_id, "Thanks for writing.");
         }
     }
 
-    fn on_member_join(&mut self, ctx: EventContext, member: Member) {
-        let _ = ctx.dm(&member.member_id, "Welcome!"); // capability `dms`
+    fn on_member_join(&mut self, _ctx: EventContext, member: Member) {
+        let _ = member.send("Welcome!"); // capability `dms`
     }
 }
 
@@ -85,14 +85,14 @@ bot.on('ready', (me) => bot.log.info(`up as ${me.memberId}`));
 bot.on('messageCreate', (message, ctx) => {
   if (ctx.isMe(message.authorId)) return; // never answer yourself
   if (message.content.includes('hello')) {
-    ctx.react(message, '👋');
-    ctx.reply(message, 'Hello!');
+    message.react('👋');
+    message.reply('Hello!');
   }
   if (message.isDM) ctx.send(message.channelId, 'Thanks for writing.');
 });
 
-bot.on('memberAdd', (member, ctx) => {
-  ctx.dm(member.memberId, 'Welcome!'); // capability `dms`
+bot.on('memberAdd', (member) => {
+  member.send('Welcome!'); // capability `dms`
 });
 
 export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
@@ -112,6 +112,26 @@ export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onT
 | `on_community_update`, `on_commands_update` | `communityUpdate`, `commandsUpdate` |
 | `on_dm_open` / `on_dm_close` | `dmCreate` / `dmDelete` |
 | `on_raw` | `raw` |
+
+Members and messages carry their own actions, in events, interactions (`ctx.member`,
+`interaction.member`, a component's message, resolved options) and reads
+(`community.getMember`, `messages.history`):
+
+| Rust | TypeScript | Does |
+|---|---|---|
+| `member.send(reply)` | `member.send(payload)` | a direct message (capability `dms`) |
+| `member.kick(reason)` | `member.kick(reason?)` | removes them (`KICK_MEMBERS`) |
+| `member.timeout(until, reason)` | `member.timeout(until \| null, reason?)` | times them out (`TIMEOUT_MEMBERS`) |
+| `member.add_role(id)` / `remove_role(id)` / `has_role(id)` | `member.roles.add(id)` / `remove(id)` / `has(id)` | roles (`MANAGE_ROLES`) |
+| `member.is_bot()` | `member.bot` | whether it is a bot |
+| `message.reply(reply)` | `message.reply(payload)` | answers in the same channel |
+| `message.react(emoji)` / `unreact(emoji)` | `message.react(emoji)` / `unreact(emoji)` | reactions |
+| `message.edit(reply)` / `delete()` | `message.edit(payload)` / `delete()` | the bot's own messages (or any, with `MANAGE_MESSAGES`, for delete) |
+
+TypeScript members and messages keep every field of the WIT record (`memberId`,
+`content`, ...) and add discord.js's `id`, `joinedTimestamp` and `createdTimestamp`.
+
+The context offers the same by id, for when you hold only an id:
 
 | `EventContext` | Does |
 |---|---|

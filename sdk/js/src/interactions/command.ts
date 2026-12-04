@@ -5,6 +5,8 @@ import { Limits } from '../limits.js';
 import { count } from '../validate.js';
 import { BaseInteraction, ModalCapableInteraction } from './base.js';
 import { CommandInteractionOptionResolver } from './options.js';
+import { Member, member } from '../member.js';
+import { type Message, message } from '../message-object.js';
 
 /** A choice returned to autocomplete. */
 export interface AutocompleteChoice {
@@ -43,8 +45,8 @@ export class UserContextMenuCommandInteraction extends CommandInteraction {
   get targetId(): string {
     return this.command.targetId ?? '';
   }
-  get targetMember(): wit.Member | undefined {
-    return this.command.resolved.members.find((m) => m.memberId === this.targetId);
+  get targetMember(): Member | undefined {
+    return member(this.command.resolved.members.find((m) => m.memberId === this.targetId));
   }
 }
 
@@ -56,8 +58,8 @@ export class MessageContextMenuCommandInteraction extends CommandInteraction {
   get targetId(): string {
     return this.command.targetId ?? '';
   }
-  get targetMessage(): wit.Message | undefined {
-    return this.command.resolved.messages.find((m) => m.messageId === this.targetId);
+  get targetMessage(): Message | undefined {
+    return message(this.command.resolved.messages.find((m) => m.messageId === this.targetId));
   }
 }
 

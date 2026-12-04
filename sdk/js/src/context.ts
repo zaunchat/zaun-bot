@@ -5,6 +5,7 @@ import { call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
 import { type Activity, type PresenceStatus, presence } from './presence.js';
 import * as w from './wit.js';
+import type { Message } from './message-object.js';
 
 /** Who the bot is in its community, from the host's `ready` event. */
 export interface Me {
@@ -17,7 +18,7 @@ export interface Me {
 }
 
 /** A message as events deliver it, with whether it is in a DM with the bot. */
-export type EventMessage = wit.Message & { readonly isDM: boolean };
+export type EventMessage = Message & { readonly isDM: boolean };
 
 /** Passed to every event listener. */
 export class EventContext {

@@ -24,25 +24,27 @@ dms = true
 ## Sending
 
 ```rust
-// From any event handler:
-let (channel_id, message_id) = ctx.dm(&member_id, "Hi! Your report was received.")?;
+// To a member you hold (an event's member, a command's invoker):
+let (channel_id, message_id) = member.send("Hi! Your report was received.")?;
 
 // From a command handler, to the person who used it:
-let me = ctx.member.member_id.clone();
-ctx.dm(&me, Reply::from("Here are your details").embed(details))?;
+ctx.member.send(Reply::from("Here are your details").embed(details))?;
 ctx.reply_ephemeral("Check your direct messages.")?;
+
+// By id only: ctx.dm(&member_id, "...") on either context, or zaun_bot::messages::dm.
 ```
 
 TypeScript:
 
 ```ts
-// From any event listener:
-const { channelId, messageId } = ctx.dm(memberId, 'Hi! Your report was received.');
+// To a member you hold (an event's member, a command's invoker):
+const { channelId, messageId } = member.send('Hi! Your report was received.');
 
 // From a command, to the person who used it:
-bot.messages.dm(interaction.member.memberId, { content: 'Here are your details', embeds: [details] });
+interaction.member.send({ content: 'Here are your details', embeds: [details] });
 interaction.reply({ content: 'Check your direct messages.', ephemeral: true });
 
+// By id only: ctx.dm(memberId, ...) or bot.messages.dm(memberId, ...)
 // Lower level: bot.dms.open(memberId), bot.dms.close(channelId), bot.dms.listOpen()
 ```
 

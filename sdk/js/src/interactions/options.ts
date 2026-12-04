@@ -2,6 +2,7 @@
 
 import type * as wit from 'zaun:bot/types@0.2.0';
 import { ZaunValidationError } from '../errors.js';
+import { Member, member } from '../member.js';
 
 function missing(name: string): never {
   throw new ZaunValidationError(`options.${name}`, 'is required but was not given');
@@ -60,11 +61,11 @@ export class CommandInteractionOptionResolver {
   }
 
   /** A user option's member (discord.js: `getUser` / `getMember`). */
-  getUser(name: string, required = false): wit.Member | null {
+  getUser(name: string, required = false): Member | null {
     const id = this.id(name, required);
-    return id === null ? null : this.data.resolved.members.find((m) => m.memberId === id) ?? null;
+    return id === null ? null : member(this.data.resolved.members.find((m) => m.memberId === id)) ?? null;
   }
-  getMember(name: string, required = false): wit.Member | null {
+  getMember(name: string, required = false): Member | null {
     return this.getUser(name, required);
   }
   getChannel(name: string, required = false): wit.Channel | null {
@@ -75,11 +76,11 @@ export class CommandInteractionOptionResolver {
     const id = this.id(name, required);
     return id === null ? null : this.data.resolved.roles.find((r) => r.roleId === id) ?? null;
   }
-  getMentionable(name: string, required = false): wit.Member | wit.Role | null {
+  getMentionable(name: string, required = false): Member | wit.Role | null {
     const id = this.id(name, required);
     if (id === null) return null;
     const r = this.data.resolved;
-    return r.members.find((m) => m.memberId === id) ?? r.roles.find((x) => x.roleId === id) ?? null;
+    return member(r.members.find((m) => m.memberId === id)) ?? r.roles.find((x) => x.roleId === id) ?? null;
   }
   getAttachment(name: string, required = false): wit.Attachment | null {
     const id = this.id(name, required);

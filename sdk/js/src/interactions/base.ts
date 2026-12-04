@@ -5,9 +5,7 @@ import { call } from '../errors.js';
 import { toBody, type MessagePayload } from '../message.js';
 import type { ModalBuilder } from '../builders/modal.js';
 import { interactions } from '../wit.js';
-
-/** The invoker as the bot sees it. */
-export type Member = wit.Member;
+import { Member, member } from '../member.js';
 
 /** Everything an interaction has, whatever its type (discord.js's `BaseInteraction`). */
 export abstract class BaseInteraction {
@@ -16,7 +14,7 @@ export abstract class BaseInteraction {
   /** The bot's id in this community. */
   readonly botId: string;
   readonly channelId: string;
-  /** Who triggered it. */
+  /** Who triggered it: `interaction.member.send(...)` sends them a DM. */
   readonly member: Member;
   /** The bot's effective permissions in the channel. */
   readonly appPermissions: bigint;
@@ -36,7 +34,7 @@ export abstract class BaseInteraction {
     this.id = raw.interactionId;
     this.botId = raw.botId;
     this.channelId = raw.channelId;
-    this.member = raw.member;
+    this.member = member(raw.member);
     this.appPermissions = raw.appPermissions;
     this.locale = raw.locale;
     this.createdTimestamp = Number(raw.createdAt);

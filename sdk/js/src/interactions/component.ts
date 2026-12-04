@@ -3,6 +3,7 @@
 import type * as wit from 'zaun:bot/types@0.2.0';
 import { toBody, type MessagePayload } from '../message.js';
 import { ModalCapableInteraction } from './base.js';
+import { type Message, message } from '../message-object.js';
 
 /** Component types (Discord's numbers). */
 export const ComponentType = {
@@ -17,7 +18,7 @@ export class MessageComponentInteraction extends ModalCapableInteraction {
   readonly customId: string;
   readonly componentType: number;
   /** The message holding the component. */
-  readonly message: wit.Message | undefined;
+  readonly message: Message | undefined;
   /** The WIT component data. */
   readonly component: wit.ComponentData;
 
@@ -26,7 +27,7 @@ export class MessageComponentInteraction extends ModalCapableInteraction {
     this.component = data;
     this.customId = data.customId;
     this.componentType = data.componentType;
-    this.message = raw.message;
+    this.message = message(raw.message);
   }
 
   override isMessageComponent(): this is MessageComponentInteraction { return true; }

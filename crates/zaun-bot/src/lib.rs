@@ -36,6 +36,7 @@ mod events;
 mod export;
 mod layout;
 mod modal;
+mod objects;
 mod options;
 pub mod presence;
 #[doc(hidden)]

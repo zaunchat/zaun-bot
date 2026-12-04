@@ -4,6 +4,8 @@ import type * as wit from 'zaun:bot/types@0.2.0';
 import { ZaunValidationError } from '../errors.js';
 import { toBody, type MessagePayload } from '../message.js';
 import { RepliableInteraction } from './base.js';
+import { Member, member } from '../member.js';
+import { type Message, message } from '../message-object.js';
 
 /** The submitted values by `custom_id` (discord.js's `ModalSubmitFields`). */
 export class ModalSubmitFields {
@@ -36,9 +38,9 @@ export class ModalSubmitFields {
     return this.getField(customId, false)?.value === 'true';
   }
   /** Members chosen in a user select. */
-  getSelectedMembers(customId: string): wit.Member[] {
+  getSelectedMembers(customId: string): Member[] {
     const ids = new Set(this.getStringSelectValues(customId));
-    return this.data.resolved.members.filter((m) => ids.has(m.memberId));
+    return this.data.resolved.members.filter((m) => ids.has(m.memberId)).map((m) => member(m));
   }
   /** Files uploaded in a file upload. */
   getUploadedFiles(customId: string): wit.Attachment[] {
@@ -52,13 +54,13 @@ export class ModalSubmitInteraction extends RepliableInteraction {
   readonly customId: string;
   readonly fields: ModalSubmitFields;
   /** For a modal opened from a component: the message holding it. */
-  readonly message: wit.Message | undefined;
+  readonly message: Message | undefined;
 
   constructor(raw: wit.Interaction, data: wit.ModalData) {
     super(raw);
     this.customId = data.customId;
     this.fields = new ModalSubmitFields(data);
-    this.message = raw.message;
+    this.message = message(raw.message);
   }
 
   override isModalSubmit(): this is ModalSubmitInteraction { return true; }

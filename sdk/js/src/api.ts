@@ -5,6 +5,8 @@ import type { CommandLike } from './builders/command.js';
 import { ZaunError, call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
 import * as w from './wit.js';
+import { Member, member } from './member.js';
+import { Message, message } from './message-object.js';
 
 /** Messages and reactions in channels the bot can see. */
 export const messages = {
@@ -26,9 +28,9 @@ export const messages = {
     call(() => w.messages.unreact(channelId, messageId, emoji));
   },
   /** Up to `limit` (1–100) messages before the sequence `before`. */
-  history(channelId: string, options: { before?: number; limit?: number } = {}): wit.Message[] {
+  history(channelId: string, options: { before?: number; limit?: number } = {}): Message[] {
     const before = options.before === undefined ? undefined : BigInt(options.before);
-    return call(() => w.messages.history(channelId, before, options.limit ?? 50));
+    return call(() => w.messages.history(channelId, before, options.limit ?? 50)).map((m) => message(m));
   },
   /**
    * A direct message to `memberId` (capability `dms`): opens the DM when needed. Returns the
@@ -147,8 +149,8 @@ export const log = Object.fromEntries(levels.map((l) => [l, (...args: unknown[])
 
 /** Reads and moderation, checked by the host against the bot's grants and permissions. */
 export const community = {
-  getMember: (id: string): wit.Member => call(() => w.community.getMember(id)),
-  listMembers: (options: { after?: string; limit?: number } = {}): wit.Member[] => call(() => w.community.listMembers(options.after, options.limit ?? 100)),
+  getMember: (id: string): Member => member(call(() => w.community.getMember(id))),
+  listMembers: (options: { after?: string; limit?: number } = {}): Member[] => call(() => w.community.listMembers(options.after, options.limit ?? 100)).map((m) => member(m)),
   getChannel: (id: string): wit.Channel => call(() => w.community.getChannel(id)),
   listChannels: (): wit.Channel[] => call(() => w.community.listChannels()),
   getRole: (id: string): wit.Role => call(() => w.community.getRole(id)),
