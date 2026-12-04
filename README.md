@@ -16,7 +16,8 @@ community. It is a small, signed WebAssembly component that runs **inside your o
 - **Fast.** The bot talks to the community engine in-process. There are no SimpleX round trips
   between bot and host; a warm Rust handler call costs well under a microsecond.
 - **Familiar.** Slash, user and message commands, buttons, selects, Components V2 layouts,
-  modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know.
+  modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know;
+  Discord.js-style events (`on_message_create`, `on_member_join`, …) and direct messages.
 
 > Status: **alpha**. The WIT interface, the Rust SDK, the examples and `zbot pack`/`inspect`
 > work today. The host side (`zaun-bot-runtime` in
@@ -88,7 +89,8 @@ Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1
 | Components V2: section, text display, thumbnail, media gallery, file, separator, container | ✅ | Components V2 |
 | Modals: label, text input, selects, file upload, radio group, checkbox group, checkbox | ✅ | Modals (2025 components) |
 | Embeds | ✅ | Embeds |
-| Events (messages, reactions, members) | ✅ chosen in the manifest | Gateway intents |
+| Events: messages, reactions, members, channels, roles, typing, presence, DMs | ✅ chosen in the manifest by group | Gateway intents + events |
+| Direct messages to members | ✅ capability `dms`; members can turn bot DMs off | DM channels |
 | Message content | privileged capability, visible to every member | Message Content intent |
 | Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
 | Voice channels: play Ogg Opus files and streams, a queue, pause/skip, pushed Opus packets | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
@@ -118,7 +120,7 @@ wit/                  the zaun:bot WIT world: the source of truth
 crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
 sdk/js/               TypeScript SDK      (planned; MIT OR Apache-2.0)
-examples/rust/        ping, poll-buttons, feedback-modal, music
+examples/rust/        ping, poll-buttons, feedback-modal, music, welcome-dm
 docs/                 guides and references
 ```
 
@@ -127,6 +129,7 @@ docs/                 guides and references
 [Getting started (Rust)](docs/getting-started-rust.md) ·
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
+[Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
 [Embeds](docs/embeds.md) · [Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·

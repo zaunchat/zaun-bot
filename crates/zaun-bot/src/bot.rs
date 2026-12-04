@@ -1,7 +1,11 @@
-//! The [`Bot`] trait and [`export_bot!`](crate::export_bot).
+//! The [`Bot`] trait.
 
-use crate::Context;
-use crate::types::{ApplicationCommand, Choice, CommandData, ComponentData, Event, ModalData};
+use crate::types::{
+    ApplicationCommand, Channel, Choice, CommandData, CommunityProfile, ComponentData, Event, Id,
+    Member, MemberRoles, MemberTimeout, Message, ModalData, Presence, RawEvent, Reaction, Ready,
+    Role, Typing,
+};
+use crate::{Context, EventContext};
 
 /// The operator's per-bot configuration (`key = value` pairs), passed to `init`.
 #[derive(Debug, Clone, Default)]
@@ -22,91 +26,95 @@ impl Config {
 ///
 /// The host calls one handler at a time, so `&mut self` state is safe. State lives only as
 /// long as the instance; use [`crate::storage`] for anything that must survive a restart.
+///
+/// Event handlers run only for events the manifest's `events` asks for (wire types such as
+/// `message.created`, groups such as `messages`, `members`, `dms`, or `*`); see
+/// `docs/events.md`. `on_ready` always runs first.
+#[allow(unused_variables)]
 pub trait Bot: Default + 'static {
     /// The application commands to register when the bot starts.
     fn commands(&mut self, config: &Config) -> Vec<ApplicationCommand> {
-        let _ = config;
         Vec::new()
     }
 
     /// A slash, user or message command was used. Answer within 3 s (or call
     /// [`Context::defer`]); the runtime defers automatically at 2.5 s.
-    fn on_command(&mut self, ctx: Context, command: CommandData) {
-        let _ = (ctx, command);
-    }
+    fn on_command(&mut self, ctx: Context, command: CommandData) {}
 
     /// A button was clicked or a select changed on one of the bot's messages.
-    fn on_component(&mut self, ctx: Context, component: ComponentData) {
-        let _ = (ctx, component);
-    }
+    fn on_component(&mut self, ctx: Context, component: ComponentData) {}
 
     /// A modal the bot opened was submitted.
-    fn on_modal(&mut self, ctx: Context, modal: ModalData) {
-        let _ = (ctx, modal);
-    }
+    fn on_modal(&mut self, ctx: Context, modal: ModalData) {}
 
     /// The invoker is typing in an option with `autocomplete`. Return up to 25 choices.
     fn on_autocomplete(&mut self, ctx: Context, command: CommandData) -> Vec<Choice> {
-        let _ = (ctx, command);
         Vec::new()
     }
 
-    /// An event the manifest subscribed to.
-    fn on_event(&mut self, event: Event) {
-        let _ = event;
+    /// A timer from [`crate::timers`] fired.
+    fn on_timer(&mut self, id: u64, tag: String) {}
+
+    /// Every event; the default calls the typed handlers below. Override it to see events
+    /// raw, before (or instead of) them.
+    fn on_event(&mut self, ctx: EventContext, event: Event) {
+        crate::events::dispatch(self, ctx, event);
     }
 
-    /// A timer from [`crate::timers`] fired.
-    fn on_timer(&mut self, id: u64, tag: String) {
-        let _ = (id, tag);
-    }
+    /// The bot's connection is up: its ids and community. Always the first event.
+    fn on_ready(&mut self, ctx: EventContext, me: Ready) {}
+    /// A message was posted (`messages`). `is_dm`: in a direct message with the bot.
+    fn on_message_create(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
+    /// A message was edited (`messages`).
+    fn on_message_update(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
+    /// A message was deleted (`messages`).
+    fn on_message_delete(&mut self, ctx: EventContext, channel_id: Id, message_id: Id) {}
+    /// Messages were deleted together, by a ban (`messages`).
+    fn on_message_delete_bulk(&mut self, ctx: EventContext, channel_id: Id, ids: Vec<Id>) {}
+    /// A reaction was added (`reactions`).
+    fn on_reaction_add(&mut self, ctx: EventContext, reaction: Reaction) {}
+    /// A reaction was removed (`reactions`).
+    fn on_reaction_remove(&mut self, ctx: EventContext, reaction: Reaction) {}
+    /// A member joined (`members`, capability `members`).
+    fn on_member_join(&mut self, ctx: EventContext, member: Member) {}
+    /// A member changed their name (`members`).
+    fn on_member_update(&mut self, ctx: EventContext, member: Member) {}
+    /// A member left, was kicked or banned (`members`).
+    fn on_member_leave(&mut self, ctx: EventContext, member_id: Id) {}
+    /// The bot itself was removed (`kicked`, `banned`); it stops right after.
+    fn on_removed(&mut self, ctx: EventContext, reason: String) {}
+    /// A member's roles changed (`members`).
+    fn on_member_roles_update(&mut self, ctx: EventContext, roles: MemberRoles) {}
+    /// A member was timed out, or their timeout cleared (`members`).
+    fn on_member_timeout(&mut self, ctx: EventContext, timeout: MemberTimeout) {}
+    /// A channel the bot can see was created (`channels`).
+    fn on_channel_create(&mut self, ctx: EventContext, channel: Channel) {}
+    /// A channel changed (`channels`).
+    fn on_channel_update(&mut self, ctx: EventContext, channel: Channel) {}
+    /// A channel was deleted, or the bot lost access (`channels`).
+    fn on_channel_delete(&mut self, ctx: EventContext, channel_id: Id) {}
+    /// A role was created (`roles`).
+    fn on_role_create(&mut self, ctx: EventContext, role: Role) {}
+    /// A role changed (`roles`).
+    fn on_role_update(&mut self, ctx: EventContext, role: Role) {}
+    /// A role was deleted (`roles`).
+    fn on_role_delete(&mut self, ctx: EventContext, role_id: Id) {}
+    /// Members are typing in a channel the bot can see (`typing`).
+    fn on_typing_start(&mut self, ctx: EventContext, typing: Typing) {}
+    /// A member's presence changed (`presence`, capability `presence`).
+    fn on_presence_update(&mut self, ctx: EventContext, presence: Presence) {}
+    /// The community's settings changed (`community`).
+    fn on_community_update(&mut self, ctx: EventContext, profile: CommunityProfile) {}
+    /// A bot's command list changed (`commands`); its bot id.
+    fn on_commands_update(&mut self, ctx: EventContext, bot_id: Id) {}
+    /// A DM with the bot was opened, by the bot or a member (`dms`, capability `dms`).
+    fn on_dm_open(&mut self, ctx: EventContext, channel: Channel) {}
+    /// The bot closed a DM (`dms`).
+    fn on_dm_close(&mut self, ctx: EventContext, channel_id: Id) {}
+    /// An event without a typed handler: its wire type and JSON body.
+    fn on_raw(&mut self, ctx: EventContext, event: RawEvent) {}
 
     /// Something happened in the bot's voice stay or player ([`crate::Voice`]): a track
     /// started, ended or failed, someone joined or left, or the stay ended.
-    fn on_voice_event(&mut self, event: crate::voice::VoiceEvent) {
-        let _ = event;
-    }
-}
-
-/// Exports a [`Bot`] type as the component's `zaun:bot/bot` implementation.
-///
-/// The type must implement [`Bot`] (and so [`Default`]). Use it once, in the bot crate's
-/// root.
-#[macro_export]
-macro_rules! export_bot {
-    ($bot:ty) => {
-        struct __ZaunBotExport;
-
-        ::std::thread_local! {
-            static __ZAUN_BOT: ::core::cell::RefCell<$bot> =
-                ::core::cell::RefCell::new(<$bot as ::core::default::Default>::default());
-        }
-
-        impl $crate::bindings::Guest for __ZaunBotExport {
-            fn init(
-                config: ::std::vec::Vec<(::std::string::String, ::std::string::String)>,
-            ) -> $crate::types::Registration {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::init(bot, config))
-            }
-            fn on_event(event: $crate::types::Event) {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_event(bot, event))
-            }
-            fn on_interaction(interaction: $crate::types::Interaction) {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::interaction(bot, interaction))
-            }
-            fn on_autocomplete(
-                interaction: $crate::types::Interaction,
-            ) -> ::std::vec::Vec<$crate::types::Choice> {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::autocomplete(bot, interaction))
-            }
-            fn on_timer(id: u64, tag: ::std::string::String) {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_timer(bot, id, tag))
-            }
-            fn on_voice_event(event: $crate::voice::VoiceEvent) {
-                __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_voice_event(bot, event))
-            }
-        }
-
-        $crate::bindings::export!(__ZaunBotExport with_types_in $crate::bindings);
-    };
+    fn on_voice_event(&mut self, event: crate::voice::VoiceEvent) {}
 }

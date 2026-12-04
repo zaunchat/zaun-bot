@@ -131,6 +131,18 @@ impl Context {
     pub fn delete_original(&self) -> Result<(), HostError> {
         interactions::delete_original(&self.id)
     }
+
+    /// Sends a direct message to a member (capability `dms`), for example the invoker:
+    /// `ctx.dm(&ctx.member.member_id, "details")`. Returns the DM's channel id and the
+    /// message id.
+    ///
+    /// # Errors
+    /// The host's refusal (`FORBIDDEN` with reason `dms_closed` when the member does not take
+    /// DMs from bots).
+    pub fn dm(&self, member_id: &str, reply: impl Into<Reply>) -> Result<(Id, Id), HostError> {
+        let body: MessageBody = reply.into().build();
+        crate::messages::dm(member_id, &body)
+    }
 }
 
 impl From<ModalBuilder> for Modal {

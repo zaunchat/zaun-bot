@@ -10,7 +10,9 @@ community's own host, not a server you operate.
 |---|---|
 | Bot application + OAuth2 invite | a signed `.zbot` package the community's owner installs |
 | Bot token | none: the host gives the bot its own member key and connection |
-| Gateway + intents | `on_event` with the manifest's `events`; `message_content` is a capability shown to every member |
+| Gateway + intents | the manifest's `events` (groups such as `messages`, `members`, `dms`); `message_content`, `members`, `presence` and `dms` are capabilities shown to every member |
+| `messageCreate`, `guildMemberAdd`, `messageReactionAdd`, … | `on_message_create`, `on_member_join`, `on_reaction_add`, … ([events](events.md)) |
+| `user.send()` / DM channels | `ctx.dm(member_id, …)` with capability `dms`; the member can turn bot DMs off ([direct messages](direct-messages.md)) |
 | Interactions endpoint / gateway `INTERACTION_CREATE` | `on_command`, `on_component`, `on_modal`, `on_autocomplete` |
 | `POST /interactions/{id}/{token}/callback` | `ctx.reply`, `defer`, `update_message`, `show_modal`, … |
 | `PATCH /webhooks/{app}/{token}/messages/@original` | `ctx.edit_original` |

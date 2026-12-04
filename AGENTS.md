@@ -10,7 +10,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | Path | What | Licence |
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
-| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `community`, `storage`, `http`, `timers`, `log`) and the `bot` world | MIT OR Apache-2.0 |
+| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `storage`, `http`, `timers`, `log`) and the `bot` world | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`/`sign` (stubs) | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK (planned) | MIT OR Apache-2.0 |
@@ -23,10 +23,10 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolchain.toml
 cargo fmt --all --check
 cargo clippy -p zbot -- -D warnings
-cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music \
+cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm \
   --target wasm32-wasip2 -- -D warnings
 cargo build --release --target wasm32-wasip2 \
-  -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music
+  -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm
 cargo run -p zbot -- pack examples/rust/ping --unsigned -o /tmp/ping.zbot
 cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
@@ -79,6 +79,17 @@ must stay one.
    construction of spec §3.3 from `zaun-community-protocol`. Until it is linked, `keygen` and
    `sign` return "not yet implemented".
 9. Do not commit or push on the user's behalf unless asked; never add AI attribution lines.
+
+## Events and direct messages
+
+- A new event type: add a case to `variant event` in `wit/types.wit`, convert it in
+  zaun-community's `crates/zaun-bot-runtime/src/convert/in_event.rs` (and re-vendor the WIT
+  there), add a handler with a no-op default to `Bot` (`crates/zaun-bot/src/bot.rs`) and its arm
+  in `events::dispatch`, and list it in `docs/events.md` (with its group).
+- Event groups and the capability each needs are defined by the host (zaun-community
+  `command::object::bot_events`); keep `docs/events.md` in step with it.
+- DMs: `messages.dm` (open + send) and the `dms` interface; `ctx.dm(..)` on both contexts. A
+  `dms_closed` refusal is normal, never retry it in a loop.
 
 ## Adding a host function end to end
 

@@ -35,3 +35,20 @@ pub fn autocomplete<B: Bot>(bot: &mut B, interaction: Interaction) -> Vec<Choice
     choices.truncate(25);
     choices
 }
+
+std::thread_local! {
+    /// The bot's identity from its `ready` event, for every later [`EventContext`].
+    static ME: std::cell::RefCell<Option<crate::types::Ready>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// `on-event`: remembers `ready`, then calls [`Bot::on_event`] with an [`EventContext`].
+pub fn event<B: Bot>(bot: &mut B, event: crate::types::Event) {
+    if let crate::types::Event::Ready(r) = &event {
+        ME.with_borrow_mut(|me| *me = Some(r.clone()));
+    }
+    let ctx = crate::EventContext {
+        me: ME.with_borrow(Clone::clone),
+    };
+    bot.on_event(ctx, event);
+}

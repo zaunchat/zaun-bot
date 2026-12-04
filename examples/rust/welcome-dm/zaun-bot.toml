@@ -1,0 +1,12 @@
+app_id = "org.zaun.examples.welcome-dm"
+version = "0.1.0"
+name = "Welcome"
+description = "Greets new members by direct message and answers their replies."
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES"]
+# `members` for member.joined (needs the `members` capability), `dms` for the DM's own
+# events, `messages` for the replies (DMs to a bot always arrive whole).
+events = ["members", "dms", "messages"]
+
+[capabilities]
+members = true
+dms = true

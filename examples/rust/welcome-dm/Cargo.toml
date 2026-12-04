@@ -1,0 +1,16 @@
+[package]
+name = "example-welcome-dm"
+description = "Zaun bot example: welcomes new members by direct message and answers their replies"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zaun-bot = { workspace = true }
+
+[lints]
+workspace = true
