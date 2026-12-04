@@ -1,16 +1,52 @@
 {
   "name": "@zaun/bot",
-  "version": "0.0.0",
-  "description": "TypeScript SDK for Zaun bots (planned)",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for Zaun bots: sandboxed WebAssembly components that run inside your own zaun-host",
   "license": "MIT OR Apache-2.0",
-  "private": true,
   "type": "module",
-  "repository": { "type": "git", "url": "https://github.com/zaunchat/zaun-bot", "directory": "sdk/js" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zaunchat/zaun-bot.git",
+    "directory": "sdk/js"
+  },
+  "homepage": "https://github.com/zaunchat/zaun-bot#readme",
+  "keywords": [
+    "zaun",
+    "bot",
+    "wasm",
+    "component-model",
+    "discord"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "wit",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
-    "types": "jco types ../../wit -o types"
+    "types": "jco guest-types ../../wit --world-name bot -o src/generated",
+    "types:check": "node scripts/check-types.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-generated.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --import ./test/hooks.mjs --test \"test/*.test.mjs\"",
+    "prepack": "npm run build && node scripts/copy-wit.mjs"
   },
   "devDependencies": {
-    "@bytecodealliance/jco": "^1",
-    "@bytecodealliance/componentize-js": "^0"
+    "@bytecodealliance/componentize-js": "0.25.0",
+    "@bytecodealliance/jco": "1.43.0",
+    "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
   }
 }

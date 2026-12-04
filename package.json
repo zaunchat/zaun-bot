@@ -1,0 +1,10 @@
+{
+  "name": "zaun-bot-workspace",
+  "private": true,
+  "workspaces": ["sdk/js", "examples/ts/*"],
+  "scripts": {
+    "build": "npm run build -w @zaun/bot",
+    "test": "npm test -w @zaun/bot",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

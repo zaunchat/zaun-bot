@@ -10,7 +10,7 @@ community's own host, not a server you operate.
 |---|---|
 | Bot application + OAuth2 invite | a signed `.zbot` package the community's owner installs |
 | Bot token | none: the host gives the bot its own member key and connection |
-| Gateway + intents | `on_event` with the manifest's `events`; `message_content` is a capability shown to every member |
+| Gateway + intents | `on_event` (Rust) / `bot.on(..)` (TS) with the manifest's `events`; `message_content` is a capability shown to every member |
 | Interactions endpoint / gateway `INTERACTION_CREATE` | `on_command`, `on_component`, `on_modal`, `on_autocomplete` |
 | `POST /interactions/{id}/{token}/callback` | `ctx.reply`, `defer`, `update_message`, `show_modal`, … |
 | `PATCH /webhooks/{app}/{token}/messages/@original` | `ctx.edit_original` |
@@ -21,6 +21,35 @@ community's own host, not a server you operate.
 | `setTimeout` / cron | `timers` |
 | Any HTTP request | `http::fetch` to granted hosts only |
 | Bot permissions integer in the invite | the manifest's `permissions`, granted through a managed role |
+
+## discord.js → `@zaun/bot`
+
+Most discord.js interaction code ports by changing the import and the entry point.
+
+| discord.js | `@zaun/bot` |
+|---|---|
+| `new Client({ intents })` + `client.login(token)` | `const bot = new Bot()` and `export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports()`; intents are the manifest's `events` |
+| `client.on('ready')` | `bot.on('ready')` (the instance started) |
+| `client.on('interactionCreate', …)` | the same, or `bot.command(..)`, `bot.component(..)`, `bot.modal(..)` |
+| `REST.put(Routes.applicationCommands(..), { body })` | `bot.command(builder, execute)`; the host registers them at start (`setCommands(..)` at run time) |
+| `SlashCommandBuilder`, `ContextMenuCommandBuilder`, option builders | same names and methods |
+| `EmbedBuilder` | same, but `setImage`/`setThumbnail`/icons take **attachment ids** (`bot.messages.upload`), never URLs |
+| `ButtonBuilder`, `ButtonStyle`, `ActionRowBuilder`, select menu builders | same names |
+| `ContainerBuilder`, `SectionBuilder`, `TextDisplayBuilder`, `SeparatorBuilder`, `MediaGalleryBuilder`, `ThumbnailBuilder`, `FileBuilder` | same names; Components V2 is switched on for you when you use them |
+| `ModalBuilder` + `TextInputBuilder` in `ActionRowBuilder`s | `ModalBuilder` + `LabelBuilder` (or `.addTextInput(label, input)`), like Discord's newer modals; plus `RadioGroupBuilder`, `CheckboxGroupBuilder`, `CheckboxBuilder`, `FileUploadBuilder` |
+| `interaction.reply({ content, embeds, components, ephemeral })` | same (`ephemeral: true`, not `flags`) |
+| `deferReply`, `editReply`, `deleteReply`, `followUp`, `showModal`, `update`, `deferUpdate` | same |
+| `interaction.options.getString/getInteger/getUser/getSubcommand/getFocused` | same (`getUser` returns the Zaun member) |
+| `interaction.fields.getTextInputValue` | same, plus `getStringSelectValues`, `getRadioValue`, `getCheckbox`, `getUploadedFiles` |
+| `autocomplete: interaction.respond(choices)` | same; call it before the first `await` |
+| `PermissionFlagsBits.ManageMessages` | same object with Zaun's bits (`TimeoutMembers` for `ModerateMembers`) |
+| `interaction.user.id` | `interaction.userId` (`interaction.member.memberId`) |
+| `channel.send(..)`, `message.react(..)` | `bot.messages.send(channelId, ..)`, `bot.messages.react(channelId, messageId, emoji)` |
+| `allowedMentions` | `mentions: { members, roles, everyone }` (explicit, nothing parsed) |
+| `client.on('messageCreate')`, `guildMemberAdd`, `guildMemberRemove` | `messageCreate`, `memberAdd`, `memberRemove` (subscribe in the manifest's `events`) |
+| `setTimeout` | `bot.timers.after(ms, tag)` + `bot.on('timer')` |
+| `fetch` | `bot.http.fetch(url)` to granted hosts |
+| a database | `bot.storage.getJSON/setJSON` (granted bytes) |
 
 ## Same numbers
 

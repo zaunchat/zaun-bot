@@ -1,0 +1,77 @@
+/** What a bot sends: content, embeds, components, attachments, mentions and flags. */
+
+import type * as wit from 'zaun:bot/types@0.1.0';
+import { ActionRowBuilder } from './builders/components.js';
+import { EmbedBuilder, type EmbedData } from './builders/embed.js';
+import { componentToWit, type TopLevelComponent } from './builders/layout.js';
+import { ZaunValidationError } from './errors.js';
+import { Limits } from './limits.js';
+import { count, text } from './validate.js';
+
+/** A message to send, as discord.js's `MessageCreateOptions` / `InteractionReplyOptions`. */
+export interface MessageOptions {
+  content?: string;
+  embeds?: (EmbedBuilder | EmbedData)[];
+  components?: TopLevelComponent[];
+  /** Attachment ids from `bot.messages.upload` (or `files` uploaded for you by `send`). */
+  attachments?: string[];
+  /** Who is notified. Zaun names mentions explicitly; nothing is parsed from the content. */
+  mentions?: { everyone?: boolean; members?: string[]; roles?: string[] };
+  /** Only the invoker sees it (interaction replies and follow-ups only). */
+  ephemeral?: boolean;
+  /** Mentions do not notify. */
+  silent?: boolean;
+  /** Embeds are not shown. */
+  suppressEmbeds?: boolean;
+  /**
+   * Lay the message out with Components V2 (content and embeds must be empty). Set
+   * automatically when a component other than an action row is used.
+   */
+  componentsV2?: boolean;
+}
+
+/** Anything `reply`, `send`, `followUp` and friends accept. */
+export type MessagePayload = string | MessageOptions | EmbedBuilder;
+
+function options(p: MessagePayload): MessageOptions {
+  if (typeof p === 'string') return { content: p };
+  if (p instanceof EmbedBuilder) return { embeds: [p] };
+  return p;
+}
+
+/** The WIT `message-body` of a payload; `ephemeral` overrides the payload's own flag. */
+export function toBody(payload: MessagePayload, ephemeral?: boolean): wit.MessageBody {
+  const o = options(payload);
+  const embeds = (o.embeds ?? []).map((e) => (e instanceof EmbedBuilder ? e : new EmbedBuilder(e)));
+  count('embeds', embeds.length, 0, Limits.embeds);
+  if (embeds.reduce((n, e) => n + e.length(), 0) > Limits.embedTotal) {
+    throw new ZaunValidationError('embeds', `more than ${Limits.embedTotal} characters in all`);
+  }
+  const components = o.components ?? [];
+  const v2 = o.componentsV2 ?? components.some((c) => !(c instanceof ActionRowBuilder));
+  if (v2 && (o.content || embeds.length)) {
+    throw new ZaunValidationError('content', 'a Components V2 message has no content or embeds');
+  }
+  if (!v2) count('components', components.length, 0, Limits.rows);
+  if (o.content !== undefined) text('content', o.content, 0, Limits.messageContent);
+  const body: wit.MessageBody = {
+    content: o.content,
+    embeds: embeds.map((e) => e.toWit()),
+    components: components.map(componentToWit),
+    attachments: o.attachments ?? [],
+    mentions: o.mentions && {
+      everyone: o.mentions.everyone ?? false,
+      members: o.mentions.members ?? [],
+      roles: o.mentions.roles ?? [],
+    },
+    flags: {
+      ephemeral: ephemeral ?? o.ephemeral ?? false,
+      suppressEmbeds: o.suppressEmbeds ?? false,
+      suppressNotifications: o.silent ?? false,
+      componentsV2: v2,
+    },
+  };
+  const shows = body.content || body.embeds.length || body.components.length || body.attachments.length;
+  if (!shows) throw new ZaunValidationError('content', 'the message shows nothing');
+  return body;
+}

@@ -13,6 +13,18 @@ EmbedBuilder::new()
     .footer("CI bot");
 ```
 
+TypeScript:
+
+```ts
+new EmbedBuilder()
+  .setTitle('Build #412 passed')
+  .setURL('https://ci.example.org/412')
+  .setDescription('All 1 204 tests green.')
+  .setColor(0x2ecc71)
+  .addFields({ name: 'Duration', value: '6 min', inline: true }, { name: 'Commit', value: '`995900c`', inline: true })
+  .setFooter({ text: 'CI bot' });
+```
+
 | Field | Limit |
 |---|---|
 | title | ≤ 256 |

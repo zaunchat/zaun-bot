@@ -1,0 +1,36 @@
+/**
+ * `@zaun/bot`: write Zaun bots in TypeScript. A bot is a WebAssembly component that runs inside
+ * the community's own zaun-host, in a sandbox, with only the permissions it was granted.
+ *
+ * @packageDocumentation
+ */
+
+export { Bot, type Command } from './bot.js';
+export type { BotEvents } from './events.js';
+export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse } from './api.js';
+export { ZaunError, ZaunValidationError } from './errors.js';
+export { Limits } from './limits.js';
+export { PermissionFlagsBits, hasPermission } from './permissions.js';
+export { toBody, type MessageOptions, type MessagePayload } from './message.js';
+export {
+  SlashCommandBuilder, SlashCommandSubcommandBuilder, SlashCommandSubcommandGroupBuilder,
+  ContextMenuCommandBuilder, ApplicationCommandType, ApplicationCommandOptionType, OptionBuilder,
+  type CommandLike,
+} from './builders/command.js';
+export { EmbedBuilder, type EmbedData } from './builders/embed.js';
+export {
+  ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder,
+  UserSelectMenuBuilder, RoleSelectMenuBuilder, MentionableSelectMenuBuilder,
+  ChannelSelectMenuBuilder, ActionRowBuilder, type RowComponent,
+} from './builders/components.js';
+export {
+  TextDisplayBuilder, ThumbnailBuilder, SectionBuilder, MediaGalleryBuilder, FileBuilder,
+  SeparatorBuilder, SeparatorSpacingSize, ContainerBuilder, type MediaGalleryItem,
+  type ContainerComponent, type TopLevelComponent,
+} from './builders/layout.js';
+export {
+  ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, RadioGroupBuilder,
+  CheckboxGroupBuilder, CheckboxBuilder, FileUploadBuilder, type LabelComponent,
+} from './builders/modal.js';
+export * from './interactions/index.js';
+export type { wit } from './wit.js';

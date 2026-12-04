@@ -21,6 +21,25 @@ Reply::new()
     ));
 ```
 
+TypeScript:
+
+```ts
+interaction.reply({
+  content: 'Pick one',
+  components: [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('a').setLabel('Option A').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('b').setLabel('Option B').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setURL('https://zaun.example/help').setLabel('Help'),
+    ),
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder().setCustomId('colour').setPlaceholder('Colour')
+        .addOptions({ label: 'Red', value: 'red' }, { label: 'Blue', value: 'blue' }),
+    ),
+  ],
+});
+```
+
 ## Components V2
 
 `Reply::v2()` (or `Reply::container(..)`) sets `IS_COMPONENTS_V2`: the message then has no
@@ -35,6 +54,23 @@ Reply::new().container(
         .section(Section::with_button(&["Read the notes"], Button::primary("notes", "Open")))
         .row(ActionRow::buttons([Button::success("ok", "Got it")])),
 );
+```
+
+TypeScript:
+
+```ts
+interaction.reply({
+  components: [
+    new ContainerBuilder().setAccentColor(0x5865f2)
+      .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Release 1.2\nEverything new this week.'))
+      .addSeparatorComponents(new SeparatorBuilder())
+      .addSectionComponents(new SectionBuilder()
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('Read the notes'))
+        .setButtonAccessory(new ButtonBuilder().setCustomId('notes').setLabel('Open').setStyle(ButtonStyle.Primary)))
+      .addActionRowComponents(new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('ok').setLabel('Got it').setStyle(ButtonStyle.Success))),
+  ],
+});
 ```
 
 ## Reference
@@ -75,6 +111,17 @@ let modal = Modal::new("report", "Report a problem")
     .input("Details", TextInput::paragraph("details").required(false))
     .select("Area", Select::strings("area", &[("Chat", "chat"), ("Voice", "voice")]));
 ctx.show_modal(modal)?;
+```
+
+TypeScript:
+
+```ts
+interaction.showModal(new ModalBuilder().setCustomId('report').setTitle('Report a problem')
+  .addTextDisplayComponents(new TextDisplayBuilder().setContent('Tell us what happened. Moderators will read it.'))
+  .addTextInput('Summary', new TextInputBuilder().setCustomId('summary').setStyle(TextInputStyle.Short).setMinLength(5).setMaxLength(80))
+  .addTextInput('Details', new TextInputBuilder().setCustomId('details').setStyle(TextInputStyle.Paragraph).setRequired(false))
+  .addLabelComponents(new LabelBuilder().setLabel('Area').setComponent(
+    new StringSelectMenuBuilder().setCustomId('area').addOptions({ label: 'Chat', value: 'chat' }, { label: 'Voice', value: 'voice' }))));
 ```
 
 The host checks a submission against the modal it showed: required inputs present, lengths and

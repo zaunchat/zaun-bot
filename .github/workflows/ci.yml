@@ -108,16 +108,47 @@ jobs:
       - name: The crate publishes on its own (WIT included)
         run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
 
-  sdk-js:
-    name: JS bindings
+  sdk-ts:
+    name: TypeScript SDK
     runs-on: ubuntu-24.04
+    env:
+      ZAUN_TS_COMPONENT_TESTS: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: TypeScript types generate from the WIT
-        run: npx --yes @bytecodealliance/jco types wit -o "$RUNNER_TEMP/types"
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools
+      - run: npm ci
+      - name: Generated WIT declarations are up to date
+        run: npm run types:check -w @zaun/bot
+      - name: Typecheck the SDK and the examples
+        run: npm run typecheck
+      - name: Unit tests, and the ping example as a real component
+        run: npm test
+      - name: Build the TypeScript examples with zbot
+        run: |
+          cargo build --release --locked -p zbot
+          for ex in ping poll-buttons feedback-modal; do
+            target/release/zbot build "examples/ts/$ex"
+          done
+      - name: Imports are only what a zaun-host provides
+        run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
+      - name: Size report
+        run: |
+          {
+            echo "| Example | Component |"
+            echo "|---|---|"
+            for f in examples/ts/*/target/bot.wasm; do
+              echo "| $(basename "$(dirname "$(dirname "$f")")") | $(( $(wc -c < "$f") / 1024 )) KiB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The npm package contents
+        run: npm pack --dry-run -w @zaun/bot
 
   docs:
     name: Rustdoc

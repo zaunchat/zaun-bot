@@ -1,3 +1,7 @@
 /target
 *.zbot
 node_modules/
+.npm-cache/
+sdk/js/dist/
+sdk/js/wit/
+examples/ts/*/target/

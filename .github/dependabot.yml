@@ -15,6 +15,6 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /sdk/js
+    directory: /
     schedule:
       interval: weekly

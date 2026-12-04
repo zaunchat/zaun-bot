@@ -1,12 +1,11 @@
-//! `zbot build`: Rust through cargo, JavaScript through jco.
+//! `zbot build`: Rust through cargo, TypeScript/JavaScript through esbuild and jco.
+
+mod js;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// jco features turned off so the component needs no `wasi:http` (ADR-0019).
-const JCO_DISABLE: [&str; 4] = ["--disable", "http", "--disable", "fetch-event"];
-
-fn status(cmd: &mut Command) -> Result<(), String> {
+pub(crate) fn status(cmd: &mut Command) -> Result<(), String> {
     let program = cmd.get_program().to_string_lossy().into_owned();
     let st = cmd
         .status()
@@ -27,23 +26,7 @@ pub fn run(dir: &Path) -> Result<PathBuf, String> {
                 .current_dir(dir),
         )?;
     } else if dir.join("package.json").exists() {
-        let out = output(dir)?;
-        status(
-            Command::new("npx")
-                .args([
-                    "jco",
-                    "componentize",
-                    "bot.js",
-                    "--wit",
-                    "wit",
-                    "--world-name",
-                    "bot",
-                ])
-                .args(JCO_DISABLE)
-                .arg("-o")
-                .arg(&out)
-                .current_dir(dir),
-        )?;
+        js::build(dir)?;
     } else {
         return Err(format!("{}: no Cargo.toml or package.json", dir.display()));
     }
@@ -55,7 +38,7 @@ pub fn run(dir: &Path) -> Result<PathBuf, String> {
 /// Where `zbot build` puts the component for the project in `dir`.
 pub fn output(dir: &Path) -> Result<PathBuf, String> {
     if dir.join("package.json").exists() {
-        return Ok(dir.join("bot.wasm"));
+        return Ok(js::component(dir));
     }
     let toml = std::fs::read_to_string(dir.join("Cargo.toml")).map_err(|e| e.to_string())?;
     let name = toml

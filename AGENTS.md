@@ -13,8 +13,10 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `community`, `storage`, `http`, `timers`, `log`) and the `bot` world | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`/`sign` (stubs) | AGPL-3.0-only |
-| `sdk/js/` | TypeScript SDK (planned) | MIT OR Apache-2.0 |
+| `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot`, interaction classes | MIT OR Apache-2.0 |
+| `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
 | `examples/rust/*` | example bots, each with a `zaun-bot.toml` | MIT OR Apache-2.0 |
+| `examples/ts/*` | the same bots in TypeScript | MIT OR Apache-2.0 |
 | `docs/` | user documentation | — |
 
 ## Build and test
@@ -32,6 +34,22 @@ cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
 
 The SDK and examples only build for `wasm32-wasip2`; `zbot` is a native binary.
+
+TypeScript (Node 22+; esbuild and jco come from `node_modules`, `zbot build` never downloads):
+
+```sh
+npm ci                                  # the workspace: sdk/js + examples/ts/*
+npm run types:check -w @zaun/bot        # src/generated matches `jco guest-types wit/`
+npm run typecheck                       # the SDK and every example
+npm test                                # builds sdk/js, unit tests with a mock host
+ZAUN_TS_COMPONENT_TESTS=1 npm test      # + builds examples/ts/ping into a component and runs it
+cargo run -p zbot -- build examples/ts/ping   # esbuild → jco componentize → target/bot.wasm
+```
+
+Unit tests import `sdk/js/dist` with `test/hooks.mjs`, which maps every `zaun:bot/*` import to
+the recording mocks in `test/mocks/`. Only `src/wit.ts` imports `zaun:bot/*`; keep it that way.
+The bot's JavaScript engine (StarlingMonkey) has no Unicode property escapes (`\p{…}`) and no
+real timers between calls: don't use either in the SDK.
 
 `scripts/check-imports.sh <component.wasm>...` (needs `wasm-tools`) fails when a component
 imports anything a zaun-host does not provide: only `zaun:bot/*` and WASI `cli`, `io`,
@@ -90,6 +108,11 @@ Example: `messages.pin(channel-id, message-id)`.
 3. `cargo build -p zaun-bot --target wasm32-wasip2`. The bindings regenerate; the function is
    reachable as `zaun_bot::messages::pin`.
 4. If it deserves a helper (a builder, a `Context` method), add it in `crates/zaun-bot/src/`.
+4b. TypeScript: `npm run types -w @zaun/bot` regenerates `sdk/js/src/generated/` (commit it; CI
+   fails when it is stale), then add the typed wrapper in `sdk/js/src/api.ts` (calls go through
+   `call(..)` so errors become `ZaunError`), a mock in `sdk/js/test/mocks/`, and a test. A new
+   interface also needs an import line in `sdk/js/src/wit.ts`. Other branches add interfaces
+   (voice, presence, more events): when they merge, regenerate and wrap them the same way.
 5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
    arguments to the protocol command and submit it on the bot's connection, so the permission
    engine checks it like any member's command.

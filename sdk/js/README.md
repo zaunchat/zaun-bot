@@ -1,23 +1,33 @@
-# @zaun/bot (planned)
+# @zaun/bot
 
-The TypeScript SDK is a **tier-1 target, planned for milestone B5**. It will offer the same
-builders and `Bot` handlers as the Rust SDK (`crates/zaun-bot`).
+The TypeScript SDK for [Zaun](https://github.com/zaunchat/zaun-community) bots: signed WebAssembly
+components that run **inside the community's own zaun-host**, in a sandbox, with only the
+permissions and abilities the owner granted. The API follows discord.js.
 
-Until then you can write a bot in plain JavaScript against the generated bindings:
+```ts
+import { Bot, SlashCommandBuilder } from '@zaun/bot';
 
-```sh
-npm install
-npm run types                      # TypeScript declarations for the zaun:bot world → ./types
-zbot new mybot --lang ts           # a starting point (zbot is the Rust CLI in crates/zbot)
+const bot = new Bot();
+
+bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (interaction) => {
+  interaction.reply('pong 🏓');
+});
+
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
 ```
 
-Build with jco. `zbot build` does this for you; the two `--disable` flags are required, because
-a Zaun host gives bots no `wasi:http` (network goes through `zaun:bot/http`):
+Build it into a component with [`zbot`](https://github.com/zaunchat/zaun-bot#install-zbot):
 
 ```sh
-npx jco componentize bot.js --wit wit --world-name bot \
-  --disable http --disable fetch-event -o bot.wasm
+zbot new mybot --lang ts && cd mybot && npm install
+zbot build && zbot pack --unsigned
 ```
 
-Expect components of about 11 MB (the JavaScript engine is inside) that take about 10 s to
-compile the first time a host loads them; hosts cache the compiled code.
+- Guide: [Getting started (TypeScript)](https://github.com/zaunchat/zaun-bot/blob/main/docs/getting-started-ts.md)
+- Coming from discord.js: [mapping table](https://github.com/zaunchat/zaun-bot/blob/main/docs/discord-migration.md)
+- Components, modals, embeds, storage, timers, HTTP: the [docs](https://github.com/zaunchat/zaun-bot/tree/main/docs)
+
+The package ships the `zaun:bot` WIT (`wit/`) that `zbot build` compiles against, and its type
+declarations (`dist/generated/`) come from that WIT with `jco guest-types`.
+
+Licence: MIT OR Apache-2.0.

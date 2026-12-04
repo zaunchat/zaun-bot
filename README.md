@@ -18,10 +18,10 @@ community. It is a small, signed WebAssembly component that runs **inside your o
 - **Familiar.** Slash, user and message commands, buttons, selects, Components V2 layouts,
   modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know.
 
-> Status: **alpha**. The WIT interface, the Rust SDK, the examples and `zbot pack`/`inspect`
-> work today. The host side (`zaun-bot-runtime` in
-> [zaun-community](https://github.com/zaunchat/zaun-community)), package signing and the
-> TypeScript SDK are in progress. See [the roadmap](#roadmap).
+> Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and
+> `zbot build`/`pack`/`inspect` work today, and so does the host side (`zaun-bot-runtime` in
+> [zaun-community](https://github.com/zaunchat/zaun-community)). Package signing is in
+> progress. See [the roadmap](#roadmap).
 
 ## Install `zbot`
 
@@ -34,6 +34,38 @@ cargo install --git https://github.com/zaunchat/zaun-bot zbot
 ```
 
 Each release also carries the example bots as `.zbot` packages and the WIT package.
+
+## 60-second quickstart (TypeScript)
+
+```sh
+zbot new hello --lang ts && cd hello
+npm install
+zbot build                       # → target/bot.wasm, a WebAssembly component
+zbot pack --unsigned             # → com.example.hello-0.1.0.zbot (development package)
+```
+
+```ts
+import { ActionRowBuilder, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder } from '@zaun/bot';
+
+const bot = new Bot();
+
+bot.command(new SlashCommandBuilder().setName('hello').setDescription('Say hello'), (interaction) => {
+  interaction.reply({
+    content: 'Hello!',
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('wave').setLabel('Wave back').setEmoji('👋').setStyle(ButtonStyle.Primary),
+    )],
+  });
+});
+
+bot.component('wave', (interaction) => interaction.reply({ content: '👋', ephemeral: true }));
+
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+```
+
+If you know discord.js, you already know this API: see
+[Getting started (TypeScript)](docs/getting-started-ts.md) and
+[Coming from Discord](docs/discord-migration.md).
 
 ## 60-second quickstart (Rust)
 
@@ -75,7 +107,7 @@ export_bot!(Hello);
 ```
 
 Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1.0.zbot`
-(planned CLI), or upload the package from the community settings as the owner.
+or upload the package from the community settings as the owner.
 
 ## What a bot can use
 
@@ -103,7 +135,7 @@ bot's connection is the credential (no interaction tokens). See
 | Language | Tier | Status |
 |---|---|---|
 | Rust (`crates/zaun-bot`) | 1 | works; 75–300 KB components |
-| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **planned**; plain JS works today with jco (~11 MB components) |
+| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **ready**: discord.js-style builders and handlers; ~24 MB components (the JavaScript engine is inside), compiled once per host |
 | Go | experimental | planned (wit-bindgen-go, wasip1 + adapter) |
 | Python | experimental | planned (componentize-py) |
 
@@ -116,13 +148,15 @@ Any language that can build a WebAssembly component for the `zaun:bot/bot` world
 wit/                  the zaun:bot WIT world: the source of truth
 crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
-sdk/js/               TypeScript SDK      (planned; MIT OR Apache-2.0)
+sdk/js/               TypeScript SDK @zaun/bot (MIT OR Apache-2.0)
 examples/rust/        ping, poll-buttons, feedback-modal
+examples/ts/          the same three bots in TypeScript
 docs/                 guides and references
 ```
 
 ## Documentation
 
+[Getting started (TypeScript)](docs/getting-started-ts.md) ·
 [Getting started (Rust)](docs/getting-started-rust.md) ·
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
@@ -136,10 +170,11 @@ docs/                 guides and references
 - [x] WIT world `zaun:bot@0.1.0`
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
-- [ ] Host runtime in `zaun-host` (wasmtime, grants, limits) — zaun-community milestone B3
+- [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
+- [x] TypeScript SDK `@zaun/bot` (discord.js-style)
 - [ ] `zbot keygen` / `sign` with composite ML-DSA-65 + Ed25519 publisher keys
 - [ ] `zbot dev`: run a bot against an in-memory community with a REPL
-- [ ] TypeScript SDK; Go and Python (experimental)
+- [ ] Go and Python (experimental)
 - [ ] Client UI in Zaun apps: command picker, components, modals, bot cards
 
 ## Licence

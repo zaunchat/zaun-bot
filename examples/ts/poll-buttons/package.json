@@ -1,0 +1,12 @@
+{
+  "name": "example-ts-poll-buttons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "zbot build ."
+  },
+  "dependencies": {
+    "@zaun/bot": "0.1.0"
+  }
+}

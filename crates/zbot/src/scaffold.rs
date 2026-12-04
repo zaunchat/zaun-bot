@@ -24,24 +24,53 @@ impl Bot for MyBot {
 export_bot!(MyBot);
 "#;
 
-const JS_BOT: &str = r#"// Exports of the zaun:bot/bot world. The TypeScript SDK (@zaun/bot) is planned; until then,
-// use the generated bindings directly. Types: `npx jco types wit -o types`.
-import { respond } from 'zaun:bot/interactions@0.1.0';
+const TS_BOT: &str = r#"import { Bot, SlashCommandBuilder } from '@zaun/bot';
 
-export function init(_config) {
-  return { commands: [{ kind: 'chat-input', name: 'ping', nameLocalizations: [],
-    description: 'Check that the bot is alive', descriptionLocalizations: [], options: [],
-    defaultMemberPermissions: undefined }] };
-}
-export function onEvent(_event) {}
-export function onInteraction(i) {
-  if (i.data.tag === 'command' && i.data.val.name === 'ping') {
-    respond(i.interactionId, { tag: 'message', val: { content: 'pong', embeds: [],
-      components: [], attachments: [], mentions: undefined, flags: {} } });
+const bot = new Bot();
+
+bot.command(
+  new SlashCommandBuilder().setName('ping').setDescription('Check that the bot is alive'),
+  (interaction) => {
+    interaction.reply('pong');
+  },
+);
+
+// The zaun:bot world's exports: the host calls these.
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+"#;
+
+/// Exact versions, as tested with this `zbot`.
+const TS_PACKAGE: &str = r#"{
+  "name": "NAME",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "zbot build .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zaun/bot": "0.1.0"
+  },
+  "devDependencies": {
+    "@bytecodealliance/componentize-js": "0.25.0",
+    "@bytecodealliance/jco": "1.43.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
   }
 }
-export function onAutocomplete(_i) { return []; }
-export function onTimer(_id, _tag) {}
+"#;
+
+const TS_CONFIG: &str = r#"{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src"]
+}
 "#;
 
 fn manifest(name: &str) -> String {
@@ -82,14 +111,14 @@ pub fn run(name: &str, lang: Lang) -> Result<(), String> {
             write(&dir.join("src/lib.rs"), RUST_LIB)?;
         }
         Lang::Ts => {
-            let pkg = format!(
-                "{{\n  \"name\": \"{name}\",\n  \"private\": true,\n  \"type\": \"module\",\n  \
-                 \"devDependencies\": {{\n    \"@bytecodealliance/jco\": \"^1\",\n    \
-                 \"@bytecodealliance/componentize-js\": \"^0\"\n  }}\n}}\n"
+            write(&dir.join("package.json"), &TS_PACKAGE.replace("NAME", name))?;
+            write(&dir.join("tsconfig.json"), TS_CONFIG)?;
+            write(&dir.join("src/index.ts"), TS_BOT)?;
+            write(&dir.join(".gitignore"), "node_modules/\ntarget/\n*.zbot\n")?;
+            println!(
+                "created {name}: `cd {name} && npm install && zbot build && zbot pack --unsigned`"
             );
-            write(&dir.join("package.json"), &pkg)?;
-            write(&dir.join("bot.js"), JS_BOT)?;
-            println!("copy the zaun-bot `wit/` folder into {name}/wit before `zbot build`");
+            return Ok(());
         }
     }
     println!("created {name}: `cd {name} && zbot build && zbot pack --unsigned`");

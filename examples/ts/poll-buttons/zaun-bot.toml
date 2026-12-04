@@ -1,0 +1,7 @@
+app_id = "org.zaun.examples.ts-poll"
+version = "0.1.0"
+name = "Poll"
+description = "Yes/no polls with buttons."
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS"]
+
+[capabilities]

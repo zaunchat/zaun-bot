@@ -1,0 +1,45 @@
+/** Zaun permission bits (permissions.md §1.1), named like discord.js's `PermissionFlagsBits`. */
+export const PermissionFlagsBits = {
+  ViewChannel: 1n << 0n,
+  ManageChannels: 1n << 1n,
+  ManageRoles: 1n << 2n,
+  ManageCommunity: 1n << 3n,
+  ViewAuditLog: 1n << 4n,
+  CreateInvite: 1n << 5n,
+  ManageInvites: 1n << 6n,
+  KickMembers: 1n << 7n,
+  BanMembers: 1n << 8n,
+  TimeoutMembers: 1n << 9n,
+  ManageWebhooks: 1n << 10n,
+  ManageEmojis: 1n << 11n,
+  Administrator: 1n << 12n,
+  ChangeNickname: 1n << 13n,
+  ManageNicknames: 1n << 14n,
+  ApproveMembers: 1n << 15n,
+  SendMessages: 1n << 16n,
+  ReadMessageHistory: 1n << 17n,
+  ManageMessages: 1n << 18n,
+  AttachFiles: 1n << 19n,
+  EmbedLinks: 1n << 20n,
+  AddReactions: 1n << 21n,
+  MentionEveryone: 1n << 22n,
+  CreateThreads: 1n << 23n,
+  ManageThreads: 1n << 24n,
+  SendMessagesInThreads: 1n << 25n,
+  BypassSlowmode: 1n << 26n,
+  UseApplicationCommands: 1n << 27n,
+  Connect: 1n << 32n,
+  Speak: 1n << 33n,
+  Stream: 1n << 34n,
+  Video: 1n << 35n,
+  MuteMembers: 1n << 36n,
+  DeafenMembers: 1n << 37n,
+  MoveMembers: 1n << 38n,
+  ManageReports: 1n << 48n,
+  ManageSafety: 1n << 49n,
+} as const;
+
+/** Whether `bits` holds every bit of `needed`. */
+export function hasPermission(bits: bigint, needed: bigint): boolean {
+  return (bits & needed) === needed;
+}

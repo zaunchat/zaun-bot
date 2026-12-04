@@ -49,6 +49,16 @@ SlashCommand::new("remind", "Reminders")
     .build();
 ```
 
+TypeScript:
+
+```ts
+new SlashCommandBuilder().setName('remind').setDescription('Reminders')
+  .addSubcommand((s) => s.setName('add').setDescription('Add a reminder')
+    .addStringOption((o) => o.setName('what').setDescription('What to remind').setRequired(true))
+    .addIntegerOption((o) => o.setName('minutes').setDescription('In how many minutes').setRequired(true).setMinValue(1).setMaxValue(1440)))
+  .addSubcommand((s) => s.setName('list').setDescription('Your reminders'));
+```
+
 Read values with the [`Options`](../crates/zaun-bot/src/options.rs) trait:
 `cmd.str("what")`, `cmd.int("minutes")`, `cmd.bool(..)`.
 
