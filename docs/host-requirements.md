@@ -159,3 +159,26 @@ WIT (voice): `voice-state.position-ms: u64`, `voice-state.duration-ms: option<u6
     tracks, and while the host has no seeking at all.
   - Listeners hear no gap longer than the fetch.
 - 0.1.0 bots: drop both fields.
+
+## 6. WebM Opus sources
+
+`voice` `source.url` may point at WebM Opus: Opus in WebM/Matroska, `Content-Type:
+audio/webm`, as YouTube serves itag 251 and `yt-dlp -f 251` downloads it. The WIT does not
+change, only what a URL may hold.
+
+- **Demux only.** The packets are already Opus at 48 kHz, so send them unchanged: no decode, no
+  re-encode.
+  - Detect the format from the bytes (EBML magic `1A 45 DF A3`, Ogg `OggS`), not from the URL
+    or `Content-Type`.
+  - Read the `A_OPUS` track's `SimpleBlock`s and `BlockGroup`s, and handle lacing.
+  - Take timing from cluster timecodes and block offsets, ignore video tracks, and skip
+    `CodecDelay`/pre-skip as for Ogg.
+- **Streaming.** Play as it arrives, as for Ogg. Unknown-size segments and clusters (live WebM)
+  must work.
+- **Length and seeking (section 5).** `duration-ms` comes from `Info/Duration`. Seeking uses
+  `Cues` when present, or else answers `UNSUPPORTED`.
+- **Limits.** The same as Ogg URLs: 128 MiB per track, the same grants (`network` or
+  `local_network`), no redirects.
+- **A host without WebM** fails such a track with `track-error("unsupported audio format")`
+  (no URL in the text) and goes on to the next one. `play` itself cannot know the format before
+  fetching, so it still returns `ok`.

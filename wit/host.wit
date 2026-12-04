@@ -142,14 +142,15 @@ interface timers {
 /// Voice channels (capability `voice`, ADR-0020). The host joins as the bot, end-to-end
 /// encrypted like any member, and plays audio for it in real time: the bot only says what to
 /// play. One stay per bot; `CONNECT` and `SPEAK` apply as for members. Nothing is transcoded,
-/// so audio is Opus: Ogg Opus files and streams (`.opus`, `.ogg` holding Opus), or Opus
-/// packets the bot makes.
+/// so audio is Opus: Ogg Opus files and streams (`.opus`, `.ogg` holding Opus), WebM Opus
+/// (`audio/webm`, YouTube's itag 251) on hosts that demux it, or Opus packets the bot makes.
 interface voice {
     use types.{id, host-error};
 
     /// Where a track's audio comes from.
     variant source {
-        /// An `https://` Ogg Opus file or stream, fetched by the host under the bot's
+        /// An `https://` Ogg Opus or WebM Opus file or stream (WebM where the host demuxes it;
+        /// elsewhere a `track-error`), fetched by the host under the bot's
         /// `network` grant (the server learns the host's address) and played as it arrives.
         /// `http://` and `https://` URLs to a `local_network` address are fetched the same
         /// way, without leaving the host's machine or network.

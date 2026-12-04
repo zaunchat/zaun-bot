@@ -4,8 +4,9 @@ import { call } from './errors.js';
 import * as w from './wit.js';
 
 /**
- * Something to play: an Ogg Opus URL (`https://` on a `network` host, or `http://`/`https://`
- * on a `local_network` address; the host checks it), Ogg Opus bytes, or pushed Opus packets.
+ * Something to play: an Ogg Opus or WebM Opus URL (WebM where the host demuxes it), `https://` on
+ * a `network` host or `http://`/`https://` on a `local_network` address (the host checks it);
+ * Ogg Opus bytes; or pushed Opus packets.
  */
 export type TrackOptions =
   | { url: string; title?: string }

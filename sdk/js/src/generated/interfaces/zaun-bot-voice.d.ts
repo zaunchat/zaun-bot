@@ -95,7 +95,8 @@ declare module 'zaun:bot/voice@0.2.0' {
    */
   export type Source = SourceUrl | SourceOgg | SourcePushed;
   /**
-   * An `https://` Ogg Opus file or stream, fetched by the host under the bot's
+   * An `https://` Ogg Opus or WebM Opus file or stream (WebM where the host demuxes it;
+   * elsewhere a `track-error`), fetched by the host under the bot's
    * `network` grant (the server learns the host's address) and played as it arrives.
    * `http://` and `https://` URLs to a `local_network` address are fetched the same
    * way, without leaving the host's machine or network.

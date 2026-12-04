@@ -69,8 +69,18 @@ Nothing is transcoded. Audio is **Opus**, the codec every Zaun client plays:
 | Source | Call | Notes |
 |---|---|---|
 | An `https://` Ogg Opus file or stream (`.opus`, `.ogg` holding Opus) | `Voice::play_url`, `Voice::enqueue_url` | Fetched by the host as it plays; ≤ 128 MiB |
+| An `https://` WebM Opus file or stream (`audio/webm`: Opus in WebM/Matroska, YouTube's itag 251) | `Voice::play_url`, `Voice::enqueue_url` | **Needs host support** (demuxing only, no transcoding); elsewhere a `TrackError`. Same limits |
 | Ogg Opus bytes the bot holds | `Voice::play_ogg` | ≤ 16 MiB per call |
 | Opus packets the bot makes | `Voice::start_stream`, `Voice::push_opus`, `Voice::end_stream` | 2.5–120 ms per packet, ≤ 1 000 bytes; `BUSY` past 3 s buffered |
+
+WebM Opus is what `yt-dlp -f 251` (or `bestaudio[acodec=opus]`) gives. The Opus packets
+inside are the same as in Ogg, so the host only unpacks the container, as for Ogg. On a host
+without WebM support the track fails with `TrackError`. Have the media server repackage it
+instead, which is fast because nothing is re-encoded:
+
+```sh
+ffmpeg -i in.webm -c:a copy -f ogg out.opus      # container only; the audio is untouched
+```
 
 To play MP3, FLAC or anything else, convert it to Opus once, before publishing it:
 
@@ -199,6 +209,7 @@ to sign these keys. Incoming audio is never decrypted: a bot joins deafened.
 
 ## Not yet
 
-- **Volume** and formats other than Opus: both need an Opus encoder in the host.
+- **Volume** and formats other than Opus: both need an Opus encoder in the host. (WebM Opus is
+  Opus, so it needs a demuxer, not an encoder.)
 - **Listening** (speech recognition, recording): the bot joins deafened, and no import delivers
   incoming audio.

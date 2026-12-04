@@ -1,8 +1,8 @@
 //! Voice channels and music (capability `voice`, ADR-0020).
 //!
 //! The host joins as the bot, end-to-end encrypted like any member, and plays audio for it in
-//! real time; the bot only says what to play. Audio is Opus: an `https://` Ogg Opus file or
-//! stream the host fetches (under the bot's `network` grant, or an `http://` server next to
+//! real time; the bot only says what to play. Audio is Opus: an `https://` Ogg Opus (or, on
+//! hosts that demux it, WebM Opus) file or stream the host fetches (under the bot's `network` grant, or an `http://` server next to
 //! the host under its `local_network` grant), Ogg Opus bytes the bot holds, or Opus packets
 //! the bot pushes. Nothing is transcoded.
 //!
