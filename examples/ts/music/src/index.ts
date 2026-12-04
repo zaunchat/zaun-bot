@@ -1,44 +1,16 @@
 // A music bot: `/play` a song by name (through the media server beside the host) or an Ogg Opus
 // URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`, `/skip`,
-// `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message. It leaves when
+// `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`, `/shuffle`,
+// `/clear`, `/loop`; see queue.ts), and buttons on the now-playing message. It leaves when
 // everyone else has left.
 //
 // The host fetches and plays the audio in real time; the bot only says what to play. The media
 // server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without one, or
 // when the host refuses `local_network`, `/play` takes direct URLs only.
-import { ActionRowBuilder, Activity, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { Activity, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { act, bot, controls, queueText, simple } from './bot.js';
 import { resolve, type Found } from './media.js';
-
-const bot = new Bot();
-
-const controls = () => new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId('music:pause').setLabel('Pause').setEmoji('⏸️').setStyle(ButtonStyle.Secondary),
-  new ButtonBuilder().setCustomId('music:resume').setLabel('Resume').setEmoji('▶️').setStyle(ButtonStyle.Secondary),
-  new ButtonBuilder().setCustomId('music:skip').setLabel('Skip').setEmoji('⏭️').setStyle(ButtonStyle.Primary),
-  new ButtonBuilder().setCustomId('music:stop').setLabel('Stop').setEmoji('⏹️').setStyle(ButtonStyle.Danger),
-);
-
-const STATUS = { idle: 'idle', playing: 'playing', paused: 'paused', 'auto-paused': 'waiting for listeners' } as const;
-
-function queueText(): string {
-  const s = bot.voice.state();
-  const lines = [`Now ${STATUS[s.status]}: **${s.current ?? 'nothing'}**`];
-  s.queued.forEach((t, n) => lines.push(`${n + 1}. ${t ?? 'untitled'}`));
-  return lines.join('\n');
-}
-
-/** Runs `f`, answering the invoker privately with its result or the host's refusal. */
-function act(i: Interaction, f: () => string): void {
-  if (!i.isRepliable() || !('reply' in i)) return;
-  try {
-    i.reply({ content: f(), ephemeral: true });
-  } catch (e) {
-    i.reply({ content: `Could not do that: ${e instanceof ZaunError ? e.code : String(e)}`, ephemeral: true });
-  }
-}
-
-const simple = (name: string, description: string, run: () => string) =>
-  bot.command(new SlashCommandBuilder().setName(name).setDescription(description), (i) => act(i, run));
+import './queue.js';
 
 bot.command(
   new SlashCommandBuilder().setName('join').setDescription('Join a voice channel')

@@ -19,6 +19,15 @@ export class ZaunError extends Error {
     this.retryAfterMs = retryAfterMs;
   }
 
+  /**
+   * Whether the host does not implement this call (or this case of it) yet: an older host, or a
+   * feature it lacks, such as volume without an Opus encoder. Fall back to what the bot did
+   * before; trying again will not help.
+   */
+  isUnsupported(): boolean {
+    return this.code === 'UNSUPPORTED';
+  }
+
   /** From the WIT `host-error`. */
   static from(e: wit.HostError): ZaunError {
     const retry = e.retryAfterMs === undefined ? undefined : Number(e.retryAfterMs);

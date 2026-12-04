@@ -1,13 +1,15 @@
 //! A music bot: `/play` a song by name (through the media server beside the host) or an Ogg
 //! Opus URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`,
-//! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message. It
-//! leaves when everyone else has left.
+//! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`,
+//! `/shuffle`, `/clear`, `/loop`), and buttons on the now-playing message. It leaves when
+//! everyone else has left.
 //!
 //! The host fetches and plays the audio in real time; the bot only says what to play. The
 //! media server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without
 //! one, or when the host refuses `local_network`, `/play` takes direct URLs only.
 
 mod media;
+mod queue;
 mod ui;
 
 use ui::{controls, note, queue_text};
@@ -102,9 +104,15 @@ impl Bot for Music {
             SlashCommand::new("stop", "Stop and clear the queue").build(),
             SlashCommand::new("leave", "Leave the voice channel").build(),
         ]
+        .into_iter()
+        .chain(queue::commands())
+        .collect()
     }
 
     fn on_command(&mut self, ctx: Context, command: CommandData) {
+        if queue::handle(&ctx, &command) {
+            return;
+        }
         match command.name.as_str() {
             "join" => match command.str("channel").map(Voice::join) {
                 Some(Ok(())) => {

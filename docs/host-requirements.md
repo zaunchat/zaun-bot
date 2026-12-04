@@ -105,3 +105,30 @@ WIT: `member.voice-channel: option<id>` (types) and `voice-state.participants: l
   - Keep it consistent with `member-joined` / `member-left` voice events: the list a bot reads
     while handling `member-left(x)` no longer contains `x`.
 - 0.1.0 bots see neither field; convert by dropping them.
+
+## 4. Queue control
+
+WIT (voice): `remove(index) -> result<option<string>>`, `move(from, to)`, `shuffle()`,
+`clear-queue()`, `set-loop(loop-mode)`, `enum loop-mode { off, track, queue }`,
+`voice-state.loop-mode`, and the voice event `queue-ended`. Every call returns
+`result<_, host-error>`, so a host without the feature answers `UNSUPPORTED`.
+
+- Indexes are 0-based into the queue as `voice-state.queued` shows it. The playing track is not
+  in the queue.
+  - `remove` and `move` answer `NOT_FOUND` for an index past the end.
+  - `move(from, to)` removes the track at `from` and inserts it at `to`, clamping `to` to the
+    end.
+- `shuffle` reorders the queue uniformly at random. `clear-queue` empties it, and neither
+  touches the playing track. `stop` keeps its meaning (end the track and clear the queue).
+- **Loop**, applied when a track ends by playing out:
+  - `track`: play it again;
+  - `queue`: append it to the queue, then go on;
+  - `off`: go on.
+  - `skip` always goes on, whatever the loop, and with `queue` the skipped track is requeued.
+  - A track that fails (`track-error`) is never looped.
+  - The mode resets to `off` when the bot joins or leaves a channel.
+- **`queue-ended`** is sent once, when a track ends with an empty queue (after loop rules) and
+  the player turns idle. It is not sent after `stop`, `leave` or the stay ending (`ended`).
+- The queue limit stays 100. Looping a full queue in `queue` mode never fails: the ended
+  track takes its own freed place.
+- 0.1.0 bots: `voice-state` without `loop-mode`, and no `queue-ended` event (drop it).

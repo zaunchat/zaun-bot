@@ -169,14 +169,20 @@ interface voice {
 
     enum player-status { idle, playing, paused, auto-paused }
 
+    /// What happens when a track ends: go on (`off`), play it again (`track`), or put it at
+    /// the end of the queue (`queue`).
+    enum loop-mode { off, track, queue }
+
     record voice-state {
         /// The voice channel the bot is in.
         channel: option<id>,
         status: player-status,
         /// The current track's title.
         current: option<string>,
-        /// The queued tracks' titles, in order.
+        /// The queued tracks' titles, in order (index 0 plays next).
         queued: list<option<string>>,
+        /// What happens when a track ends.
+        loop-mode: loop-mode,
         /// The members in the bot's voice channel, the bot itself left out (empty when it is in
         /// none). Empty means the bot is alone.
         participants: list<id>,
@@ -196,6 +202,9 @@ interface voice {
         member-left(id),
         /// The bot's stay ended (left, moved, disconnected, the host or relay went away).
         ended(option<string>),
+        /// The last track played out with nothing queued (and no loop): the player is idle.
+        /// Not sent after `stop` or `leave`.
+        queue-ended,
     }
 
     /// Joins voice channel `channel` (leaving another one first). Returns once media can
@@ -211,6 +220,18 @@ interface voice {
     skip: func();
     /// Ends the current track and clears the queue.
     stop: func();
+    /// Removes the queued track at `index` (0 plays next); returns its title. `NOT_FOUND`
+    /// past the end.
+    remove: func(index: u32) -> result<option<string>, host-error>;
+    /// Moves the queued track at `from` to `to` (both 0-based); the tracks between shift.
+    /// `NOT_FOUND` past the end.
+    move: func(%from: u32, to: u32) -> result<_, host-error>;
+    /// Puts the queue in a random order (the current track keeps playing).
+    shuffle: func() -> result<_, host-error>;
+    /// Empties the queue; the current track keeps playing.
+    clear-queue: func() -> result<_, host-error>;
+    /// Sets what happens when a track ends (`off` when the bot joins).
+    set-loop: func(mode: loop-mode) -> result<_, host-error>;
     pause: func();
     resume: func();
     /// Opus packets (2.5 to 120 ms each, ≤ 1000 bytes) for the current `pushed` track.

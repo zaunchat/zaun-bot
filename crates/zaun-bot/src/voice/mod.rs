@@ -15,8 +15,10 @@
 //! # Ok(()) }
 //! ```
 
+mod queue;
+
 use crate::bindings::zaun::bot::voice as wit;
-pub use wit::{PlayerStatus, VoiceEvent, VoiceState};
+pub use wit::{LoopMode, PlayerStatus, VoiceEvent, VoiceState};
 
 use crate::types::HostError;
 

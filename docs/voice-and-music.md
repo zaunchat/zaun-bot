@@ -34,8 +34,10 @@ bot.voice.leave();
 Every TS bot's entry exports `onVoiceEvent` too:
 `export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();`
 
-The complete bot is [`examples/rust/music`](../examples/rust/music): `/join`, `/play`, `/queue`,
-`/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message.
+The complete bot is [`examples/rust/music`](../examples/rust/music) (and
+[`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,
+`/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, `/remove`, `/move`, `/shuffle`,
+`/clear`, `/loop`, and buttons on the now-playing message.
 
 ## What the bot needs
 
@@ -120,10 +122,24 @@ if (!bot.voice.state().channel) {
 
 ## Queue and state
 
-`play_*` replaces the current track; `enqueue_url` adds to the queue (≤ 100 tracks).
+`play_*` replaces the current track; `enqueue_url` adds to the queue (≤ 100 tracks). The queue
+can be edited while it plays (indexes are 0-based; index 0 plays next):
+
+| Rust | TypeScript | Does |
+|---|---|---|
+| `Voice::remove(i)` | `voice.remove(i)` | removes a queued track, returns its title; `NOT_FOUND` past the end |
+| `Voice::move_track(from, to)` | `voice.moveTrack(from, to)` | moves a queued track; the ones between shift |
+| `Voice::shuffle()` | `voice.shuffle()` | random order; the current track plays on |
+| `Voice::clear_queue()` | `voice.clearQueue()` | empties the queue; the current track plays on (`stop` ends it too) |
+| `Voice::set_loop(LoopMode::Track)` | `voice.setLoop('track')` | `Off`, `Track` (repeat it) or `Queue` (requeue each track at the end); `Off` on join |
+
+These need a host with WIT 0.2.0 queue control. Others answer `UNSUPPORTED`
+(`e.is_unsupported()` in Rust, `e.isUnsupported()` on a TS `ZaunError`): tell the member and
+keep the older commands working, as the music examples do.
+
 `Voice::state()` answers the channel, the player's status (`Idle`, `Playing`, `Paused`, or
-`AutoPaused` while nobody can hear), the current title, the queued titles and the
-`participants`: everyone else in the bot's channel. An empty list means the bot is alone, which
+`AutoPaused` while nobody can hear), the current title, the queued titles, the `loop_mode` and
+the `participants`: everyone else in the bot's channel. An empty list means the bot is alone, which
 is the usual moment to leave:
 
 ```rust
@@ -139,7 +155,8 @@ bot.on('voiceMemberLeave', () => {
 ## Events
 
 Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` (every one) or
-`trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`:
+`trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`,
+`queueEnd`:
 
 | Event | When |
 |---|---|
@@ -147,6 +164,7 @@ Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` 
 | `TrackError(text)` | a track could not be fetched or read (the text names no URL) |
 | `MemberJoined(id)` / `MemberLeft(id)` | someone joined or left the bot's channel |
 | `Ended(reason)` | the bot's stay ended: it left, was moved or disconnected by a moderator, or the host or relay went away |
+| `QueueEnded` (TS `queueEnd`) | the last track played out with nothing queued and no loop; not after `stop` or `leave` |
 
 ## How it works
 

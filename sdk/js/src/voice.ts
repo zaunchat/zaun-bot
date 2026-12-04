@@ -14,6 +14,8 @@ export type TrackOptions =
 
 /** Where the bot is and what it plays. */
 export type VoiceState = w.voiceTypes.VoiceState;
+/** What happens when a track ends: `'off'`, `'track'` (repeat it) or `'queue'` (requeue it). */
+export type LoopMode = w.voiceTypes.LoopMode;
 
 function track(t: TrackOptions | string): w.voiceTypes.Track {
   if (typeof t === 'string') return { source: { tag: 'url', val: t }, title: undefined };
@@ -43,8 +45,32 @@ export const voice = {
   skip(): void {
     w.voice.skip();
   },
+  /** Ends the current track and clears the queue. */
   stop(): void {
     w.voice.stop();
+  },
+  /**
+   * Removes the queued track at `index` (0 plays next); returns its title. Throws `NOT_FOUND`
+   * past the end. Like every queue call, `UNSUPPORTED` on hosts without queue control.
+   */
+  remove(index: number): string | undefined {
+    return call(() => w.voice.remove(index));
+  },
+  /** Moves the queued track at `from` to `to` (both 0-based); the tracks between shift. */
+  moveTrack(from: number, to: number): void {
+    call(() => w.voice.move(from, to));
+  },
+  /** Puts the queue in a random order; the current track keeps playing. */
+  shuffle(): void {
+    call(() => w.voice.shuffle());
+  },
+  /** Empties the queue; unlike `stop`, the current track keeps playing. */
+  clearQueue(): void {
+    call(() => w.voice.clearQueue());
+  },
+  /** Sets what happens when a track ends. */
+  setLoop(mode: LoopMode): void {
+    call(() => w.voice.setLoop(mode));
   },
   pause(): void {
     w.voice.pause();

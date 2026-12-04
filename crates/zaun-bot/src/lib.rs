@@ -34,6 +34,7 @@ mod context;
 mod embed;
 mod events;
 mod export;
+mod host_error;
 mod layout;
 mod modal;
 mod objects;

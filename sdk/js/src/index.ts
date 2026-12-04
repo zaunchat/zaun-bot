@@ -12,7 +12,7 @@ export { dms } from './dms.js';
 export { Member, MemberRoles } from './member.js';
 export { Message } from './message-object.js';
 export { Activity, presence, type PresenceStatus } from './presence.js';
-export { voice, type TrackOptions, type VoiceState } from './voice.js';
+export { voice, type LoopMode, type TrackOptions, type VoiceState } from './voice.js';
 export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse } from './api.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
 export { Limits } from './limits.js';

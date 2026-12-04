@@ -11,3 +11,8 @@ export const resume = (...a) => host.call('voice.resume', a);
 export const push = (...a) => host.call('voice.push', a);
 export const endStream = (...a) => host.call('voice.endStream', a);
 export const state = (...a) => host.call('voice.state', a);
+export const remove = (...a) => host.call('voice.remove', a);
+export const move = (...a) => host.call('voice.move', a);
+export const shuffle = (...a) => host.call('voice.shuffle', a);
+export const clearQueue = (...a) => host.call('voice.clearQueue', a);
+export const setLoop = (...a) => host.call('voice.setLoop', a);

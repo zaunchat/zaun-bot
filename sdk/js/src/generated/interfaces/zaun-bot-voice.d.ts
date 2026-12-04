@@ -31,6 +31,38 @@ declare module 'zaun:bot/voice@0.2.0' {
    * Ends the current track and clears the queue.
    */
   export function stop(): void;
+  /**
+   * Removes the queued track at `index` (0 plays next); returns its title. `NOT_FOUND`
+   * past the end.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function remove(index: number): string | undefined;
+  /**
+   * Moves the queued track at `from` to `to` (both 0-based); the tracks between shift.
+   * `NOT_FOUND` past the end.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function move(from: number, to: number): void;
+  /**
+   * Puts the queue in a random order (the current track keeps playing).
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function shuffle(): void;
+  /**
+   * Empties the queue; the current track keeps playing.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function clearQueue(): void;
+  /**
+   * Sets what happens when a track ends (`off` when the bot joins).
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function setLoop(mode: LoopMode): void;
   export function pause(): void;
   export function resume(): void;
   /**
@@ -99,6 +131,18 @@ declare module 'zaun:bot/voice@0.2.0' {
    * ## `"auto-paused"`
    */
   export type PlayerStatus = "idle" | "playing" | "paused" | "auto-paused";
+  /**
+   * What happens when a track ends: go on (`off`), play it again (`track`), or put it at
+   * the end of the queue (`queue`).
+   * # Variants
+   * 
+   * ## `"off"`
+   * 
+   * ## `"track"`
+   * 
+   * ## `"queue"`
+   */
+  export type LoopMode = "off" | "track" | "queue";
   export interface VoiceState {
     /**
      * The voice channel the bot is in.
@@ -110,9 +154,13 @@ declare module 'zaun:bot/voice@0.2.0' {
      */
     current?: string,
     /**
-     * The queued tracks' titles, in order.
+     * The queued tracks' titles, in order (index 0 plays next).
      */
     queued: Array<string | undefined>,
+    /**
+     * What happens when a track ends.
+     */
+    loopMode: LoopMode,
     /**
      * The members in the bot's voice channel, the bot itself left out (empty when it is in
      * none). Empty means the bot is alone.
@@ -122,7 +170,7 @@ declare module 'zaun:bot/voice@0.2.0' {
   /**
    * What happened, for `on-voice-event`.
    */
-  export type VoiceEvent = VoiceEventTrackStart | VoiceEventTrackEnd | VoiceEventTrackError | VoiceEventMemberJoined | VoiceEventMemberLeft | VoiceEventEnded;
+  export type VoiceEvent = VoiceEventTrackStart | VoiceEventTrackEnd | VoiceEventTrackError | VoiceEventMemberJoined | VoiceEventMemberLeft | VoiceEventEnded | VoiceEventQueueEnded;
   /**
    * A track started (its title).
    */
@@ -164,5 +212,12 @@ declare module 'zaun:bot/voice@0.2.0' {
   export interface VoiceEventEnded {
     tag: 'ended',
     val: string | undefined,
+  }
+  /**
+   * The last track played out with nothing queued (and no loop): the player is idle.
+   * Not sent after `stop` or `leave`.
+   */
+  export interface VoiceEventQueueEnded {
+    tag: 'queue-ended',
   }
 }

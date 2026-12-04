@@ -1,7 +1,7 @@
 //! What members see: the control buttons, private notes and the queue.
 
 use zaun_bot::prelude::*;
-use zaun_bot::voice::PlayerStatus;
+use zaun_bot::voice::{LoopMode, PlayerStatus};
 
 /// The buttons under the now-playing message.
 pub fn controls() -> ActionRow {
@@ -18,6 +18,16 @@ pub fn note(ctx: &Context, text: impl Into<String>) {
     let _ = ctx.reply(Reply::new().content(text).ephemeral());
 }
 
+/// Answers privately with `result`'s text, or why `what` failed. `UNSUPPORTED` is a host
+/// that predates the call: say so plainly, nothing else is wrong.
+pub fn done(ctx: &Context, what: &str, result: Result<String, HostError>) {
+    match result {
+        Ok(text) => note(ctx, text),
+        Err(e) if e.is_unsupported() => note(ctx, format!("This host can't {what} yet.")),
+        Err(e) => note(ctx, format!("Could not {what}: {e}")),
+    }
+}
+
 /// What is playing and what comes next.
 pub fn queue_text() -> String {
     let state = Voice::state();
@@ -29,6 +39,11 @@ pub fn queue_text() -> String {
         PlayerStatus::Idle => "idle",
     };
     let mut text = format!("Now {status}: **{now}**");
+    match state.loop_mode {
+        LoopMode::Track => text.push_str(" 🔂"),
+        LoopMode::Queue => text.push_str(" 🔁"),
+        LoopMode::Off => {}
+    }
     for (i, title) in state.queued.iter().enumerate() {
         let title = title.as_deref().unwrap_or("untitled");
         text.push_str(&format!("\n{}. {title}", i + 1));

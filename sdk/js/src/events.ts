@@ -77,6 +77,8 @@ export interface BotEvents {
   voiceMemberLeave: (memberId: string) => Maybe<void>;
   /** The bot's voice stay ended (left, moved, disconnected). */
   voiceEnd: (reason: string | undefined) => Maybe<void>;
+  /** The last track played out with nothing queued (not after `stop` or `leave`). */
+  queueEnd: () => Maybe<void>;
   /** A handler threw or rejected. */
   error: (error: Error) => Maybe<void>;
 }
@@ -125,5 +127,6 @@ export function emitVoiceEvent(bot: Bot, e: import('./wit.js').voiceTypes.VoiceE
     case 'member-joined': return bot.emit('voiceMemberJoin', e.val);
     case 'member-left': return bot.emit('voiceMemberLeave', e.val);
     case 'ended': return bot.emit('voiceEnd', e.val);
+    case 'queue-ended': return bot.emit('queueEnd');
   }
 }
