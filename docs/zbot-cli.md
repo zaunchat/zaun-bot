@@ -216,8 +216,10 @@ zbot submit --registry DIR --package FILE --url HTTPS_URL --publisher HANDLE \
 ```
 
 Adds a release to your local copy (fork) of a registry, then runs the registry's whole-tree
-check. The pull request check in the registry's CI does more: it also checks who opened the
-change and downloads the package.
+check. It does not run the README rules yet (hidden text-direction characters, and links to
+an IP address, a port or a user name); `zreg validate` and the registry's CI do. The pull
+request check in the registry's CI does more: it also checks who opened the change and
+downloads the package.
 
 | Option | Meaning |
 |---|---|

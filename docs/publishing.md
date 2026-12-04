@@ -270,8 +270,12 @@ It changes nothing that is already there, and checks the whole registry again:
 release 0.1.0 of io.github.alice.weather is already listed with this file
 ```
 
-`zreg validate` runs the same whole-tree check. On a community registry it fetches the
-official catalog itself. The pull request check does more: it also checks who opened the
+`zreg validate` runs the same whole-tree check, and also reads each `README.md` as the
+marketplace shows it: text that is not UTF-8 or that holds a hidden text-direction character
+is an error, and so is an `https://` link to an IP address, a port or a user name. `zbot
+submit` does not run these README checks yet, so run `zreg validate` before you open the pull
+request if you can. On a community registry it fetches the official catalog itself, or takes
+`--official ../catalog.json`. The pull request check does more: it also checks who opened the
 change, downloads your package, and makes sure merged rows did not change.
 
 When everything passes, `zbot submit` prints the Git commands for the next step. Until your
@@ -320,7 +324,8 @@ Rules for every pull request:
   order and your right to change the files. It never runs your bot.
 - A review comment lists what the release asks for, what changed since the last release,
   new network hosts, the size and the signing key, with a link to the source changes.
-- The labels `expands-permissions` and `new-publisher` mark changes that need a closer look.
+- The labels `expands-permissions`, `new-publisher` and `new-bot` mark changes that need a
+  closer look.
 - A registry maintainer reviews and approves. A push after the approval needs a new one.
 
 After the merge, the registry copies your package into its own GitHub releases, checks the
@@ -378,8 +383,9 @@ Hosts treat a new key as a new bot. Every host must reinstall your bot after a k
    registry maintainer must apply the `key-transition` label.
 
 If the old key leaked, report it privately to the registry first. A maintainer publishes an
-advisory that lists the revoked key. A revoked key's releases are treated as yanked, and hosts
-that installed your bots from that registry flag them.
+advisory that lists the revoked key. A revoked key's releases are never offered as the latest
+version, and hosts refuse to install them from that registry, even by version. Hosts that
+already run one show a warning and keep running it.
 
 ## Common errors
 
@@ -394,7 +400,8 @@ that installed your bots from that registry flag them.
 | `E-VERSION-ORDER` | The version is not higher than an earlier one, or the same version was submitted with another file. |
 | `E-OWNERSHIP` | You are not a maintainer of this publisher on the registry's `main`, or your publisher file is not merged yet. |
 | `E-FETCH` | A download failed. On a community registry, download `catalog.json` and `catalog.json.sig` next to your fork, or pass `--official FILE`. |
-| `E-PARSE`, `E-README` | A `TODO(zbot)` mark is left, or a file does not parse. |
+| `E-PARSE`, `E-README` | A `TODO(zbot)` mark is left, or a file does not parse. `E-README` also means the README is not UTF-8 or holds a hidden text-direction character. |
+| `E-LINK` | A README link breaks the link rules, such as an IP address, a port or a user name. As a warning: a relative, `#anchor`, `http:` or `mailto:` link, which the marketplace shows as plain text. |
 
 Every error comes with a hint that says what to do. The [zbot reference](zbot-cli.md) lists
 every command and option.
