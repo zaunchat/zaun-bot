@@ -15,8 +15,9 @@ Therefore:
 - **Old bots keep loading only if the host links both worlds.** Keep the 0.1.0 WIT and its
   `bindgen!` output unchanged, add a second `bindgen!` for 0.2.0, and pick the world from the
   package header's `world` field (`zaun:bot/bot@0.1.0` or `@0.2.0`). For 0.x versions the minor
-  number is the compatibility line, so wasmtime never matches a 0.1.0 import to a 0.2.0
-  definition: both sets live in one `Linker` without clashing. The 0.1.0 imports can forward to
+  number is the compatibility line (wasmtime 51: `alternate_lookup_key` in wasmtime-environ's
+  `component/names.rs` keys `0.1.x` and `0.2.x` apart), so wasmtime never matches a 0.1.0
+  import to a 0.2.0 definition: both sets live in one `Linker` without clashing. The 0.1.0 imports can forward to
   the same implementation, converting the narrower records.
 - **New calls never trap and are never missing.** A host that links 0.2.0 links every function
   in it. Anything it does not implement yet (a feature, or one case such as seeking a live
