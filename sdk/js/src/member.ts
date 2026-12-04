@@ -6,6 +6,7 @@
 
 import type * as wit from 'zaun:bot/types@0.2.0';
 import { call } from './errors.js';
+import { userMention } from './mention.js';
 import { toBody, type MessagePayload } from './message.js';
 import * as w from './wit.js';
 
@@ -67,6 +68,17 @@ export class Member implements wit.Member {
    */
   get voiceChannelId(): string | undefined {
     return this.voiceChannel;
+  }
+
+  /** The text that shows a mention of the member, `<@id>` (it notifies only if the message's
+   * `mentions` names the member too). */
+  mention(): string {
+    return userMention(this.memberId);
+  }
+
+  /** `<@id>`, as discord.js's `${member}`. */
+  toString(): string {
+    return this.mention();
   }
 
   /** Whether the member is a bot (discord.js: `user.bot`). */

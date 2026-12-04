@@ -28,6 +28,7 @@
 
 pub mod audio;
 mod body;
+mod body_mentions;
 mod bot;
 mod button;
 mod command;
@@ -37,6 +38,7 @@ mod events;
 mod export;
 mod host_error;
 mod layout;
+pub mod mention;
 mod modal;
 mod objects;
 mod options;
@@ -81,12 +83,12 @@ pub mod prelude {
     pub use crate::presence::{Activity, Status};
     pub use crate::types::{
         ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
-        HostError, Member, Message, ModalData, Reaction, Ready,
+        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Role,
     };
     pub use crate::{
         ActionRow, Audio, Bot, Button, CommandOptionBuilder, Config, Container, Context,
         EmbedBuilder, EventContext, Modal, Options, Reply, Section, Select, SlashCommand,
-        SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info,
+        SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info, mention,
         text_choice,
     };
 }

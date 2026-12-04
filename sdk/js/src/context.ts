@@ -64,4 +64,23 @@ export class EventContext {
   isMe(memberId: string): boolean {
     return this.me?.memberId === memberId;
   }
+
+  /**
+   * Whether `message` mentions the bot: by its member id, by `@everyone`, or by one of its
+   * roles. Only when the message names roles does it ask the host for the bot's own roles
+   * (`community.getMember`); a refusal there counts as not mentioned.
+   */
+  mentionsMe(message: wit.Message): boolean {
+    const me = this.me;
+    if (!me) return false;
+    const m = message.mentions;
+    if (m.everyone || m.members.includes(me.memberId)) return true;
+    if (m.roles.length === 0) return false;
+    try {
+      const mine = w.community.getMember(me.memberId);
+      return mine.roleIds.some((r) => m.roles.includes(r));
+    } catch {
+      return false;
+    }
+  }
 }

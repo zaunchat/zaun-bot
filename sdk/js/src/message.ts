@@ -6,6 +6,7 @@ import { EmbedBuilder, type EmbedData } from './builders/embed.js';
 import { componentToWit, type TopLevelComponent } from './builders/layout.js';
 import { ZaunValidationError } from './errors.js';
 import { Limits } from './limits.js';
+import { MentionLimits, mergeMentions, parseMentions } from './mention.js';
 import { count, text } from './validate.js';
 
 /** A message to send, as discord.js's `MessageCreateOptions` / `InteractionReplyOptions`. */
@@ -15,8 +16,17 @@ export interface MessageOptions {
   components?: TopLevelComponent[];
   /** Attachment ids from `bot.messages.upload` (or `files` uploaded for you by `send`). */
   attachments?: string[];
-  /** Who is notified. Zaun names mentions explicitly; nothing is parsed from the content. */
+  /**
+   * Who is notified (each id once; ≤ 50 members, ≤ 20 roles). Zaun names mentions explicitly:
+   * the content only shows them (`userMention(id)`, `roleMention(id)`). On an edit, absent
+   * leaves the mentions as they were, and `{}` clears them.
+   */
   mentions?: { everyone?: boolean; members?: string[]; roles?: string[] };
+  /**
+   * Also notify whoever `content` shows (`<@id>`, `<@&id>`, `@everyone`; see
+   * `parseMentions`). Only for text the bot wrote, never for text a member gave it.
+   */
+  mentionsFromContent?: boolean;
   /** Only the invoker sees it (interaction replies and follow-ups only). */
   ephemeral?: boolean;
   /** Mentions do not notify. */
@@ -32,6 +42,18 @@ export interface MessageOptions {
 
 /** Anything `reply`, `send`, `followUp` and friends accept. */
 export type MessagePayload = string | MessageOptions | EmbedBuilder;
+
+/** The payload's mentions, each id once, within the limits; `undefined` when it names none. */
+function mentionsOf(o: MessageOptions): wit.Mentions | undefined {
+  const none: wit.Mentions = { everyone: false, members: [], roles: [] };
+  let m = o.mentions && mergeMentions(none, o.mentions);
+  if (o.mentionsFromContent) m = mergeMentions(m ?? none, parseMentions(o.content ?? ''));
+  if (m) {
+    count('mentions.members', m.members.length, 0, MentionLimits.members);
+    count('mentions.roles', m.roles.length, 0, MentionLimits.roles);
+  }
+  return m;
+}
 
 function options(p: MessagePayload): MessageOptions {
   if (typeof p === 'string') return { content: p };
@@ -59,11 +81,7 @@ export function toBody(payload: MessagePayload, ephemeral?: boolean): wit.Messag
     embeds: embeds.map((e) => e.toWit()),
     components: components.map(componentToWit),
     attachments: o.attachments ?? [],
-    mentions: o.mentions && {
-      everyone: o.mentions.everyone ?? false,
-      members: o.mentions.members ?? [],
-      roles: o.mentions.roles ?? [],
-    },
+    mentions: mentionsOf(o),
     flags: {
       ephemeral: ephemeral ?? o.ephemeral ?? false,
       suppressEmbeds: o.suppressEmbeds ?? false,

@@ -1,11 +1,11 @@
 //! [`Reply`]: a message body builder.
 
-use crate::types::{Component, Embed, Id, Mentions, MessageBody, MessageFlags};
+use crate::types::{Component, Embed, Id, MessageBody, MessageFlags};
 use crate::{ActionRow, Container, EmbedBuilder};
 
 /// Builds a [`MessageBody`]. `Reply::from("text")` is the common case.
 #[derive(Debug, Clone)]
-pub struct Reply(MessageBody);
+pub struct Reply(pub(crate) MessageBody);
 
 impl Default for Reply {
     fn default() -> Self {
@@ -89,26 +89,10 @@ impl Reply {
         self
     }
 
-    /// Notifies these members.
-    #[must_use]
-    pub fn mention_members(mut self, members: Vec<Id>) -> Self {
-        let m = self.0.mentions.get_or_insert_with(no_mentions);
-        m.members.extend(members);
-        self
-    }
-
     /// The finished body.
     #[must_use]
     pub fn build(self) -> MessageBody {
         self.0
-    }
-}
-
-fn no_mentions() -> Mentions {
-    Mentions {
-        everyone: false,
-        members: Vec::new(),
-        roles: Vec::new(),
     }
 }
 

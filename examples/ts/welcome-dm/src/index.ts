@@ -1,6 +1,7 @@
-// Welcomes every new member with a direct message, answers what they write back, and offers
-// `/dm-me` to open the conversation on demand.
-import { Bot, SlashCommandBuilder, ZaunError } from '@zaun/bot';
+// Welcomes every new member with a direct message, answers what they write back, answers a
+// mention in a channel by mentioning its author back, and offers `/dm-me` to open the
+// conversation on demand.
+import { Bot, SlashCommandBuilder, ZaunError, userMention } from '@zaun/bot';
 
 const bot = new Bot();
 let greeted = 0;
@@ -19,7 +20,16 @@ bot.on('memberAdd', (member) => {
 });
 
 bot.on('messageCreate', (message, ctx) => {
-  if (!message.isDM || ctx.isMe(message.authorId)) return;
+  if (ctx.isMe(message.authorId)) return;
+  if (!message.isDM) {
+    // In a channel, answer whoever mentions the bot (by name or by one of its roles; not
+    // `@everyone`), and mention them back so they are notified.
+    if (ctx.mentionsMe(message) && !message.mentions.everyone) {
+      const author = message.authorId;
+      message.reply({ content: `Hi ${userMention(author)}! Use /dm-me to talk in private.`, mentions: { members: [author] } });
+    }
+    return;
+  }
   const answer = message.content.trim().toLowerCase() === 'rules'
     ? '1. Be kind. 2. No spam. 3. Have fun.'
     : 'Thanks! A moderator will read this soon.';

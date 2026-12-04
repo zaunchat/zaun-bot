@@ -48,7 +48,9 @@ Most discord.js interaction code ports by changing the import and the entry poin
 | `PermissionFlagsBits.ManageMessages` | same object with Zaun's bits (`TimeoutMembers` for `ModerateMembers`) |
 | `interaction.user.id` | `interaction.userId` (`interaction.member.memberId`) |
 | `channel.send(..)`, `message.react(..)` | `bot.messages.send(channelId, ..)`, `bot.messages.react(channelId, messageId, emoji)` |
-| `allowedMentions` | `mentions: { members, roles, everyone }` (explicit, nothing parsed) |
+| `allowedMentions` | `mentions: { members, roles, everyone }` (explicit; `mentionsFromContent: true` to read `<@id>` from text the bot wrote) |
+| `userMention(id)`, `roleMention(id)`, `${member}` | same names; `` `${member}` `` is `<@member_id>` |
+| `message.mentions.users.has(id)`, `message.mentions.has(member)` | `message.mentions.hasMember(id)`, `message.mentions.includes(memberId, roleIds)`, `ctx.mentionsMe(message)` |
 | `client.on('messageCreate')`, `guildMemberAdd`, `guildMemberRemove` | `messageCreate`, `memberAdd`, `memberRemove` (subscribe in the manifest's `events`) |
 | `setTimeout` | `bot.timers.after(ms, tag)` + `bot.on('timer')` |
 | `fetch` | `bot.http.fetch(url)` to granted hosts |
@@ -65,8 +67,9 @@ types 1–14, 17–19, 21–23, button styles 1–5, message flags `SUPPRESS_EMB
 
 - **No tokens.** The bot's bound connection is the credential; only that bot can answer its
   interactions.
-- **No `allowed_mentions`.** Zaun messages name their mentions explicitly (`mentions`); nothing
-  is parsed from text.
+- **No `allowed_mentions`.** Zaun messages name their mentions explicitly (`mentions`); the host
+  reads nothing from text. The SDKs can derive the list from text the bot wrote (opt-in); see
+  [mentions](mentions.md).
 - **Pictures are attachments, never URLs**: embed images, thumbnails, media galleries and files
   name attachments of the same message. Link buttons take `https://` only and open after the
   reader confirms.

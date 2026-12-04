@@ -6,6 +6,7 @@
 import type * as wit from 'zaun:bot/types@0.2.0';
 import { call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
+import { MessageMentions } from './mention.js';
 import * as w from './wit.js';
 
 /** A channel message (discord.js's `Message`). */
@@ -22,7 +23,9 @@ export class Message implements wit.Message {
   readonly components: wit.Component[];
   readonly flags: number;
   readonly replyTo: string | undefined;
-  readonly mentions: wit.Mentions;
+  /** Who it mentions, as the host honoured them (on an edit event: the new mentions, or none
+   * when the edit left them unchanged). */
+  readonly mentions: MessageMentions;
   readonly attachments: wit.Attachment[];
   readonly interaction: wit.InteractionMetadata | undefined;
 
@@ -38,7 +41,7 @@ export class Message implements wit.Message {
     this.components = raw.components;
     this.flags = raw.flags;
     this.replyTo = raw.replyTo;
-    this.mentions = raw.mentions;
+    this.mentions = raw.mentions instanceof MessageMentions ? raw.mentions : new MessageMentions(raw.mentions);
     this.attachments = raw.attachments;
     this.interaction = raw.interaction;
   }

@@ -1,5 +1,6 @@
-//! Welcomes every new member with a direct message, answers what they write back, and offers
-//! `/dm-me` to open the conversation on demand.
+//! Welcomes every new member with a direct message, answers what they write back, answers a
+//! mention in a channel by mentioning its author back, and offers `/dm-me` to open the
+//! conversation on demand.
 
 use zaun_bot::prelude::*;
 
@@ -34,7 +35,20 @@ impl Bot for Welcome {
     }
 
     fn on_message_create(&mut self, ctx: EventContext, message: Message, is_dm: bool) {
-        if !is_dm || ctx.is_me(&message.author_id) {
+        if ctx.is_me(&message.author_id) {
+            return;
+        }
+        if !is_dm {
+            // In a channel, answer whoever mentions the bot (by name or by one of its roles; not
+            // `@everyone`), and mention them back so they are notified.
+            if ctx.mentions_me(&message) && !message.mentions.everyone {
+                let author = &message.author_id;
+                let text = format!(
+                    "Hi {}! Use /dm-me to talk in private.",
+                    mention::member(author)
+                );
+                let _ = message.reply(Reply::from(text).mention_member(author.clone()));
+            }
             return;
         }
         let answer = if message.content.trim().eq_ignore_ascii_case("rules") {

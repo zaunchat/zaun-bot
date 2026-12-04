@@ -121,6 +121,7 @@ or upload the package from the community settings as the owner.
 | Components V2: section, text display, thumbnail, media gallery, file, separator, container | ✅ | Components V2 |
 | Modals: label, text input, selects, file upload, radio group, checkbox group, checkbox | ✅ | Modals (2025 components) |
 | Embeds | ✅ | Embeds |
+| Mentions of members, roles and `@everyone`: builders, `<@id>` / `<@&id>` helpers, `message.mentions`, `mentions_me` | ✅ explicit (`@everyone` and unmentionable roles need `MENTION_EVERYONE`) | `allowedMentions`, `userMention`, `message.mentions` |
 | Events: messages, reactions, members, channels, roles, typing, presence, DMs | ✅ chosen in the manifest by group | Gateway intents + events |
 | Direct messages to members | ✅ capability `dms`; members can turn bot DMs off | DM channels |
 | Message content | privileged capability, visible to every member | Message Content intent |
@@ -134,8 +135,9 @@ or upload the package from the community settings as the owner.
 | Webhooks, premium buttons, polls, embedded app activities | ❌ not in Zaun | — |
 
 Differences from Discord are deliberate: pictures are attachments, never URLs; link buttons are
-`https://` only and confirmed by the reader; mentions are explicit (no `allowed_mentions`); the
-bot's connection is the credential (no interaction tokens). See
+`https://` only and confirmed by the reader; mentions are explicit (named in `mentions`, never
+read from the text; see [docs/mentions.md](docs/mentions.md)); the bot's connection is the
+credential (no interaction tokens). See
 [docs/discord-migration.md](docs/discord-migration.md).
 
 ## Languages
@@ -169,7 +171,8 @@ docs/                 guides and references
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
 [Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
-[Embeds](docs/embeds.md) · [Storage, timers, HTTP](docs/storage-timers-http.md) ·
+[Embeds](docs/embeds.md) · [Mentions](docs/mentions.md) ·
+[Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·

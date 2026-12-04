@@ -63,6 +63,23 @@ impl EventContext {
     pub fn is_me(&self, member_id: &str) -> bool {
         self.me.as_ref().is_some_and(|me| me.member_id == member_id)
     }
+
+    /// Whether `message` mentions the bot: by its member id, by `@everyone`, or by one of its
+    /// roles. Only when the message names roles does it ask the host for the bot's own roles
+    /// (`community::get_member`); a refusal there counts as not mentioned.
+    #[must_use]
+    pub fn mentions_me(&self, message: &Message) -> bool {
+        let Some(me) = &self.me else {
+            return false;
+        };
+        let m = &message.mentions;
+        if m.everyone || m.has_member(&me.member_id) {
+            return true;
+        }
+        !m.roles.is_empty()
+            && crate::community::get_member(&me.member_id)
+                .is_ok_and(|mine| m.includes(&me.member_id, &mine.role_ids))
+    }
 }
 
 /// Calls the [`Bot`] handler for `event`.

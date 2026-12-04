@@ -11,6 +11,9 @@ export { EventContext, type EventMessage, type Me } from './context.js';
 export { dms } from './dms.js';
 export { Member, MemberRoles } from './member.js';
 export { Message } from './message-object.js';
+export {
+  MessageMentions, MentionLimits, userMention, memberMention, roleMention, everyoneMention, parseMentions, isId,
+} from './mention.js';
 export { Activity, presence, type PresenceStatus } from './presence.js';
 export { audio, type AudioFormat, type AudioStreamOptions } from './audio.js';
 export { voice, type LoopMode, type TrackOptions, type VoiceState } from './voice.js';
