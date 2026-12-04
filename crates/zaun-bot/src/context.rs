@@ -150,3 +150,23 @@ impl From<ModalBuilder> for Modal {
         m.build()
     }
 }
+
+/// Presence shortcuts, for handlers that already hold a [`Context`].
+impl Context {
+    /// Sets the bot's status and activity ([`crate::presence::set`]).
+    pub fn set_presence(
+        &self,
+        status: crate::presence::Status,
+        activity: impl Into<Option<crate::presence::Activity>>,
+    ) {
+        crate::presence::set(status, activity);
+    }
+
+    /// Sets the bot's custom status text ([`crate::presence::set_status_text`]).
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn set_status_text(&self, text: impl Into<String>) -> Result<(), HostError> {
+        crate::presence::set_status_text(text)
+    }
+}

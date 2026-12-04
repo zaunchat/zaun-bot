@@ -6,8 +6,10 @@ use crate::{Bot, Config, Context};
 
 /// `init`: asks the bot for its commands.
 pub fn init<B: Bot>(bot: &mut B, config: Vec<(String, String)>) -> Registration {
+    let config = Config(config);
+    bot.on_start(&config);
     Registration {
-        commands: bot.commands(&Config(config)),
+        commands: bot.commands(&config),
     }
 }
 

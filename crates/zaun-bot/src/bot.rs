@@ -32,6 +32,12 @@ impl Config {
 /// `docs/events.md`. `on_ready` always runs first.
 #[allow(unused_variables)]
 pub trait Bot: Default + 'static {
+    /// The bot started (each instance start, before [`Bot::commands`]): a good place to set
+    /// its presence ([`crate::presence`]).
+    fn on_start(&mut self, config: &Config) {
+        let _ = config;
+    }
+
     /// The application commands to register when the bot starts.
     fn commands(&mut self, config: &Config) -> Vec<ApplicationCommand> {
         Vec::new()
