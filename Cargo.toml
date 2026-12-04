@@ -17,7 +17,7 @@ rust-version = "1.95"
 repository = "https://github.com/zaunchat/zaun-bot"
 
 [workspace.dependencies]
-wit-bindgen = "0.57"
+wit-bindgen = "0.63"
 zaun-bot = { path = "crates/zaun-bot" }
 
 [workspace.lints.rust]
