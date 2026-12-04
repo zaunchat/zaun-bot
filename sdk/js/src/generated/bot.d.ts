@@ -29,9 +29,16 @@ declare module 'zaun:bot/bot@0.2.0' {
   export type * as ZaunBotTypes020 from 'zaun:bot/types@0.2.0'; // import zaun:bot/types@0.2.0
   export type * as ZaunBotVoice020 from 'zaun:bot/voice@0.2.0'; // import zaun:bot/voice@0.2.0
   /**
-  * Called once per instance start with the operator's per-bot configuration.
+  * Called once per instance start with the bot's configuration: the keys its manifest
+  * declares in `[config]`, each with the owner's value or else the declared default (keys
+  * with neither are left out). Secret values are passed like any other.
   */
   export function init(config: Array<[string, string]>): Registration;
+  /**
+  * The owner changed the configuration while the bot runs: every value again, as for
+  * `init`. The instance is not restarted and its commands stay registered.
+  */
+  export function onConfigChange(config: Array<[string, string]>): void;
   /**
   * A subscribed event (§9.2).
   */

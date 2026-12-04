@@ -7,18 +7,26 @@ use crate::types::{
 };
 use crate::{Context, EventContext};
 
-/// The operator's per-bot configuration (`key = value` pairs), passed to `init`.
-#[derive(Debug, Clone, Default)]
+/// The bot's configuration: the keys its manifest declares in `[config]`, each with the
+/// value the owner set or else its default. Keys with neither are absent. Given to
+/// [`Bot::on_start`] and [`Bot::commands`] at start and to [`Bot::on_config`] on a change.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Config(pub Vec<(String, String)>);
 
 impl Config {
-    /// The value of `key`, if set.
+    /// The value of `key`, if set (by the owner, or the manifest's default).
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         self.0
             .iter()
             .find(|(k, _)| k == key)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// The value of `key`, or `default` when it is not set.
+    #[must_use]
+    pub fn get_or<'a>(&'a self, key: &str, default: &'a str) -> &'a str {
+        self.get(key).unwrap_or(default)
     }
 }
 
@@ -37,6 +45,10 @@ pub trait Bot: Default + 'static {
     fn on_start(&mut self, config: &Config) {
         let _ = config;
     }
+
+    /// The owner changed the bot's configuration while it runs: every value again, as at
+    /// start. The bot is not restarted; refresh whatever it derived from the old values.
+    fn on_config(&mut self, config: &Config) {}
 
     /// The application commands to register when the bot starts.
     fn commands(&mut self, config: &Config) -> Vec<ApplicationCommand> {

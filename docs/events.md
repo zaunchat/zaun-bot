@@ -95,12 +95,13 @@ bot.on('memberAdd', (member, ctx) => {
   ctx.dm(member.memberId, 'Welcome!'); // capability `dms`
 });
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 ```
 
 | Rust handler | TypeScript event |
 |---|---|
 | `on_ready` | `ready` (`init` fires earlier, when the instance starts) |
+| `on_start` / `on_config` | `init` / `config`: the instance started, or the owner changed its [configuration](manifest.md#configuration-config) (always delivered, no `events` entry needed) |
 | `on_message_create` / `_update` / `_delete` / `_delete_bulk` | `messageCreate` / `messageUpdate` / `messageDelete` / `messageDeleteBulk` (messages carry `isDM`) |
 | `on_reaction_add` / `_remove` | `messageReactionAdd` / `messageReactionRemove` |
 | `on_member_join` / `_update` / `_leave` | `memberAdd` / `memberUpdate` / `memberRemove` |

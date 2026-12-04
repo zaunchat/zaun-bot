@@ -27,6 +27,14 @@ local_network = ["127.0.0.1:8787"] # exact host:port next to the host; http allo
 [limits]                           # requests; the host may lower them
 memory_bytes = 33554432
 cpu_ms = 200
+
+[config.units]                     # settings the owner sets; see "Configuration" below
+description = "metric or imperial"
+default = "metric"
+
+[config.api_key]
+description = "Your weather service key"
+secret = true                      # never shown; cannot have a default
 ```
 
 ## Permission names
@@ -65,6 +73,45 @@ local_network = ["127.0.0.1:8787"]   # host:port; localhost, an IP ([::1] for IP
   hosts allow none, and a bot should work without it, or say clearly what it is missing.
 - `zbot inspect` and the bot card show it in plain words: "may reach a server on the host's own
   machine (127.0.0.1:8787)".
+
+## Configuration (`[config]`)
+
+Settings a bot reads at run time: a server address, an API key, a default volume. Each key
+under `[config]` has:
+
+| Field | Meaning |
+|---|---|
+| `description` | what it is for, shown to the owner (1–200 characters) |
+| `default` | the value until the owner sets one (≤ 4 KiB). It is part of the signed, public manifest |
+| `secret` | `true` for tokens and passwords: hosts never show or log the value. A secret cannot have a default |
+
+Keys are 1–64 of `a-z`, `0-9` and `_`, starting with a letter; at most 32. `zbot inspect`
+lists them ("Settings the owner sets"), with secrets marked.
+
+**Who sets the values.** Only whoever controls the host, like installing: the operator on the
+host's command line and the community owner from their client's bot settings. The bot never
+sets its own configuration, and members never see secret values. The host side is specified
+in [host-requirements.md](host-requirements.md#2-bot-configuration); hosts that predate it
+start every bot with the defaults only.
+
+**Reading it.** The bot gets every value (the owner's, or else the default; keys with neither
+are absent) when it starts, and again whenever the owner changes one. It is not restarted.
+
+```ts
+const server = bot.config.get('media_server');                   // at any time
+bot.on('config', (config) => bot.log.info('now', config.get('media_server')));
+```
+
+```rust
+impl Bot for Music {
+    fn on_start(&mut self, config: &Config) {
+        self.media = config.get("media_server").map(str::to_owned);
+    }
+    fn on_config(&mut self, config: &Config) {
+        self.on_start(config); // the owner changed a value
+    }
+}
+```
 
 ## Updates and grants
 

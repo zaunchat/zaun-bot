@@ -52,3 +52,34 @@ port 1–65535. No scheme, path or wildcard. `zbot pack` enforces this; the host
 - **`voice` `source.url`.** The same rule for `play` and `enqueue` URLs. A refused URL is a
   `track-error` (the text names no URL), as for `network` today.
 - Never route `local_network` requests through the operator's outbound proxy.
+
+## 2. Bot configuration
+
+Manifest: `config: { "<key>": { "description": "...", "default": "...", "secret": true } }`.
+Keys are `[a-z][a-z0-9_]{0,63}`, at most 32; descriptions 1–200 characters; defaults ≤ 4 KiB;
+a `secret` key has no default. Today the host passes an empty list to `init`
+(`Vec::new()` in `zaun-host/src/bots/bridge/engine_out.rs`).
+
+- **Parse it.** The protocol's `Manifest` drops unknown fields today; add `config` with the
+  rules above, so `bot.install` refuses a malformed table.
+- **Store values per installation**, beside the grants. Secret values are encrypted at rest
+  like other host secrets, included in exports only under the export's encryption, never
+  written to logs or the audit log (log the key only), and never returned by `bot.info`.
+- **Who sets them: only whoever controls the host**, as for installs and grants:
+  - the operator: `zaun-host bot config <bot> [--set key=value]... [--unset key]... [--list]`
+    (`--list` prints secrets as `••••`);
+  - the community owner over the protocol: an owner-only `bot.configure { bot_id, set: { key:
+    value }, unset: [key] }`. Clients show the manifest's descriptions and defaults, and mask
+    secret fields.
+  - Refuse keys the manifest does not declare (`BAD_REQUEST`, `field: "config.<key>"`) and
+    values over 4 KiB.
+- **What the bot receives**, at `init` and in `on-config-change`: every declared key with the
+  owner's value or else its default, and keys with neither left out. Never pass undeclared keys.
+- **Changes.** After a change commits, call `on-config-change` with the full list on the bot's
+  thread (one call at a time, like any export). Do not restart the instance. A 0.1.0 bot has no
+  such export: restart it instead, so `init` sees the new values.
+- **Updates.** A new version's manifest may add or drop keys: keep values for keys that remain,
+  drop the rest, and apply new defaults. Changing configuration is not a grant change and needs
+  no approval.
+- Members' bot cards show which keys exist (not their values), so a member can see that a bot
+  is configured with, for example, an API key.

@@ -5,7 +5,7 @@
  * ```ts
  * const bot = new Bot();
  * bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (i) => i.reply('pong'));
- * export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+ * export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
  * ```
  */
 
@@ -59,8 +59,11 @@ export class Bot {
   me: Me | undefined;
   /** Commands by name. */
   readonly commands = new Map<string, Command>();
-  /** The operator's per-bot configuration, from `init`. */
-  config = new Map<string, string>();
+  /**
+   * The bot's configuration: the keys its manifest declares in `[config]`, with the owner's
+   * values or the defaults. Set at `init`, replaced on every change (`config` event).
+   */
+  config: ReadonlyMap<string, string> = new Map<string, string>();
 
   private readonly listeners = new Map<keyof BotEvents, ((...a: never[]) => unknown)[]>();
   private readonly componentRoutes: [Match, (i: MessageComponentInteraction) => Maybe<void>][] = [];
@@ -157,6 +160,10 @@ export class Bot {
         this.config = new Map(config);
         this.emit('init', this);
         return { commands: [...this.commands.values()].map((c) => c.data.toWit()) };
+      },
+      onConfigChange: (config: [string, string][]): void => {
+        this.config = new Map(config);
+        this.emit('config', this.config, this);
       },
       onEvent: (event: wit.Event): void => {
         if (event.tag === 'ready') this.me = event.val;

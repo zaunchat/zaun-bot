@@ -88,3 +88,16 @@ test('voice: tracks map to WIT sources, and voice events are emitted', () => {
   ex.onVoiceEvent({ tag: 'ended', val: undefined });
   assert.deepEqual(seen, ['track-start', 'start:Live', 'ended', 'end']);
 });
+
+test('config: set at init, replaced and emitted on change', () => {
+  const bot = new Bot();
+  const seen = [];
+  bot.on('init', (b) => seen.push(`init:${b.config.get('media_server')}`));
+  bot.on('config', (config, b) => seen.push(`config:${config.get('media_server')}:${b.config === config}`));
+  const ex = bot.exports();
+  ex.init([['media_server', 'http://127.0.0.1:8787']]);
+  ex.onConfigChange([['media_server', 'http://127.0.0.1:9000']]);
+  assert.deepEqual(seen, ['init:http://127.0.0.1:8787', 'config:http://127.0.0.1:9000:true']);
+  ex.onConfigChange([]);
+  assert.equal(bot.config.size, 0);
+});

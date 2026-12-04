@@ -260,8 +260,13 @@ world bot {
     use types.{event, interaction, choice, registration};
     use voice.{voice-event};
 
-    /// Called once per instance start with the operator's per-bot configuration.
+    /// Called once per instance start with the bot's configuration: the keys its manifest
+    /// declares in `[config]`, each with the owner's value or else the declared default (keys
+    /// with neither are left out). Secret values are passed like any other.
     export init: func(config: list<tuple<string, string>>) -> registration;
+    /// The owner changed the configuration while the bot runs: every value again, as for
+    /// `init`. The instance is not restarted and its commands stay registered.
+    export on-config-change: func(config: list<tuple<string, string>>);
     /// A subscribed event (§9.2).
     export on-event: func(event: event);
     /// An application command, component click or modal submit.

@@ -1,9 +1,12 @@
-// A music bot: `/join` a voice channel, `/play` an https:// Ogg Opus file or stream, `/queue`,
-// `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message.
+// A music bot: `/play` a song by name (through the media server beside the host) or an Ogg Opus
+// URL, `/join`, `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the
+// now-playing message.
 //
-// The host fetches and plays the audio in real time; the bot only says what to play. URLs must
-// be in the bot's `network` grant, and the audio must already be Opus: nothing is transcoded.
+// The host fetches and plays the audio in real time; the bot only says what to play. The media
+// server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without one, or
+// when the host refuses `local_network`, `/play` takes direct URLs only.
 import { ActionRowBuilder, Activity, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { resolve, type Found } from './media.js';
 
 const bot = new Bot();
 
@@ -51,19 +54,32 @@ bot.command(
   },
 );
 
+/** A URL as is, or a search through the media server. */
+function find(song: string, title: string | null): Found {
+  if (/^https?:\/\//.test(song)) return { url: song, title: title ?? song };
+  const server = bot.config.get('media_server');
+  if (!server) throw new Error('no media server is set up: give an Ogg Opus URL instead');
+  const found = resolve(server, song);
+  return { url: found.url, title: title ?? found.title };
+}
+
 bot.command(
   new SlashCommandBuilder().setName('play').setDescription('Play now, or queue if something is playing')
-    .addStringOption((o) => o.setName('url').setDescription('An https:// Ogg Opus file or stream').setRequired(true).setMinLength(9).setMaxLength(500))
+    .addStringOption((o) => o.setName('song').setDescription('A song to search for, or an audio URL').setRequired(true).setMinLength(1).setMaxLength(500))
     .addStringOption((o) => o.setName('title').setDescription('What to call it').setMinLength(1).setMaxLength(80)),
   (i) => act(i, () => {
     if (!i.isChatInputCommand()) return '';
-    const url = i.options.getString('url', true) ?? '';
-    const title = i.options.getString('title') ?? url;
-    if (bot.voice.state().status === 'idle') {
-      bot.voice.play({ url, title });
-      return `Playing **${title}**`;
+    let track: Found;
+    try {
+      track = find(i.options.getString('song', true) ?? '', i.options.getString('title'));
+    } catch (e) {
+      return `Could not play: ${e instanceof Error ? e.message : String(e)}.`;
     }
-    return `Queued **${title}** (#${bot.voice.enqueue({ url, title })})`;
+    if (bot.voice.state().status === 'idle') {
+      bot.voice.play(track);
+      return `Playing **${track.title}**`;
+    }
+    return `Queued **${track.title}** (#${bot.voice.enqueue(track)})`;
   }),
 );
 
@@ -92,4 +108,7 @@ bot.on('voiceEnd', (reason) => {
   bot.log.info(`voice stay ended: ${reason ?? 'left'}`);
 });
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+// The owner changed a setting: `bot.config` already holds the new values.
+bot.on('config', (config) => bot.log.info(`media server: ${config.get('media_server') ?? 'none'}`));
+
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();

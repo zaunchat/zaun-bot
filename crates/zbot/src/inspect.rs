@@ -91,6 +91,12 @@ pub fn run(path: &Path) -> Result<(), String> {
     for line in wants(&m)? {
         println!("  - {line}");
     }
+    if !m.config.is_empty() {
+        println!("\nSettings the owner sets (zaun-host bot config):");
+        for line in crate::config_keys::describe(&m.config) {
+            println!("  - {line}");
+        }
+    }
     Ok(())
 }
 

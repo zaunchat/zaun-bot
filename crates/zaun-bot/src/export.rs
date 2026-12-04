@@ -20,6 +20,11 @@ macro_rules! export_bot {
             ) -> $crate::types::Registration {
                 __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::init(bot, config))
             }
+            fn on_config_change(
+                config: ::std::vec::Vec<(::std::string::String, ::std::string::String)>,
+            ) {
+                __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::config(bot, config))
+            }
             fn on_event(event: $crate::types::Event) {
                 __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::event(bot, event))
             }

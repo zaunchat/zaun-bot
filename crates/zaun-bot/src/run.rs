@@ -13,6 +13,11 @@ pub fn init<B: Bot>(bot: &mut B, config: Vec<(String, String)>) -> Registration 
     }
 }
 
+/// `on-config-change`: hands the new configuration to the bot.
+pub fn config<B: Bot>(bot: &mut B, config: Vec<(String, String)>) {
+    bot.on_config(&Config(config));
+}
+
 /// `on-interaction`: routes by interaction type.
 pub fn interaction<B: Bot>(bot: &mut B, interaction: Interaction) {
     let (ctx, data) = Context::split(interaction);

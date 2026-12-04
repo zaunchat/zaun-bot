@@ -1,6 +1,7 @@
 //! `zbot`: scaffold, build, pack and inspect Zaun bots (ADR-0019, specification §4.9).
 
 mod build_cmd;
+mod config_keys;
 mod inspect;
 mod keys;
 mod local_network;

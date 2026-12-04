@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config_keys::{self, ConfigTable};
 use crate::perms;
 
 /// The source manifest: like the package manifest, but permissions are names.
@@ -22,6 +23,8 @@ struct Source {
     events: Vec<String>,
     limits: Option<Limits>,
     update_url: Option<String>,
+    #[serde(default)]
+    config: ConfigTable,
 }
 
 /// What the bot asks for beyond permission bits.
@@ -82,6 +85,9 @@ pub struct Manifest {
     pub limits: Option<Limits>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub update_url: Option<String>,
+    /// Settings the owner sets (`[config]`).
+    #[serde(default, skip_serializing_if = "ConfigTable::is_empty")]
+    pub config: ConfigTable,
 }
 
 /// Reads and checks `<dir>/zaun-bot.toml`.
@@ -99,6 +105,7 @@ pub fn load(dir: &Path) -> Result<Manifest, String> {
         events: src.events,
         limits: src.limits,
         update_url: src.update_url,
+        config: src.config,
     };
     check(&manifest)?;
     Ok(manifest)
@@ -142,6 +149,7 @@ pub fn check(m: &Manifest) -> Result<(), String> {
     {
         return Err("at most 32 network hosts".to_owned());
     }
+    config_keys::check(&m.config)?;
     for addr in m.capabilities.local_network.iter().flatten() {
         crate::local_network::check(addr)?;
     }

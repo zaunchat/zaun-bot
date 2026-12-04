@@ -16,8 +16,10 @@ type On<T> = (payload: T, ctx: EventContext) => Maybe<void>;
  * `typing`, `presence`, `community`, `commands`, `dms`).
  */
 export interface BotEvents {
-  /** The instance started (`init`), before its commands register. */
+  /** The instance started (`init`), before its commands register. `bot.config` is set. */
   init: (bot: Bot) => Maybe<void>;
+  /** The owner changed the configuration while the bot runs (no restart): every value. */
+  config: (config: ReadonlyMap<string, string>, bot: Bot) => Maybe<void>;
   /** The bot's connection is up: who it is. (`ready`) */
   ready: On<Me>;
   /** Any interaction, after its command/component/modal handler ran. (`interactionCreate`) */
