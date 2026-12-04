@@ -94,7 +94,8 @@ Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1
 | Message content | privileged capability, visible to every member | Message Content intent |
 | Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
 | Voice channels: play Ogg Opus files and streams, a queue, pause/skip, pushed Opus packets | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
-| Webhooks, premium buttons, polls, activities | ❌ not in Zaun | — |
+| Presence (online, idle, dnd, invisible), activities (playing, listening, …), custom status | ✅ | `setPresence` / `setActivity` |
+| Webhooks, premium buttons, polls, embedded app activities | ❌ not in Zaun | — |
 
 Differences from Discord are deliberate: pictures are attachments, never URLs; link buttons are
 `https://` only and confirmed by the reader; mentions are explicit (no `allowed_mentions`); the
@@ -132,6 +133,7 @@ docs/                 guides and references
 [Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
 [Embeds](docs/embeds.md) · [Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [Voice and music](docs/voice-and-music.md) ·
+[Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md)

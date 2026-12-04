@@ -37,6 +37,7 @@ mod export;
 mod layout;
 mod modal;
 mod options;
+pub mod presence;
 #[doc(hidden)]
 pub mod run;
 mod select;
@@ -73,6 +74,7 @@ pub use voice::Voice;
 
 /// Everything a typical bot needs.
 pub mod prelude {
+    pub use crate::presence::{Activity, Status};
     pub use crate::types::{
         ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
         HostError, Member, Message, ModalData, Reaction, Ready,

@@ -136,8 +136,19 @@ impl Bot for Music {
 
     fn on_voice_event(&mut self, event: VoiceEvent) {
         match event {
+            // Members see "Listening to <track>" next to the bot while it plays.
+            VoiceEvent::TrackStart(title) => zaun_bot::presence::set(
+                zaun_bot::presence::Status::Online,
+                zaun_bot::presence::Activity::listening(title.unwrap_or_else(|| "music".into())),
+            ),
+            VoiceEvent::TrackEnd(_) => {
+                zaun_bot::presence::set(zaun_bot::presence::Status::Online, None);
+            }
             VoiceEvent::TrackError(e) => log_info!("track failed: {e}"),
-            VoiceEvent::Ended(why) => log_info!("left voice: {}", why.unwrap_or_default()),
+            VoiceEvent::Ended(why) => {
+                zaun_bot::presence::set(zaun_bot::presence::Status::Online, None);
+                log_info!("left voice: {}", why.unwrap_or_default());
+            }
             _ => {}
         }
     }
