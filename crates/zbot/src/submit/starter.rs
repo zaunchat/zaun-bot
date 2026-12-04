@@ -101,7 +101,7 @@ pub fn next_steps(handle: &Handle, app_id: &AppId, version: &str, first_release:
     if first_release {
         s.push_str(&format!(
             "  1. If publishers/{handle}.toml is not on the registry's main branch yet, it goes first, alone:\n     \
-             git switch -c publisher-{handle} && git add publishers/{handle}.toml && git commit -m \"Publisher {handle}\"\n     \
+             git switch -c publisher-{handle} && git add publishers/{handle}.toml && git commit -m \"Add publisher {handle}\"\n     \
              Push it and open a pull request. A key cannot sign a release in the pull request that adds it.\n  \
              2. After it merges, update your fork's main branch, then:\n     "
         ));
@@ -109,7 +109,7 @@ pub fn next_steps(handle: &Handle, app_id: &AppId, version: &str, first_release:
         s.push_str("  1. ");
     }
     s.push_str(&format!(
-        "git switch -c {app_id}-{version} && git add bots/{app_id} && git commit -m \"{app_id} {version}\"\n"
+        "git switch -c {app_id}-{version} && git add bots/{app_id} && git commit -m \"Add {app_id} {version}\"\n"
     ));
     s.push_str("  Then push the branch to your fork and open a pull request. Registry CI runs the same checks, then a maintainer reviews it.");
     s

@@ -306,7 +306,7 @@ git remote add upstream https://github.com/zaunchat/community-bots   # once
 git switch main && git pull --rebase upstream main
 git switch -c io.github.alice.weather-0.1.0
 git add bots/io.github.alice.weather
-git commit -m "io.github.alice.weather 0.1.0"
+git commit -m "Add io.github.alice.weather 0.1.0"
 git push -u origin io.github.alice.weather-0.1.0
 gh pr create --fill
 ```
