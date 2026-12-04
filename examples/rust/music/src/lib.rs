@@ -1,6 +1,7 @@
 //! A music bot: `/play` a song by name (through the media server beside the host) or an Ogg
-//! Opus URL, `/join`, `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on
-//! the now-playing message.
+//! Opus URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`,
+//! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message. It
+//! leaves when everyone else has left.
 //!
 //! The host fetches and plays the audio in real time; the bot only says what to play. The
 //! media server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without
@@ -37,6 +38,9 @@ impl Music {
         let Some(song) = command.str("song") else {
             return;
         };
+        if let Err(why) = join_caller(ctx) {
+            return note(ctx, why);
+        }
         let (url, title) = match self.find(song, command.str("title")) {
             Ok(found) => found,
             Err(why) => return note(ctx, format!("Could not play: {why}.")),
@@ -50,10 +54,21 @@ impl Music {
             Ok(text) => {
                 let _ = ctx.reply(Reply::new().content(text).row(controls()));
             }
-            Err(e) if e.code == "CONFLICT" => note(ctx, "Use /join first."),
             Err(e) => note(ctx, format!("Could not play: {}", e.code)),
         }
     }
+}
+
+/// Joins the caller's voice channel when the bot is in none. Hosts before WIT 0.2.0 do not
+/// say where the caller is: then the bot asks for `/join`, as it always did.
+fn join_caller(ctx: &Context) -> Result<(), String> {
+    if Voice::state().channel.is_some() {
+        return Ok(());
+    }
+    let Some(channel) = &ctx.member.voice_channel else {
+        return Err("Join a voice channel first (or use /join).".to_owned());
+    };
+    Voice::join(channel).map_err(|e| format!("Could not join your channel: {}", e.code))
 }
 
 impl Bot for Music {
@@ -145,6 +160,8 @@ impl Bot for Music {
             ),
             VoiceEvent::TrackEnd(_) => set(Status::Online, None),
             VoiceEvent::TrackError(e) => log_info!("track failed: {e}"),
+            // Everyone else left: stop playing to an empty room.
+            VoiceEvent::MemberLeft(_) if Voice::state().participants.is_empty() => Voice::leave(),
             VoiceEvent::Ended(why) => {
                 set(Status::Online, None);
                 log_info!("left voice: {}", why.unwrap_or_default());

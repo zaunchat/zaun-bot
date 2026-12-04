@@ -42,6 +42,11 @@ declare module 'zaun:bot/types@0.2.0' {
      * Present only for bots.
      */
     botId?: Id,
+    /**
+     * The voice channel the member is in, if any and if the bot can see that channel.
+     * Always filled for an interaction's invoker, so `/play` can join the caller.
+     */
+    voiceChannel?: Id,
   }
   export interface Role {
     roleId: Id,

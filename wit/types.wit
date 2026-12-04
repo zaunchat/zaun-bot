@@ -32,6 +32,9 @@ interface types {
         joined-at: timestamp,
         /// Present only for bots.
         bot-id: option<id>,
+        /// The voice channel the member is in, if any and if the bot can see that channel.
+        /// Always filled for an interaction's invoker, so `/play` can join the caller.
+        voice-channel: option<id>,
     }
 
     record role {

@@ -12,6 +12,7 @@ community's own host, not a server you operate.
 | Bot token | none: the host gives the bot its own member key and connection |
 | Gateway + intents | the manifest's `events` (groups such as `messages`, `members`, `dms`); `message_content`, `members`, `presence` and `dms` are capabilities shown to every member |
 | `messageCreate`, `guildMemberAdd`, `messageReactionAdd`, … | Rust `on_message_create`, `on_member_join`, `on_reaction_add`, …; TS `bot.on('messageCreate', …)`, `'memberAdd'`, `'messageReactionAdd'`, … ([events](events.md)) |
+| `member.voice.channelId` | Rust `member.voice_channel`, TS `member.voiceChannelId` (always set for an interaction's invoker in voice) |
 | `user.send()` / DM channels | `member.send(…)` in both (Rust `ctx.member.send(..)`, TS `interaction.member.send(…)`), with capability `dms`; the member can turn bot DMs off ([direct messages](direct-messages.md)) |
 | Interactions endpoint / gateway `INTERACTION_CREATE` | `on_command`, `on_component`, `on_modal`, `on_autocomplete` |
 | `POST /interactions/{id}/{token}/callback` | `ctx.reply`, `defer`, `update_message`, `show_modal`, … |

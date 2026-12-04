@@ -76,3 +76,15 @@ test('reads return objects too', () => {
   assert.ok(m instanceof Message);
   assert.equal(m.content, 'hi');
 });
+
+test("the invoker's voice channel and the bot's participants", () => {
+  const bot = new Bot();
+  let channel;
+  bot.command({ data: { name: 'play', toWit: () => ({}) }, execute: (i) => { channel = i.member.voiceChannelId; } });
+  const raw = slash('play');
+  raw.member = { ...member, voiceChannel: 'V1' };
+  bot.exports().onInteraction(raw);
+  assert.equal(channel, 'V1');
+  host.answer('voice.state', { channel: 'V1', status: 'idle', current: undefined, queued: [], participants: ['M1', 'M2'] });
+  assert.deepEqual(bot.voice.state().participants, ['M1', 'M2']);
+});

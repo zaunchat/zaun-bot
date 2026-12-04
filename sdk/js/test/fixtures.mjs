@@ -1,5 +1,5 @@
 // WIT-shaped interactions, as the host delivers them.
-const member = { memberId: 'M1', displayName: 'Ada', roleIds: [], joinedAt: 1n, botId: undefined };
+const member = { memberId: 'M1', displayName: 'Ada', roleIds: [], joinedAt: 1n, botId: undefined, voiceChannel: undefined };
 const empty = { members: [], roles: [], channels: [], messages: [], attachments: [] };
 
 function base(data) {

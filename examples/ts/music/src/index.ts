@@ -1,6 +1,7 @@
 // A music bot: `/play` a song by name (through the media server beside the host) or an Ogg Opus
-// URL, `/join`, `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the
-// now-playing message.
+// URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`, `/skip`,
+// `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message. It leaves when
+// everyone else has left.
 //
 // The host fetches and plays the audio in real time; the bot only says what to play. The media
 // server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without one, or
@@ -54,6 +55,17 @@ bot.command(
   },
 );
 
+/**
+ * Joins the caller's voice channel when the bot is in none. Hosts before WIT 0.2.0 do not say
+ * where the caller is: then the bot asks for `/join`, as it always did.
+ */
+function joinCaller(i: Interaction): void {
+  if (bot.voice.state().channel) return;
+  const channel = i.member.voiceChannelId;
+  if (!channel) throw new Error('join a voice channel first (or use /join)');
+  bot.voice.join(channel);
+}
+
 /** A URL as is, or a search through the media server. */
 function find(song: string, title: string | null): Found {
   if (/^https?:\/\//.test(song)) return { url: song, title: title ?? song };
@@ -71,6 +83,7 @@ bot.command(
     if (!i.isChatInputCommand()) return '';
     let track: Found;
     try {
+      joinCaller(i);
       track = find(i.options.getString('song', true) ?? '', i.options.getString('title'));
     } catch (e) {
       return `Could not play: ${e instanceof Error ? e.message : String(e)}.`;
@@ -103,6 +116,10 @@ bot.component('music:', (i) => act(i, () => {
 bot.on('trackStart', (title) => bot.presence.set('online', Activity.listening(title ?? 'music')));
 bot.on('trackEnd', () => bot.presence.set('online'));
 bot.on('trackError', (error) => bot.log.warn(`track failed: ${error}`));
+// Everyone else left: stop playing to an empty room.
+bot.on('voiceMemberLeave', () => {
+  if (bot.voice.state().participants.length === 0) bot.voice.leave();
+});
 bot.on('voiceEnd', (reason) => {
   bot.presence.set('online');
   bot.log.info(`voice stay ended: ${reason ?? 'left'}`);

@@ -41,6 +41,8 @@ export class Member implements wit.Member {
   readonly joinedAt: bigint;
   /** Set only for bots. */
   readonly botId: string | undefined;
+  /** The voice channel the member is in, if any (and if the bot can see it). */
+  readonly voiceChannel: string | undefined;
   /** Role ids and `add` / `remove` / `has`. */
   readonly roles: MemberRoles;
 
@@ -50,12 +52,21 @@ export class Member implements wit.Member {
     this.roleIds = raw.roleIds;
     this.joinedAt = raw.joinedAt;
     this.botId = raw.botId;
+    this.voiceChannel = raw.voiceChannel;
     this.roles = new MemberRoles(this);
   }
 
   /** The member id (discord.js: `member.id`). */
   get id(): string {
     return this.memberId;
+  }
+
+  /**
+   * The voice channel the member is in (discord.js: `member.voice.channelId`), if any and if the
+   * bot can see it. Always filled for an interaction's invoker, so `/play` can join them.
+   */
+  get voiceChannelId(): string | undefined {
+    return this.voiceChannel;
   }
 
   /** Whether the member is a bot (discord.js: `user.bot`). */

@@ -113,6 +113,11 @@ declare module 'zaun:bot/voice@0.2.0' {
      * The queued tracks' titles, in order.
      */
     queued: Array<string | undefined>,
+    /**
+     * The members in the bot's voice channel, the bot itself left out (empty when it is in
+     * none). Empty means the bot is alone.
+     */
+    participants: Array<Id>,
   }
   /**
    * What happened, for `on-voice-event`.

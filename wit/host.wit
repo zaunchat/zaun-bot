@@ -177,6 +177,9 @@ interface voice {
         current: option<string>,
         /// The queued tracks' titles, in order.
         queued: list<option<string>>,
+        /// The members in the bot's voice channel, the bot itself left out (empty when it is in
+        /// none). Empty means the bot is alone.
+        participants: list<id>,
     }
 
     /// What happened, for `on-voice-event`.

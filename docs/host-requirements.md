@@ -83,3 +83,25 @@ a `secret` key has no default. Today the host passes an empty list to `init`
   no approval.
 - Members' bot cards show which keys exist (not their values), so a member can see that a bot
   is configured with, for example, an API key.
+
+## 3. Members' voice state
+
+WIT: `member.voice-channel: option<id>` (types) and `voice-state.participants: list<id>`
+(voice).
+
+- **`voice-channel`** is the voice channel the member is connected to, from the host's voice
+  participant table, or `none`.
+  - In an interaction's `member` (the invoker) the host must always fill it. It is what lets
+    `/play` join the caller.
+  - Everywhere else a `member` appears (events, `resolved`, `get-member`, `list-members`), fill
+    it the same way.
+  - Leave it `none` when the bot lacks `VIEW_CHANNEL` on that channel, so a bot learns nothing
+    about channels hidden from it.
+  - Moving between channels is a `member-updated` event only when the bot subscribed to
+    `members`. Bots are not told about every voice move.
+- **`participants`** lists the members in the bot's current voice channel, without the bot,
+  in join order; empty when the bot is in no channel.
+  - It must be exact: bots leave when it is empty (the "leave when alone" pattern).
+  - Keep it consistent with `member-joined` / `member-left` voice events: the list a bot reads
+    while handling `member-left(x)` no longer contains `x`.
+- 0.1.0 bots see neither field; convert by dropping them.

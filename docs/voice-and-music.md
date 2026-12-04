@@ -95,11 +95,46 @@ TypeScript: `bot.voice.play({ pushed: true, title: 'Announcement' })`, then
 `bot.voice.push(packets)` (returns the ms buffered; throws `ZaunError` `BUSY` past 3 s) and
 `bot.voice.endStream()`. Ogg Opus bytes the bot holds: `bot.voice.play({ ogg: bytes })`.
 
+## Joining the caller
+
+Every member record says which voice channel the member is in (`voice_channel` in Rust,
+`voiceChannelId` in TypeScript), if the bot can see that channel. For an interaction's invoker
+it is always filled, so `/play` can follow the caller instead of asking for `/join`:
+
+```rust
+if Voice::state().channel.is_none() {
+    match &ctx.member.voice_channel {
+        Some(channel) => Voice::join(channel)?,
+        None => return note(&ctx, "Join a voice channel first."),
+    }
+}
+```
+
+```ts
+if (!bot.voice.state().channel) {
+  const channel = interaction.member.voiceChannelId;
+  if (!channel) return interaction.reply({ content: 'Join a voice channel first.', ephemeral: true });
+  bot.voice.join(channel);
+}
+```
+
 ## Queue and state
 
 `play_*` replaces the current track; `enqueue_url` adds to the queue (≤ 100 tracks).
 `Voice::state()` answers the channel, the player's status (`Idle`, `Playing`, `Paused`, or
-`AutoPaused` while nobody can hear), the current title and the queued titles.
+`AutoPaused` while nobody can hear), the current title, the queued titles and the
+`participants`: everyone else in the bot's channel. An empty list means the bot is alone, which
+is the usual moment to leave:
+
+```rust
+VoiceEvent::MemberLeft(_) if Voice::state().participants.is_empty() => Voice::leave(),
+```
+
+```ts
+bot.on('voiceMemberLeave', () => {
+  if (bot.voice.state().participants.length === 0) bot.voice.leave();
+});
+```
 
 ## Events
 
