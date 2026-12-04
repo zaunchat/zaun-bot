@@ -12,6 +12,7 @@ use std::process::ExitCode;
 use serde_json::{Map, Value, json};
 
 pub use crate::cli::{Format, OutputArgs};
+use crate::stdio;
 use zaun_registry::{Diagnostic, Severity};
 
 /// What a command did: lines for people, fields for `--format json`, and findings.
@@ -128,16 +129,18 @@ pub fn finish(outcome: Outcome, format: Format) -> ExitCode {
         }
         let list = report.diagnostics.iter().map(to_json).collect();
         out.insert("diagnostics".to_owned(), Value::Array(list));
-        println!("{}", Value::Object(out));
+        stdio::out(&Value::Object(out).to_string());
     } else {
         for line in &report.lines {
-            println!("{line}");
+            if !stdio::out(line) {
+                break;
+            }
         }
         for d in &report.diagnostics {
-            eprintln!("{}", render(d));
+            stdio::err(&render(d));
         }
         if let Some(message) = usage {
-            eprintln!("zbot: {message}");
+            stdio::err(&format!("zbot: {message}"));
         }
     }
     ExitCode::from(code)

@@ -38,7 +38,7 @@ pub fn run(dir: &Path) -> Result<PathBuf, String> {
         return Err(format!("{}: no Cargo.toml or package.json", dir.display()));
     }
     let out = output(dir)?;
-    println!("built {}", out.display());
+    crate::stdio::out(&format!("built {}", out.display()));
     Ok(out)
 }
 

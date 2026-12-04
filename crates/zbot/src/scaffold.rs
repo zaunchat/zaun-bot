@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::Lang;
+use crate::stdio;
 
 const RUST_LIB: &str = r#"use zaun_bot::prelude::*;
 
@@ -150,15 +151,15 @@ pub fn run(name: &str, lang: Lang, app_id: Option<&str>) -> Result<(), String> {
                 &dir.join(".gitignore"),
                 "node_modules/\ntarget/\ndist/\n*.zbot\n*.key\n",
             )?;
-            println!("created {name}");
-            println!(
-                "The TypeScript SDK (@zaun/bot) is not published to npm yet, so `npm install` cannot fetch it; see docs/getting-started-ts.md."
+            stdio::out(&format!("created {name}"));
+            stdio::out(
+                "The TypeScript SDK (@zaun/bot) is not published to npm yet, so `npm install` cannot fetch it; see docs/getting-started-ts.md.",
             );
-            println!("{next}");
+            stdio::out(&next);
             return Ok(());
         }
     }
-    println!("created {name} (app id {app_id})");
-    println!("{next}");
+    stdio::out(&format!("created {name} (app id {app_id})"));
+    stdio::out(&next);
     Ok(())
 }

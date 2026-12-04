@@ -24,6 +24,7 @@ mod release;
 mod row;
 mod scaffold;
 mod sign;
+mod stdio;
 mod submit;
 mod verify;
 
