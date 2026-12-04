@@ -18,6 +18,7 @@ members = false                    # list members
 presence = false                   # online status
 timers = true                      # schedule timers
 attachments = false                # upload files
+voice = false                      # join voice channels and play audio (CONNECT, SPEAK too)
 storage_bytes = 1048576            # private key-value storage (≤ 1 GiB)
 network = ["api.open-meteo.com"]   # HTTPS hosts; "*.example.org" allowed as a leading label
 

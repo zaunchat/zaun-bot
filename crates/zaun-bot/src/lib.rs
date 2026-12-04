@@ -38,6 +38,7 @@ mod options;
 #[doc(hidden)]
 pub mod run;
 mod select;
+pub mod voice;
 
 /// Generated bindings for the `zaun:bot/bot` world.
 #[allow(missing_docs, clippy::all)]
@@ -65,6 +66,7 @@ pub use layout::{Container, Section, TextDisplay};
 pub use modal::{Modal, TextInput};
 pub use options::{CommandOptionBuilder, Options, text_choice};
 pub use select::{ActionRow, Select};
+pub use voice::Voice;
 
 /// Everything a typical bot needs.
 pub mod prelude {
@@ -75,7 +77,7 @@ pub mod prelude {
     pub use crate::{
         ActionRow, Bot, Button, CommandOptionBuilder, Config, Container, Context, EmbedBuilder,
         Modal, Options, Reply, Section, Select, SlashCommand, SubCommand, SubCommandGroup,
-        TextDisplay, TextInput, export_bot, log_info, text_choice,
+        TextDisplay, TextInput, Voice, export_bot, log_info, text_choice,
     };
 }
 

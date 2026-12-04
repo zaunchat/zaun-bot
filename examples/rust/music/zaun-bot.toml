@@ -1,0 +1,11 @@
+app_id = "org.zaun.examples.music"
+version = "0.1.0"
+name = "Music"
+description = "Plays Ogg Opus files and streams in voice channels, with a queue and buttons."
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "CONNECT", "SPEAK"]
+
+[capabilities]
+# Join voice channels and play audio (ADR-0020).
+voice = true
+# The hosts the music comes from. The host fetches them, so they learn the host's address.
+network = ["music.example.org"]

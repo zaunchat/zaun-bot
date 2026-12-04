@@ -23,3 +23,14 @@ From the Zaun specification §8.13–§8.14 and §12. Hosts may set stricter val
 | Interactions (rate) | 60 per member per minute, 1 200 per community per minute (defaults) |
 | Memory / CPU per call | 64 MiB / 500 ms (operator defaults) |
 | Timers | repeating interval ≥ 1 s |
+
+## Voice
+
+| Limit | Value |
+|---|---|
+| Queue | 100 tracks |
+| `play_url` download | 128 MiB per track |
+| `play_ogg` bytes | 16 MiB per call |
+| Pushed Opus packet | 2.5–120 ms, at most 1 000 bytes |
+| Pushed buffer | 3 s (then `BUSY`) |
+| Voice stays | one per bot |

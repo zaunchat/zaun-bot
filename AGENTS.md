@@ -23,10 +23,10 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolchain.toml
 cargo fmt --all --check
 cargo clippy -p zbot -- -D warnings
-cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal \
+cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music \
   --target wasm32-wasip2 -- -D warnings
 cargo build --release --target wasm32-wasip2 \
-  -p example-ping -p example-poll-buttons -p example-feedback-modal
+  -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music
 cargo run -p zbot -- pack examples/rust/ping --unsigned -o /tmp/ping.zbot
 cargo run -p zbot -- inspect /tmp/ping.zbot
 ```

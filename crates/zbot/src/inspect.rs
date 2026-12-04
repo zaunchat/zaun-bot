@@ -118,6 +118,11 @@ fn wants(m: &Manifest) -> Result<Vec<String>, String> {
     if c.attachments == Some(true) {
         out.push("upload files".to_owned());
     }
+    if c.voice == Some(true) {
+        out.push(
+            "join voice channels and play audio (end-to-end encrypted, like a member)".to_owned(),
+        );
+    }
     if let Some(bytes) = c.storage_bytes {
         out.push(format!("store up to {} KiB of its own data", bytes / 1024));
     }

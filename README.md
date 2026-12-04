@@ -91,6 +91,7 @@ Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1
 | Events (messages, reactions, members) | ✅ chosen in the manifest | Gateway intents |
 | Message content | privileged capability, visible to every member | Message Content intent |
 | Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
+| Voice channels: play Ogg Opus files and streams, a queue, pause/skip, pushed Opus packets | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
 | Webhooks, premium buttons, polls, activities | ❌ not in Zaun | — |
 
 Differences from Discord are deliberate: pictures are attachments, never URLs; link buttons are
@@ -117,7 +118,7 @@ wit/                  the zaun:bot WIT world: the source of truth
 crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
 sdk/js/               TypeScript SDK      (planned; MIT OR Apache-2.0)
-examples/rust/        ping, poll-buttons, feedback-modal
+examples/rust/        ping, poll-buttons, feedback-modal, music
 docs/                 guides and references
 ```
 
@@ -127,6 +128,7 @@ docs/                 guides and references
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
 [Embeds](docs/embeds.md) · [Storage, timers, HTTP](docs/storage-timers-http.md) ·
+[Voice and music](docs/voice-and-music.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md)
@@ -139,6 +141,8 @@ docs/                 guides and references
 - [ ] Host runtime in `zaun-host` (wasmtime, grants, limits) — zaun-community milestone B3
 - [ ] `zbot keygen` / `sign` with composite ML-DSA-65 + Ed25519 publisher keys
 - [ ] `zbot dev`: run a bot against an in-memory community with a REPL
+- [x] Voice channels and music (`voice` capability, ADR-0020)
+- [ ] Volume and formats other than Opus (needs an Opus encoder in the host)
 - [ ] TypeScript SDK; Go and Python (experimental)
 - [ ] Client UI in Zaun apps: command picker, components, modals, bot cards
 

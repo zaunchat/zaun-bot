@@ -162,6 +162,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-music"
+version = "0.1.0"
+dependencies = [
+ "zaun-bot",
+]
+
+[[package]]
 name = "example-ping"
 version = "0.1.0"
 dependencies = [

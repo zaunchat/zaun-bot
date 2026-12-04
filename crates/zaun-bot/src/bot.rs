@@ -60,6 +60,12 @@ pub trait Bot: Default + 'static {
     fn on_timer(&mut self, id: u64, tag: String) {
         let _ = (id, tag);
     }
+
+    /// Something happened in the bot's voice stay or player ([`crate::Voice`]): a track
+    /// started, ended or failed, someone joined or left, or the stay ended.
+    fn on_voice_event(&mut self, event: crate::voice::VoiceEvent) {
+        let _ = event;
+    }
 }
 
 /// Exports a [`Bot`] type as the component's `zaun:bot/bot` implementation.
@@ -95,6 +101,9 @@ macro_rules! export_bot {
             }
             fn on_timer(id: u64, tag: ::std::string::String) {
                 __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_timer(bot, id, tag))
+            }
+            fn on_voice_event(event: $crate::voice::VoiceEvent) {
+                __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_voice_event(bot, event))
             }
         }
 

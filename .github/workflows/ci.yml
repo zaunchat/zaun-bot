@@ -20,7 +20,7 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   RUST_BACKTRACE: "1"
-  EXAMPLES: -p example-ping -p example-poll-buttons -p example-feedback-modal
+  EXAMPLES: -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music
 
 jobs:
   fmt:
@@ -76,7 +76,7 @@ jobs:
         run: |
           cargo build --release -p zbot --locked
           mkdir -p dist
-          for ex in ping poll-buttons feedback-modal; do
+          for ex in ping poll-buttons feedback-modal music; do
             target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
             target/release/zbot inspect "dist/$ex.zbot"
           done
