@@ -72,6 +72,46 @@ impl Bot for Greeter {
 export_bot!(Greeter);
 ```
 
+TypeScript: `bot.on(name, (payload, ctx) => …)`, discord.js-style names, the same
+`EventContext` (`send`, `reply`, `react`, `delete`, `dm`, `isMe`):
+
+```ts
+import { Bot } from '@zaun/bot';
+
+const bot = new Bot();
+
+bot.on('ready', (me) => bot.log.info(`up as ${me.memberId}`));
+
+bot.on('messageCreate', (message, ctx) => {
+  if (ctx.isMe(message.authorId)) return; // never answer yourself
+  if (message.content.includes('hello')) {
+    ctx.react(message, '👋');
+    ctx.reply(message, 'Hello!');
+  }
+  if (message.isDM) ctx.send(message.channelId, 'Thanks for writing.');
+});
+
+bot.on('memberAdd', (member, ctx) => {
+  ctx.dm(member.memberId, 'Welcome!'); // capability `dms`
+});
+
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+```
+
+| Rust handler | TypeScript event |
+|---|---|
+| `on_ready` | `ready` (`init` fires earlier, when the instance starts) |
+| `on_message_create` / `_update` / `_delete` / `_delete_bulk` | `messageCreate` / `messageUpdate` / `messageDelete` / `messageDeleteBulk` (messages carry `isDM`) |
+| `on_reaction_add` / `_remove` | `messageReactionAdd` / `messageReactionRemove` |
+| `on_member_join` / `_update` / `_leave` | `memberAdd` / `memberUpdate` / `memberRemove` |
+| `on_removed` | `removed` (this bot was kicked or banned) |
+| `on_member_roles_update` / `on_member_timeout` | `memberRolesUpdate` / `memberTimeout` |
+| `on_channel_*` / `on_role_*` | `channelCreate` / `channelUpdate` / `channelDelete`, `roleCreate` / `roleUpdate` / `roleDelete` |
+| `on_typing_start`, `on_presence_update` | `typingStart`, `presenceUpdate` |
+| `on_community_update`, `on_commands_update` | `communityUpdate`, `commandsUpdate` |
+| `on_dm_open` / `on_dm_close` | `dmCreate` / `dmDelete` |
+| `on_raw` | `raw` |
+
 | `EventContext` | Does |
 |---|---|
 | `send(channel_id, reply)` | posts a message |

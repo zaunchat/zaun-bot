@@ -44,6 +44,13 @@ declare module 'zaun:bot/messages@0.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function upload(channelId: Id, name: string, mime: string, bytes: Uint8Array): Id;
+  /**
+   * A direct message to member `member-id` (capability `dms`): opens the DM when needed,
+   * then sends. Returns the DM's channel id and the message id.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function dm(memberId: Id, body: MessageBody): [Id, Id];
   export type Id = import('zaun:bot/types@0.1.0').Id;
   export type HostError = import('zaun:bot/types@0.1.0').HostError;
   export type Message = import('zaun:bot/types@0.1.0').Message;

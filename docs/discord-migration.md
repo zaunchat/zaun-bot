@@ -30,7 +30,7 @@ Most discord.js interaction code ports by changing the import and the entry poin
 
 | discord.js | `@zaun/bot` |
 |---|---|
-| `new Client({ intents })` + `client.login(token)` | `const bot = new Bot()` and `export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports()`; intents are the manifest's `events` |
+| `new Client({ intents })` + `client.login(token)` | `const bot = new Bot()` and `export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports()`; intents are the manifest's `events` |
 | `client.on('ready')` | `bot.on('ready')` (the instance started) |
 | `client.on('interactionCreate', …)` | the same, or `bot.command(..)`, `bot.component(..)`, `bot.modal(..)` |
 | `REST.put(Routes.applicationCommands(..), { body })` | `bot.command(builder, execute)`; the host registers them at start (`setCommands(..)` at run time) |

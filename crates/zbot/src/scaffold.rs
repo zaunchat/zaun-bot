@@ -36,7 +36,7 @@ bot.command(
 );
 
 // The zaun:bot world's exports: the host calls these.
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 "#;
 
 /// Exact versions, as tested with this `zbot`.

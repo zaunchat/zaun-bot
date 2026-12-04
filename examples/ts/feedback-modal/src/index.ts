@@ -18,4 +18,4 @@ bot.modal('feedback', (interaction) => {
     .setFooter({ text: `from ${interaction.member.displayName}` }));
 });
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();

@@ -33,6 +33,22 @@ ctx.dm(&me, Reply::from("Here are your details").embed(details))?;
 ctx.reply_ephemeral("Check your direct messages.")?;
 ```
 
+TypeScript:
+
+```ts
+// From any event listener:
+const { channelId, messageId } = ctx.dm(memberId, 'Hi! Your report was received.');
+
+// From a command, to the person who used it:
+bot.messages.dm(interaction.member.memberId, { content: 'Here are your details', embeds: [details] });
+interaction.reply({ content: 'Check your direct messages.', ephemeral: true });
+
+// Lower level: bot.dms.open(memberId), bot.dms.close(channelId), bot.dms.listOpen()
+```
+
+A refusal (the member turned DMs from bots off) throws `ZaunError` with `code: 'FORBIDDEN'` and
+`detail: 'dms_closed'`.
+
 `ctx.dm` opens the DM when there is none (`dm.open`) and sends. The lower-level calls are in
 `zaun_bot::dms`: `open(member_id)`, `close(channel_id)`, `list_open()`. A DM's channel object has
 kind `dm` and `participants` (the bot's member and the person).

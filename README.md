@@ -61,7 +61,7 @@ bot.command(new SlashCommandBuilder().setName('hello').setDescription('Say hello
 
 bot.component('wave', (interaction) => interaction.reply({ content: '👋', ephemeral: true }));
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 ```
 
 If you know discord.js, you already know this API: see

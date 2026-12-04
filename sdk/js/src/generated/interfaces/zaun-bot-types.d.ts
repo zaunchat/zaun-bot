@@ -57,12 +57,16 @@ declare module 'zaun:bot/types@0.1.0' {
     channelId: Id,
     name: string,
     /**
-     * `text`, `announcement`, `voice`, `category`, ...
+     * `text`, `announcement`, `voice`, `category`, `dm`, ...
      */
     kind: string,
     topic?: string,
     parentId?: Id,
     position: number,
+    /**
+     * A `dm` channel's two members (the bot and the person); empty otherwise.
+     */
+    participants: Array<Id>,
   }
   export interface Attachment {
     attachmentId: Id,
@@ -820,10 +824,27 @@ declare module 'zaun:bot/types@0.1.0' {
   }
   /**
    * ---- events (§9.2) ----------------------------------------------------------------
+   * The bot's own identity, once its connection is up.
    */
+  export interface Ready {
+    botId: Id,
+    memberId: Id,
+    communityId: Id,
+  }
+  /**
+   * A message, and whether it is in a direct-message channel with the bot.
+   */
+  export interface MessageEvent {
+    message: Message,
+    isDm: boolean,
+  }
   export interface MessageDeleted {
     channelId: Id,
     messageId: Id,
+  }
+  export interface MessagesDeleted {
+    channelId: Id,
+    messageIds: Array<Id>,
   }
   export interface Reaction {
     channelId: Id,
@@ -831,26 +852,65 @@ declare module 'zaun:bot/types@0.1.0' {
     emoji: string,
     memberId: Id,
   }
+  export interface MemberRoles {
+    memberId: Id,
+    roleIds: Array<Id>,
+  }
+  /**
+   * `until` is `none` when the timeout was cleared.
+   */
+  export interface MemberTimeout {
+    memberId: Id,
+    until?: Timestamp,
+  }
+  export interface Typing {
+    channelId: Id,
+    memberIds: Array<Id>,
+  }
+  /**
+   * `status`: `online`, `idle`, `dnd` or `offline`.
+   */
+  export interface Presence {
+    memberId: Id,
+    status: string,
+    activity?: string,
+  }
+  export interface CommunityProfile {
+    systemChannelId?: Id,
+    defaultSlowmodeS: number,
+  }
   export interface RawEvent {
     kind: string,
     json: string,
   }
   /**
-   * The events a bot asked for in its manifest. Anything without a typed case arrives
-   * as `other` with the event's JSON body.
+   * The events a bot asked for in its manifest (`events`: wire types, groups such as
+   * `messages`, `members`, `dms`, or `*`). Anything without a typed case arrives as
+   * `other` with the event's JSON body.
    */
-  export type Event = EventMessageCreated | EventMessageUpdated | EventMessageDeleted | EventReactionAdded | EventReactionRemoved | EventMemberJoined | EventMemberUpdated | EventMemberLeft | EventOther;
+  export type Event = EventReady | EventMessageCreated | EventMessageUpdated | EventMessageDeleted | EventMessagesBulkDeleted | EventReactionAdded | EventReactionRemoved | EventMemberJoined | EventMemberUpdated | EventMemberLeft | EventMemberRemoved | EventMemberRolesUpdated | EventMemberTimedOut | EventChannelCreated | EventChannelUpdated | EventChannelDeleted | EventRoleCreated | EventRoleUpdated | EventRoleDeleted | EventTypingStarted | EventPresenceUpdated | EventCommunityUpdated | EventCommandUpdated | EventDmCreated | EventDmClosed | EventOther;
+  /**
+   * Always delivered first, once the bot's connection is up.
+   */
+  export interface EventReady {
+    tag: 'ready',
+    val: Ready,
+  }
   export interface EventMessageCreated {
     tag: 'message-created',
-    val: Message,
+    val: MessageEvent,
   }
   export interface EventMessageUpdated {
     tag: 'message-updated',
-    val: Message,
+    val: MessageEvent,
   }
   export interface EventMessageDeleted {
     tag: 'message-deleted',
     val: MessageDeleted,
+  }
+  export interface EventMessagesBulkDeleted {
+    tag: 'messages-bulk-deleted',
+    val: MessagesDeleted,
   }
   export interface EventReactionAdded {
     tag: 'reaction-added',
@@ -860,6 +920,9 @@ declare module 'zaun:bot/types@0.1.0' {
     tag: 'reaction-removed',
     val: Reaction,
   }
+  /**
+   * Group `members` (capability `members`).
+   */
   export interface EventMemberJoined {
     tag: 'member-joined',
     val: Member,
@@ -870,6 +933,78 @@ declare module 'zaun:bot/types@0.1.0' {
   }
   export interface EventMemberLeft {
     tag: 'member-left',
+    val: Id,
+  }
+  /**
+   * The bot itself was removed; `reason` is `kicked`, `banned`, ...
+   */
+  export interface EventMemberRemoved {
+    tag: 'member-removed',
+    val: string,
+  }
+  export interface EventMemberRolesUpdated {
+    tag: 'member-roles-updated',
+    val: MemberRoles,
+  }
+  export interface EventMemberTimedOut {
+    tag: 'member-timed-out',
+    val: MemberTimeout,
+  }
+  export interface EventChannelCreated {
+    tag: 'channel-created',
+    val: Channel,
+  }
+  export interface EventChannelUpdated {
+    tag: 'channel-updated',
+    val: Channel,
+  }
+  export interface EventChannelDeleted {
+    tag: 'channel-deleted',
+    val: Id,
+  }
+  export interface EventRoleCreated {
+    tag: 'role-created',
+    val: Role,
+  }
+  export interface EventRoleUpdated {
+    tag: 'role-updated',
+    val: Role,
+  }
+  export interface EventRoleDeleted {
+    tag: 'role-deleted',
+    val: Id,
+  }
+  export interface EventTypingStarted {
+    tag: 'typing-started',
+    val: Typing,
+  }
+  /**
+   * Group `presence` (capability `presence`).
+   */
+  export interface EventPresenceUpdated {
+    tag: 'presence-updated',
+    val: Presence,
+  }
+  export interface EventCommunityUpdated {
+    tag: 'community-updated',
+    val: CommunityProfile,
+  }
+  /**
+   * A bot's command list changed; the bot's id.
+   */
+  export interface EventCommandUpdated {
+    tag: 'command-updated',
+    val: Id,
+  }
+  /**
+   * Group `dms` (capability `dms`): a DM with the bot was opened, or the bot closed one.
+   */
+  export interface EventDmCreated {
+    tag: 'dm-created',
+    val: Channel,
+  }
+  export interface EventDmClosed {
+    tag: 'dm-closed',
     val: Id,
   }
   export interface EventOther {

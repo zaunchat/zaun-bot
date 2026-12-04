@@ -14,14 +14,14 @@ function pingBot() {
   return bot;
 }
 
-test('init registers the commands and emits ready', () => {
+test('init registers the commands and emits init', () => {
   const bot = pingBot();
-  let ready = false;
-  bot.on('ready', () => { ready = true; });
+  let started = false;
+  bot.on('init', () => { started = true; });
   const reg = bot.exports().init([['greeting', 'hi']]);
   assert.equal(reg.commands[0].name, 'ping');
   assert.equal(bot.config.get('greeting'), 'hi');
-  assert.ok(ready);
+  assert.ok(started);
 });
 
 test('/ping replies through interactions.respond', () => {

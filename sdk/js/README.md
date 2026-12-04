@@ -13,7 +13,7 @@ bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (i
   interaction.reply('pong 🏓');
 });
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 ```
 
 Build it into a component with [`zbot`](https://github.com/zaunchat/zaun-bot#install-zbot):
@@ -25,6 +25,9 @@ zbot build && zbot pack --unsigned
 
 - Guide: [Getting started (TypeScript)](https://github.com/zaunchat/zaun-bot/blob/main/docs/getting-started-ts.md)
 - Coming from discord.js: [mapping table](https://github.com/zaunchat/zaun-bot/blob/main/docs/discord-migration.md)
+- Events (`bot.on('messageCreate' | 'memberAdd' | …, (payload, ctx) => …)`): [events](https://github.com/zaunchat/zaun-bot/blob/main/docs/events.md)
+- Direct messages (`ctx.dm`, `bot.messages.dm`, `bot.dms`): [direct messages](https://github.com/zaunchat/zaun-bot/blob/main/docs/direct-messages.md)
+- Music in voice channels (`bot.voice.join`, `play`, `enqueue`, …): [voice and music](https://github.com/zaunchat/zaun-bot/blob/main/docs/voice-and-music.md)
 - Components, modals, embeds, storage, timers, HTTP: the [docs](https://github.com/zaunchat/zaun-bot/tree/main/docs)
 
 The package ships the `zaun:bot` WIT (`wit/`) that `zbot build` compiles against, and its type

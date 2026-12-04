@@ -8,3 +8,4 @@ export const react = (...a) => host.call('messages.react', a);
 export const unreact = (...a) => host.call('messages.unreact', a);
 export const history = (...a) => host.call('messages.history', a);
 export const upload = (...a) => host.call('messages.upload', a);
+export const dm = (...a) => host.call('messages.dm', a);

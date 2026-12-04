@@ -1,0 +1,63 @@
+/** Voice channels and music (capability `voice`; the host plays the audio). */
+
+import { call } from './errors.js';
+import * as w from './wit.js';
+
+/** Something to play: an `https://` Ogg Opus URL, Ogg Opus bytes, or pushed Opus packets. */
+export type TrackOptions =
+  | { url: string; title?: string }
+  | { ogg: Uint8Array; title?: string }
+  | { pushed: true; title?: string };
+
+/** Where the bot is and what it plays. */
+export type VoiceState = w.voiceTypes.VoiceState;
+
+function track(t: TrackOptions | string): w.voiceTypes.Track {
+  if (typeof t === 'string') return { source: { tag: 'url', val: t }, title: undefined };
+  if ('url' in t) return { source: { tag: 'url', val: t.url }, title: t.title };
+  if ('ogg' in t) return { source: { tag: 'ogg', val: t.ogg }, title: t.title };
+  return { source: { tag: 'pushed' }, title: t.title };
+}
+
+/** The bot's voice stay and player. Errors throw `ZaunError` (`FORBIDDEN` without grants). */
+export const voice = {
+  /** Joins a voice channel (leaving another first); returns once audio can flow. */
+  join(channelId: string): void {
+    call(() => w.voice.join(channelId));
+  },
+  /** Leaves; playback stops and the queue clears. */
+  leave(): void {
+    w.voice.leave();
+  },
+  /** Plays now, replacing the current track (a string is a URL). */
+  play(t: TrackOptions | string): void {
+    call(() => w.voice.play(track(t)));
+  },
+  /** Adds to the queue (≤ 100); returns its length. */
+  enqueue(t: TrackOptions | string): number {
+    return call(() => w.voice.enqueue(track(t)));
+  },
+  skip(): void {
+    w.voice.skip();
+  },
+  stop(): void {
+    w.voice.stop();
+  },
+  pause(): void {
+    w.voice.pause();
+  },
+  resume(): void {
+    w.voice.resume();
+  },
+  /** Opus packets for the current `pushed` track; returns ms buffered (`BUSY` past 3 s). */
+  push(packets: Uint8Array[]): number {
+    return call(() => w.voice.push(packets));
+  },
+  /** The `pushed` track ends once its buffer has played. */
+  endStream(): void {
+    w.voice.endStream();
+  },
+  state(): VoiceState {
+    return w.voice.state();
+  },
+};

@@ -5,14 +5,17 @@
  * ```ts
  * const bot = new Bot();
  * bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (i) => i.reply('pong'));
- * export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+ * export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
  * ```
  */
 
 import type * as wit from 'zaun:bot/types@0.1.0';
 import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
-import { emitEvent, type BotEvents } from './events.js';
+import { EventContext, type Me } from './context.js';
+import { dms } from './dms.js';
+import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
+import { voice } from './voice.js';
 import {
   AutocompleteInteraction, MessageComponentInteraction,
   ModalSubmitInteraction, interactionFromWit, type Interaction,
@@ -45,6 +48,12 @@ export class Bot {
   readonly http = api.http;
   readonly log = api.log;
   readonly community = api.community;
+  /** Direct messages (capability `dms`). */
+  readonly dms = dms;
+  /** Voice channels and music (capability `voice`). */
+  readonly voice = voice;
+  /** Who the bot is, once the host's `ready` event arrived. */
+  me: Me | undefined;
   /** Commands by name. */
   readonly commands = new Map<string, Command>();
   /** The operator's per-bot configuration, from `init`. */
@@ -143,13 +152,17 @@ export class Bot {
     return {
       init: (config: [string, string][]): wit.Registration => {
         this.config = new Map(config);
-        this.emit('ready', this);
+        this.emit('init', this);
         return { commands: [...this.commands.values()].map((c) => c.data.toWit()) };
       },
-      onEvent: (event: wit.Event): void => emitEvent(this, event),
+      onEvent: (event: wit.Event): void => {
+        if (event.tag === 'ready') this.me = event.val;
+        emitEvent(this, event, new EventContext(this.me));
+      },
       onInteraction: (interaction: wit.Interaction): void => this.interaction(interaction),
       onAutocomplete: (interaction: wit.Interaction): wit.Choice[] => this.autocomplete(interaction),
       onTimer: (id: bigint, tag: string): void => this.emit('timer', { id: Number(id), tag }),
+      onVoiceEvent: (event: import('./wit.js').voiceTypes.VoiceEvent): void => emitVoiceEvent(this, event),
     };
   }
 }

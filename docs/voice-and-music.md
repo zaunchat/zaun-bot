@@ -18,6 +18,22 @@ Voice::stop();                                                    // and clear t
 Voice::leave();
 ```
 
+TypeScript:
+
+```ts
+bot.voice.join(channelId);                                       // returns once audio can flow
+bot.voice.play({ url: 'https://music.example.org/intro.opus', title: 'Intro' });
+bot.voice.enqueue({ url: 'https://music.example.org/song.opus', title: 'Song' });
+bot.voice.pause();
+bot.voice.resume();
+bot.voice.skip();
+bot.voice.stop();                                                // and clear the queue
+bot.voice.leave();
+```
+
+Every TS bot's entry exports `onVoiceEvent` too:
+`export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();`
+
 The complete bot is [`examples/rust/music`](../examples/rust/music): `/join`, `/play`, `/queue`,
 `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, and buttons on the now-playing message.
 
@@ -72,6 +88,10 @@ for chunk in opus_packets.chunks(25) {            // 25 × 20 ms = 0.5 s per cal
 Voice::end_stream();
 ```
 
+TypeScript: `bot.voice.play({ pushed: true, title: 'Announcement' })`, then
+`bot.voice.push(packets)` (returns the ms buffered; throws `ZaunError` `BUSY` past 3 s) and
+`bot.voice.endStream()`. Ogg Opus bytes the bot holds: `bot.voice.play({ ogg: bytes })`.
+
 ## Queue and state
 
 `play_*` replaces the current track; `enqueue_url` adds to the queue (≤ 100 tracks).
@@ -80,7 +100,8 @@ Voice::end_stream();
 
 ## Events
 
-Implement `Bot::on_voice_event`:
+Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` (every one) or
+`trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`:
 
 | Event | When |
 |---|---|

@@ -16,7 +16,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot`, interaction classes | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
 | `examples/rust/*` | example bots, each with a `zaun-bot.toml` | MIT OR Apache-2.0 |
-| `examples/ts/*` | the same bots in TypeScript | MIT OR Apache-2.0 |
+| `examples/ts/*` | the same five bots in TypeScript (ping, poll-buttons, feedback-modal, music, welcome-dm) | MIT OR Apache-2.0 |
 | `docs/` | user documentation | — |
 
 ## Build and test
@@ -122,8 +122,13 @@ Example: `messages.pin(channel-id, message-id)`.
 4b. TypeScript: `npm run types -w @zaun/bot` regenerates `sdk/js/src/generated/` (commit it; CI
    fails when it is stale), then add the typed wrapper in `sdk/js/src/api.ts` (calls go through
    `call(..)` so errors become `ZaunError`), a mock in `sdk/js/test/mocks/`, and a test. A new
-   interface also needs an import line in `sdk/js/src/wit.ts`. Other branches add interfaces
-   (voice, presence, more events): when they merge, regenerate and wrap them the same way.
+   interface also needs an import line in `sdk/js/src/wit.ts` (voice and DMs have their own
+   modules, `voice.ts` and `dms.ts`). A new `event` case needs a `BotEvents` entry and a
+   `case` in `emitEvent` (`sdk/js/src/events.ts`). A new **world export** changes every TS
+   bot's entry line (`export const { init, …, onVoiceEvent } = bot.exports()`): add it to
+   `Bot.exports()`, the examples, `zbot new`'s template (`crates/zbot/src/scaffold.rs`) and the
+   docs, or componentize fails with a missing export. Other branches add interfaces (presence):
+   when they merge, regenerate and wrap them the same way.
 5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
    arguments to the protocol command and submit it on the bot's connection, so the permission
    engine checks it like any member's command.

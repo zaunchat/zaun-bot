@@ -10,4 +10,4 @@ bot.command(
   },
 );
 
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();

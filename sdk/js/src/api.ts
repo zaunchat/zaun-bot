@@ -30,6 +30,14 @@ export const messages = {
     const before = options.before === undefined ? undefined : BigInt(options.before);
     return call(() => w.messages.history(channelId, before, options.limit ?? 50));
   },
+  /**
+   * A direct message to `memberId` (capability `dms`): opens the DM when needed. Returns the
+   * DM's channel id and the message id.
+   */
+  dm(memberId: string, payload: MessagePayload): { channelId: string; messageId: string } {
+    const [channelId, messageId] = call(() => w.messages.dm(memberId, toBody(payload)));
+    return { channelId, messageId };
+  },
   /** Uploads a file for the bot's next message (capability `attachments`); returns its id. */
   upload(channelId: string, name: string, mime: string, bytes: Uint8Array): string {
     return call(() => w.messages.upload(channelId, name, mime, bytes));

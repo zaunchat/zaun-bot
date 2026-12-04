@@ -1,0 +1,55 @@
+/** `EventContext`: what an event listener can do in reply (discord.js's `message.reply`, …). */
+
+import type * as wit from 'zaun:bot/types@0.1.0';
+import { call } from './errors.js';
+import { toBody, type MessagePayload } from './message.js';
+import * as w from './wit.js';
+
+/** Who the bot is in its community, from the host's `ready` event. */
+export interface Me {
+  /** The installation. */
+  botId: string;
+  /** The bot's own member. */
+  memberId: string;
+  /** The community it runs for. */
+  communityId: string;
+}
+
+/** A message as events deliver it, with whether it is in a DM with the bot. */
+export type EventMessage = wit.Message & { readonly isDM: boolean };
+
+/** Passed to every event listener. */
+export class EventContext {
+  constructor(private readonly me: Me | undefined) {}
+
+  /** Posts in `channelId`; returns the new message's id. */
+  send(channelId: string, payload: MessagePayload): string {
+    return call(() => w.messages.send(channelId, toBody(payload), undefined));
+  }
+
+  /** Replies to `message` in its channel. */
+  reply(message: wit.Message, payload: MessagePayload): string {
+    return call(() => w.messages.send(message.channelId, toBody(payload), message.messageId));
+  }
+
+  /** Adds a reaction to `message`. */
+  react(message: wit.Message, emoji: string): void {
+    call(() => w.messages.react(message.channelId, message.messageId, emoji));
+  }
+
+  /** Deletes `message` (the bot's own, or any with `MANAGE_MESSAGES`). */
+  delete(message: wit.Message): void {
+    call(() => w.messages.delete(message.channelId, message.messageId));
+  }
+
+  /** Sends a direct message to `memberId` (capability `dms`), opening the DM when needed. */
+  dm(memberId: string, payload: MessagePayload): { channelId: string; messageId: string } {
+    const [channelId, messageId] = call(() => w.messages.dm(memberId, toBody(payload)));
+    return { channelId, messageId };
+  }
+
+  /** Whether `memberId` is the bot itself (known once `ready` arrived). */
+  isMe(memberId: string): boolean {
+    return this.me?.memberId === memberId;
+  }
+}

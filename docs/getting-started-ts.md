@@ -50,7 +50,7 @@ bot.command(
 bot.on('ready', () => bot.log.info('weather bot started'));
 
 // The zaun:bot world's exports: the host calls these.
-export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exports();
+export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 ```
 
 - `bot.command(builder, execute, autocomplete?)` registers a command; the commands go to the host
@@ -60,7 +60,12 @@ export const { init, onEvent, onInteraction, onAutocomplete, onTimer } = bot.exp
   `RegExp` or a function works too.
 - `bot.on('interactionCreate' | 'messageCreate' | 'memberAdd' | 'timer' | 'error' | …)` listens to
   everything else (see `BotEvents`).
-- Host APIs: `bot.messages`, `bot.storage`, `bot.timers`, `bot.http`, `bot.community`, `bot.log`.
+- Community events (`messageCreate`, `memberAdd`, `messageReactionAdd`, `dmCreate`, …) arrive
+  with an `EventContext` (`ctx.reply`, `ctx.react`, `ctx.dm`, …) when the manifest's `events`
+  asks for them ([events.md](events.md)). `ready` tells the bot who it is (`bot.me`).
+- Host APIs: `bot.messages` (including `bot.messages.dm`), `bot.dms`, `bot.voice` (music in
+  voice channels, [voice-and-music.md](voice-and-music.md)), `bot.storage`, `bot.timers`,
+  `bot.http`, `bot.community`, `bot.log`.
   Their errors are thrown as `ZaunError { code, detail, retryAfterMs }`.
 - Builders check the protocol's limits (custom ids ≤ 100 bytes, ≤ 5 buttons per row, modal
   titles ≤ 45, …) and throw `ZaunValidationError` before anything reaches the host.
@@ -102,5 +107,7 @@ community owner from the community's bot settings. Both show the grant review fi
 
 ## Examples
 
-`examples/ts/ping`, `examples/ts/poll-buttons` (buttons updating a message) and
-`examples/ts/feedback-modal` (a modal, an ephemeral thank-you and a follow-up).
+`examples/ts/ping`, `examples/ts/poll-buttons` (buttons updating a message),
+`examples/ts/feedback-modal` (a modal, an ephemeral thank-you and a follow-up),
+`examples/ts/welcome-dm` (member events and direct messages) and `examples/ts/music` (voice
+channels, a queue and buttons).

@@ -133,7 +133,7 @@ jobs:
       - name: Build the TypeScript examples with zbot
         run: |
           cargo build --release --locked -p zbot
-          for ex in ping poll-buttons feedback-modal; do
+          for ex in ping poll-buttons feedback-modal music welcome-dm; do
             target/release/zbot build "examples/ts/$ex"
           done
       - name: Imports are only what a zaun-host provides
