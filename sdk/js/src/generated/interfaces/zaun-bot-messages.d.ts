@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/messages@0.1.0' {
+declare module 'zaun:bot/messages@0.2.0' {
   /**
    * `message.send`. Returns the new message id.
    *
@@ -51,8 +51,8 @@ declare module 'zaun:bot/messages@0.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function dm(memberId: Id, body: MessageBody): [Id, Id];
-  export type Id = import('zaun:bot/types@0.1.0').Id;
-  export type HostError = import('zaun:bot/types@0.1.0').HostError;
-  export type Message = import('zaun:bot/types@0.1.0').Message;
-  export type MessageBody = import('zaun:bot/types@0.1.0').MessageBody;
+  export type Id = import('zaun:bot/types@0.2.0').Id;
+  export type HostError = import('zaun:bot/types@0.2.0').HostError;
+  export type Message = import('zaun:bot/types@0.2.0').Message;
+  export type MessageBody = import('zaun:bot/types@0.2.0').MessageBody;
 }

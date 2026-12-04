@@ -1,9 +1,11 @@
 // Fails when src/generated is not what `jco guest-types` makes from ../../wit (CI runs this).
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const tmp = mkdtempSync(join(process.env.TMPDIR ?? '.', 'zaun-types-'));
+const tmp = mkdtempSync(join(tmpdir(), 'zaun-types-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 execFileSync('npx', ['jco', 'guest-types', '../../wit', '--world-name', 'bot', '-o', tmp], { stdio: 'ignore' });
 
 const files = (dir, base = '') => readdirSync(join(dir, base)).flatMap((f) => {

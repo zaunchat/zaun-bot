@@ -1,6 +1,6 @@
 /** Modals (spec §8.14): labels around inputs, and text. */
 
-import type * as wit from 'zaun:bot/types@0.1.0';
+import type * as wit from 'zaun:bot/types@0.2.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { count, customId, text } from '../validate.js';

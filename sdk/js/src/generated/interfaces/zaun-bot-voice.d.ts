@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/voice@0.1.0' {
+declare module 'zaun:bot/voice@0.2.0' {
   /**
    * Joins voice channel `channel` (leaving another one first). Returns once media can
    * flow (at most about 10 s). `FORBIDDEN` without `voice`, `CONNECT` or `SPEAK`.
@@ -48,8 +48,8 @@ declare module 'zaun:bot/voice@0.1.0' {
    * Where the bot is and what it plays.
    */
   export function state(): VoiceState;
-  export type Id = import('zaun:bot/types@0.1.0').Id;
-  export type HostError = import('zaun:bot/types@0.1.0').HostError;
+  export type Id = import('zaun:bot/types@0.2.0').Id;
+  export type HostError = import('zaun:bot/types@0.2.0').HostError;
   /**
    * Where a track's audio comes from.
    */
@@ -57,6 +57,8 @@ declare module 'zaun:bot/voice@0.1.0' {
   /**
    * An `https://` Ogg Opus file or stream, fetched by the host under the bot's
    * `network` grant (the server learns the host's address) and played as it arrives.
+   * `http://` and `https://` URLs to a `local_network` address are fetched the same
+   * way, without leaving the host's machine or network.
    */
   export interface SourceUrl {
     tag: 'url',

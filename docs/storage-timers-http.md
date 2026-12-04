@@ -72,10 +72,41 @@ const res = bot.http.fetch('https://api.open-meteo.com/v1/forecast?latitude=30&l
 const forecast = res.json<{ current?: unknown }>();   // HttpError (kind 'not-granted', …) when refused
 ```
 
-- Only `https://` URLs to hosts in both the bot's grant and the operator's ceiling.
+- Only `https://` URLs to hosts in both the bot's grant and the operator's ceiling
+  (`local_network` addresses below are the one exception).
 - The host resolves the name and **refuses loopback, private, link-local and reserved
   addresses**, so a bot cannot reach the host's own network.
 - Requests leave from the host: **the remote server learns the host's network address**, never
   a member's. Owners see the host list on the bot card before granting it.
 - Responses are limited in size and time (`too-large`, `timeout`).
 - Bots have no sockets, so this is the only way out.
+
+### A server next to the host (`local_network`)
+
+A helper the operator runs beside the host (a media resolver, a speech service) is on a
+loopback or private address, which `network` always refuses. The `local_network` capability
+names exact `host:port` addresses instead, and those may use plain `http://`:
+
+```toml
+[capabilities]
+local_network = ["127.0.0.1:8787"]
+```
+
+```ts
+const res = bot.http.fetch(`http://127.0.0.1:8787/resolve?q=${encodeURIComponent(query)}`);
+```
+
+```rust
+let res = fetch(&Request {
+    method: "GET".into(),
+    url: "http://127.0.0.1:8787/resolve?q=lofi".into(),
+    headers: vec![],
+    body: None,
+    timeout_ms: Some(10_000),
+})?;
+```
+
+**Operator-only.** The address must also be in the operator's ceiling; the owner cannot grant
+it otherwise, and most hosts allow none. A request outside the grant fails with
+`not-granted` (TS `HttpError` kind `'not-granted'`). Make the address configurable
+([configuration](manifest.md)) rather than hard-coding it, and handle the refusal.

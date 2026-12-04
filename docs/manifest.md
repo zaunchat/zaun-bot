@@ -22,6 +22,7 @@ voice = false                      # join voice channels and play audio (CONNECT
 dms = false                        # direct messages with members (see direct-messages.md)
 storage_bytes = 1048576            # private key-value storage (≤ 1 GiB)
 network = ["api.open-meteo.com"]   # HTTPS hosts; "*.example.org" allowed as a leading label
+local_network = ["127.0.0.1:8787"] # exact host:port next to the host; http allowed (operator-only)
 
 [limits]                           # requests; the host may lower them
 memory_bytes = 33554432
@@ -42,6 +43,28 @@ text), and a request for `ADMINISTRATOR` or `message_content` is a good reason t
 
 Answering an interaction does not need `SEND_MESSAGES`, as on Discord. Posting on its own
 (`messages.send`) does.
+
+## `local_network`: a server next to the host
+
+`network` reaches public HTTPS hosts only: the host refuses loopback, private and link-local
+addresses, so a bot cannot probe the host's own network. A bot that needs a helper running
+beside the host (a media resolver on `127.0.0.1:8787`, a speech service in the next container)
+asks for its exact address:
+
+```toml
+[capabilities]
+local_network = ["127.0.0.1:8787"]   # host:port; localhost, an IP ([::1] for IPv6) or a name
+```
+
+- Each entry is `host:port` exactly: no scheme, path or wildcard; at most 8. `zbot pack` refuses
+  anything else.
+- Requests to these addresses may use `http://` as well as `https://`, for `http.fetch` and
+  `voice` `play_url` alike. The SDKs pass URLs through unchanged; the host checks them.
+- **It is a request the host may refuse.** Only the operator can allow it: the address must be
+  in the operator's ceiling (`zaun-host.toml`), which the community owner cannot widen. Most
+  hosts allow none, and a bot should work without it, or say clearly what it is missing.
+- `zbot inspect` and the bot card show it in plain words: "may reach a server on the host's own
+  machine (127.0.0.1:8787)".
 
 ## Updates and grants
 

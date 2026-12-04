@@ -1,6 +1,6 @@
 /** Command options (Discord's option types 3–11). */
 
-import type * as wit from 'zaun:bot/types@0.1.0';
+import type * as wit from 'zaun:bot/types@0.2.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { commandName, count, int, text } from '../validate.js';

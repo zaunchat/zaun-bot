@@ -6,7 +6,7 @@ From the Zaun specification §8.13–§8.14 and §12. Hosts may set stricter val
 |---|---|
 | Bots per community | ≤ 50 (operator default 20) |
 | Package | header ≤ 4 KiB, manifest ≤ 64 KiB, component ≤ 64 MiB |
-| Manifest | name 1–32; description ≤ 400; ≤ 32 network hosts; storage ≤ 1 GiB |
+| Manifest | name 1–32; description ≤ 400; ≤ 32 network hosts; ≤ 8 `local_network` addresses; storage ≤ 1 GiB |
 | Commands per bot | 100 slash, 15 user, 15 message |
 | Command | name 1–32, description 1–100, ≤ 25 options, ≤ 25 choices, ≤ 8 000 scalars of text |
 | Interaction answer | ≤ 3 s (deferred automatically at 2.5 s) |

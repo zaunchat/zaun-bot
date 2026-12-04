@@ -139,5 +139,15 @@ fn wants(m: &Manifest) -> Result<Vec<String>, String> {
         )),
         _ => out.push("no internet access".to_owned()),
     }
+    for addr in c.local_network.iter().flatten() {
+        let place = if crate::local_network::is_loopback(addr) {
+            "a server on the host's own machine"
+        } else {
+            "a server on the host's local network"
+        };
+        out.push(format!(
+            "may reach {place} ({addr}, plain http allowed), only if the operator allows that address"
+        ));
+    }
     Ok(out)
 }

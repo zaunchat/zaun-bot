@@ -47,6 +47,11 @@ pub struct Capabilities {
     pub storage_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Vec<String>>,
+    /// Exact `host:port` addresses next to the host (a media server on the same machine),
+    /// reachable over `http://` too. Operator-only: hosts refuse it unless their ceiling lists
+    /// the address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_network: Option<Vec<String>>,
 }
 
 /// Requested resource limits; the host may lower them.
@@ -136,6 +141,16 @@ pub fn check(m: &Manifest) -> Result<(), String> {
         .is_some_and(|n| n.len() > 32)
     {
         return Err("at most 32 network hosts".to_owned());
+    }
+    for addr in m.capabilities.local_network.iter().flatten() {
+        crate::local_network::check(addr)?;
+    }
+    if m.capabilities
+        .local_network
+        .as_ref()
+        .is_some_and(|n| n.len() > 8)
+    {
+        return Err("at most 8 local_network addresses".to_owned());
     }
     if m.update_url
         .as_ref()

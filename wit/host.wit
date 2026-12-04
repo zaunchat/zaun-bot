@@ -1,4 +1,4 @@
-package zaun:bot@0.1.0;
+package zaun:bot@0.2.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
@@ -95,6 +95,11 @@ interface storage {
 
 /// Outbound HTTPS to hosts in the bot's `network` grant. The request leaves from the host,
 /// so the remote server learns the host's address.
+///
+/// The `local_network` grant adds exact `host:port` addresses next to the host (a media
+/// server on the same machine, say), reached over `http://` or `https://`. Only those
+/// addresses skip the private-address refusal; the operator's ceiling decides whether any
+/// may be granted.
 interface http {
     record request {
         method: string,
@@ -107,11 +112,13 @@ interface http {
     record response { status: u16, headers: list<tuple<string, string>>, body: list<u8> }
 
     variant http-error {
-        /// The host is not in the bot's grant (or the operator's ceiling).
+        /// The host (or `host:port`) is not in the bot's `network` or `local_network` grant,
+        /// or not in the operator's ceiling.
         not-granted(string),
-        /// The name resolved to a loopback, private, link-local or reserved address.
+        /// The name resolved to a loopback, private, link-local or reserved address, and the
+        /// address is not a `local_network` grant.
         refused-address,
-        /// Not an `https://` URL, or malformed.
+        /// Malformed, or not `https://` (`http://` only for `local_network` addresses).
         invalid-url,
         timeout,
         too-large,
@@ -144,6 +151,8 @@ interface voice {
     variant source {
         /// An `https://` Ogg Opus file or stream, fetched by the host under the bot's
         /// `network` grant (the server learns the host's address) and played as it arrives.
+        /// `http://` and `https://` URLs to a `local_network` address are fetched the same
+        /// way, without leaving the host's machine or network.
         url(string),
         /// Ogg Opus bytes the bot already holds (≤ 16 MiB).
         ogg(list<u8>),

@@ -170,11 +170,12 @@ docs/                 guides and references
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
-[Limits](docs/limits.md)
+[Limits](docs/limits.md) ·
+[Host requirements](docs/host-requirements.md)
 
 ## Roadmap
 
-- [x] WIT world `zaun:bot@0.1.0`
+- [x] WIT world `zaun:bot@0.2.0`
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)

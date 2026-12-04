@@ -1,4 +1,4 @@
-declare module 'zaun:bot/http@0.1.0' {
+declare module 'zaun:bot/http@0.2.0' {
   /**
    * @throws {Error & { payload: HttpError }} The error of the result, as the `payload` of the thrown error.
    */
@@ -17,20 +17,22 @@ declare module 'zaun:bot/http@0.1.0' {
   }
   export type HttpError = HttpErrorNotGranted | HttpErrorRefusedAddress | HttpErrorInvalidUrl | HttpErrorTimeout | HttpErrorTooLarge | HttpErrorTransport;
   /**
-   * The host is not in the bot's grant (or the operator's ceiling).
+   * The host (or `host:port`) is not in the bot's `network` or `local_network` grant,
+   * or not in the operator's ceiling.
    */
   export interface HttpErrorNotGranted {
     tag: 'not-granted',
     val: string,
   }
   /**
-   * The name resolved to a loopback, private, link-local or reserved address.
+   * The name resolved to a loopback, private, link-local or reserved address, and the
+   * address is not a `local_network` grant.
    */
   export interface HttpErrorRefusedAddress {
     tag: 'refused-address',
   }
   /**
-   * Not an `https://` URL, or malformed.
+   * Malformed, or not `https://` (`http://` only for `local_network` addresses).
    */
   export interface HttpErrorInvalidUrl {
     tag: 'invalid-url',

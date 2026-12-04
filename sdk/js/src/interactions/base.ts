@@ -1,6 +1,6 @@
 /** The interaction classes' shared state and the answers every interaction can give. */
 
-import type * as wit from 'zaun:bot/types@0.1.0';
+import type * as wit from 'zaun:bot/types@0.2.0';
 import { call } from '../errors.js';
 import { toBody, type MessagePayload } from '../message.js';
 import type { ModalBuilder } from '../builders/modal.js';

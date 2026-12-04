@@ -2,8 +2,9 @@
 //!
 //! The host joins as the bot, end-to-end encrypted like any member, and plays audio for it in
 //! real time; the bot only says what to play. Audio is Opus: an `https://` Ogg Opus file or
-//! stream the host fetches (under the bot's `network` grant), Ogg Opus bytes the bot holds,
-//! or Opus packets the bot pushes. Nothing is transcoded.
+//! stream the host fetches (under the bot's `network` grant, or an `http://` server next to
+//! the host under its `local_network` grant), Ogg Opus bytes the bot holds, or Opus packets
+//! the bot pushes. Nothing is transcoded.
 //!
 //! ```no_run
 //! use zaun_bot::Voice;
@@ -44,16 +45,18 @@ impl Voice {
         wit::leave();
     }
 
-    /// Plays an `https://` Ogg Opus file or stream now, replacing the current track.
+    /// Plays an Ogg Opus file or stream now, replacing the current track: an `https://` URL
+    /// on a `network` host, or an `http://`/`https://` URL on a `local_network` address. The
+    /// SDK passes the URL through; the host checks it.
     ///
     /// # Errors
-    /// `CONFLICT` when not in a voice channel; a host outside the `network` grant shows up
-    /// as a `TrackError` event when the track starts.
+    /// `CONFLICT` when not in a voice channel; an address outside the grants shows up as a
+    /// `TrackError` event when the track starts.
     pub fn play_url(url: &str, title: Option<&str>) -> Result<(), HostError> {
         wit::play(&track(wit::Source::Url(url.to_owned()), title))
     }
 
-    /// Queues an `https://` Ogg Opus file or stream; returns the queue's length.
+    /// Queues an Ogg Opus file or stream (as [`Voice::play_url`]); returns the queue's length.
     ///
     /// # Errors
     /// As [`Voice::play_url`]; `CONFLICT` with `limit_reached` past 100 tracks.

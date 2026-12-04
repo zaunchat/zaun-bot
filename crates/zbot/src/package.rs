@@ -10,7 +10,7 @@ use crate::manifest::{self, Manifest};
 pub const MAGIC: &[u8; 4] = b"ZBOT";
 pub const PUBLIC_KEY_LEN: usize = 1985;
 pub const SIGNATURE_LEN: usize = 3374;
-pub const WORLD: &str = "zaun:bot/bot@0.1.0";
+pub const WORLD: &str = "zaun:bot/bot@0.2.0";
 const MAX_COMPONENT: usize = 64 << 20;
 
 /// A decoded package.

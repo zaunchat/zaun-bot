@@ -1,4 +1,4 @@
-package zaun:bot@0.1.0;
+package zaun:bot@0.2.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
@@ -14,7 +14,8 @@ interface types {
     /// What the host refused, mirroring the protocol's error codes (§11).
     record host-error {
         /// `FORBIDDEN`, `NOT_FOUND`, `BAD_REQUEST`, `RATE_LIMITED`, `CONFLICT`,
-        /// `PAYLOAD_TOO_LARGE`, `NOT_GRANTED` (a capability the bot lacks), ...
+        /// `PAYLOAD_TOO_LARGE`, `NOT_GRANTED` (a capability the bot lacks), `UNSUPPORTED`
+        /// (this host does not implement the call or this case of it yet), ...
         code: string,
         /// The `reason` or `field` the host gave, if any.
         detail: option<string>,

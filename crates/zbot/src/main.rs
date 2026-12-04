@@ -3,6 +3,7 @@
 mod build_cmd;
 mod inspect;
 mod keys;
+mod local_network;
 mod manifest;
 mod package;
 mod perms;

@@ -55,6 +55,9 @@ network = ["music.example.org"]    # where play_url may fetch from
 - `play_url` fetches through the bot's `network` grant, with the same checks as
   [`http`](storage-timers-http.md): `https://` only, no private addresses, no redirects. The
   server learns the host's network address.
+- A media server beside the host (for example a resolver that turns a search into an audio
+  stream on `127.0.0.1:8787`) needs `local_network = ["127.0.0.1:8787"]` instead; those URLs
+  may be `http://`. Only the operator can allow it ([manifest](manifest.md)).
 
 ## Audio sources
 

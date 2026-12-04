@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.1.0' {
+declare module 'zaun:bot/types@0.2.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -17,7 +17,8 @@ declare module 'zaun:bot/types@0.1.0' {
   export interface HostError {
     /**
      * `FORBIDDEN`, `NOT_FOUND`, `BAD_REQUEST`, `RATE_LIMITED`, `CONFLICT`,
-     * `PAYLOAD_TOO_LARGE`, `NOT_GRANTED` (a capability the bot lacks), ...
+     * `PAYLOAD_TOO_LARGE`, `NOT_GRANTED` (a capability the bot lacks), `UNSUPPORTED`
+     * (this host does not implement the call or this case of it yet), ...
      */
     code: string,
     /**

@@ -1,6 +1,6 @@
 /** Typed wrappers over the host imports. Errors are thrown as {@link ZaunError}. */
 
-import type * as wit from 'zaun:bot/types@0.1.0';
+import type * as wit from 'zaun:bot/types@0.2.0';
 import type { CommandLike } from './builders/command.js';
 import { ZaunError, call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
@@ -111,7 +111,11 @@ export class HttpError extends ZaunError {
   }
 }
 
-/** HTTPS to hosts in the bot's `network` grant only. The host makes the request. */
+/**
+ * HTTPS to hosts in the bot's `network` grant, and `http://` or `https://` to the exact
+ * `host:port` addresses of its `local_network` grant. The host makes the request and checks
+ * the URL; the SDK passes it through.
+ */
 export const http = {
   fetch(url: string, init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array; timeoutMs?: number } = {}): HttpResponse {
     const body = typeof init.body === 'string' ? utf8.encode(init.body) : init.body;
