@@ -182,3 +182,22 @@ change, only what a URL may hold.
 - **A host without WebM** fails such a track with `track-error("unsupported audio format")`
   (no URL in the text) and goes on to the next one. `play` itself cannot know the format before
   fetching, so it still returns `ok`.
+
+## 7. Volume
+
+WIT (voice): `set-volume(percent: u16) -> result<_, host-error>`, 0–200, 100 when the bot
+joins.
+
+- **Until the host has an Opus encoder, answer `UNSUPPORTED`** and never trap. Bots call it
+  now and tell the member.
+- Above 200: `BAD_REQUEST` with detail `percent`. The SDKs check this first, but other
+  languages may not.
+- With an encoder:
+  - decode each packet to PCM and scale by `percent / 100`;
+  - soft-clip or limit above 100 % so loud tracks do not distort;
+  - re-encode at the source's frame size and a bitrate near the source's.
+  - At exactly 100 %, pass packets through untouched (no decode).
+  - Apply changes within about 100 ms, ramping over one or two frames to avoid clicks.
+  - It applies to every source, pushed audio included, and stays across tracks until the bot
+    leaves.
+- Report the setting in no new field (0.2.0 has none). A later WIT may add `voice-state.volume`.

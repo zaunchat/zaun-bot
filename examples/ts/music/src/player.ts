@@ -1,5 +1,5 @@
-// `/nowplaying` with a progress bar, and `/seek`. Hosts that cannot seek (or a live stream)
-// answer `UNSUPPORTED`; the bot says so.
+// `/nowplaying` with a progress bar, `/seek` and `/volume`. Hosts that cannot seek (or a live
+// stream) or change the volume (no Opus encoder yet) answer `UNSUPPORTED`; the bot says so.
 import { SlashCommandBuilder } from '@zaun/bot';
 import { act, bot, controls } from './bot.js';
 
@@ -43,4 +43,15 @@ bot.command(
     bot.voice.seek(ms);
     return `Jumped to ${clock(ms)}.`;
   }, 'seek in this track (live streams never can)'),
+);
+
+bot.command(
+  new SlashCommandBuilder().setName('volume').setDescription('Set the volume')
+    .addIntegerOption((o) => o.setName('percent').setDescription('0 to 200; 100 is normal').setRequired(true).setMinValue(0).setMaxValue(200)),
+  (i) => act(i, () => {
+    if (!i.isChatInputCommand()) return '';
+    const percent = i.options.getInteger('percent', true);
+    bot.voice.setVolume(percent);
+    return `Volume ${percent} %. 🔊`;
+  }, 'change the volume yet (it needs an Opus encoder)'),
 );

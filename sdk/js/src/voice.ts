@@ -1,6 +1,6 @@
 /** Voice channels and music (capability `voice`; the host plays the audio). */
 
-import { call } from './errors.js';
+import { ZaunError, call } from './errors.js';
 import * as w from './wit.js';
 
 /**
@@ -103,5 +103,14 @@ export const voice = {
    */
   seek(ms: number): void {
     call(() => w.voice.seek(BigInt(Math.max(0, Math.floor(ms)))));
+  },
+  /**
+   * Sets the playback volume, 0–200 % (100 when the bot joins). Throws `ZaunError` `BAD_REQUEST`
+   * (detail `percent`) outside 0–200, checked before the call, and `UNSUPPORTED` on hosts without
+   * an Opus encoder, which is most of them for now: tell the member and go on.
+   */
+  setVolume(percent: number): void {
+    if (!Number.isInteger(percent) || percent < 0 || percent > 200) throw new ZaunError('BAD_REQUEST', 'percent');
+    call(() => w.voice.setVolume(percent));
   },
 };

@@ -34,3 +34,5 @@ From the Zaun specification §8.13–§8.14 and §12. Hosts may set stricter val
 | Pushed Opus packet | 2.5–120 ms, at most 1 000 bytes |
 | Pushed buffer | 3 s (then `BUSY`) |
 | Voice stays | one per bot |
+| Volume | 0–200 % (100 on join); needs an Opus encoder in the host |
+| Queue indexes | 0-based in the API; `remove`/`move` past the end: `NOT_FOUND` |

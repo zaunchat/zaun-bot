@@ -37,7 +37,7 @@ Every TS bot's entry exports `onVoiceEvent` too:
 The complete bot is [`examples/rust/music`](../examples/rust/music) (and
 [`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,
 `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, `/remove`, `/move`, `/shuffle`,
-`/clear`, `/loop`, `/nowplaying` (with a progress bar), `/seek`, and buttons on the
+`/clear`, `/loop`, `/nowplaying` (with a progress bar), `/seek`, `/volume`, and buttons on the
 now-playing message.
 
 ## What the bot needs
@@ -167,6 +167,24 @@ bot.voice.seek(90_000);
 `seek` answers `UNSUPPORTED` for live streams and pushed audio, and on hosts that cannot seek;
 past the end, the track ends.
 
+### Volume
+
+```rust
+match Voice::set_volume(150) {                           // 0-200 %, 100 on join
+    Err(e) if e.is_unsupported() => note(&ctx, "This host can't change the volume yet."),
+    other => { /* ... */ }
+}
+```
+
+```ts
+bot.voice.setVolume(150);                                // ZaunError UNSUPPORTED until the host can
+```
+
+Changing the volume means decoding and re-encoding the Opus audio, and today's hosts have no
+Opus encoder, so they answer `UNSUPPORTED`. Call it anyway: the same bot gets working volume
+when its host gains an encoder, with no rebuild. Above 200 is `BAD_REQUEST` (detail `percent`),
+checked by the SDK.
+
 ### State
 
 `Voice::state()` answers the channel, the player's status (`Idle`, `Playing`, `Paused`, or
@@ -209,7 +227,8 @@ to sign these keys. Incoming audio is never decrypted: a bot joins deafened.
 
 ## Not yet
 
-- **Volume** and formats other than Opus: both need an Opus encoder in the host. (WebM Opus is
-  Opus, so it needs a demuxer, not an encoder.)
+- **Volume** (`set_volume`, in the WIT since 0.2.0) and formats other than Opus: both need an
+  Opus encoder in the host; until then `set_volume` answers `UNSUPPORTED`. (WebM Opus is Opus,
+  so it needs a demuxer, not an encoder.)
 - **Listening** (speech recognition, recording): the bot joins deafened, and no import delivers
   incoming audio.

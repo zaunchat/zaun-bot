@@ -23,7 +23,7 @@ pub fn note(ctx: &Context, text: impl Into<String>) {
 pub fn done(ctx: &Context, what: &str, result: Result<String, HostError>) {
     match result {
         Ok(text) => note(ctx, text),
-        Err(e) if e.is_unsupported() => note(ctx, format!("This host can't {what} yet.")),
+        Err(e) if e.is_unsupported() => note(ctx, format!("This host can't {what}.")),
         Err(e) => note(ctx, format!("Could not {what}: {e}")),
     }
 }

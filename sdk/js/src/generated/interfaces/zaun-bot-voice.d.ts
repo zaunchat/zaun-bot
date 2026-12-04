@@ -71,6 +71,14 @@ declare module 'zaun:bot/voice@0.2.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function seek(ms: bigint): void;
+  /**
+   * Sets the playback volume, 0-200 % (100 when the bot joins; `BAD_REQUEST` above 200).
+   * Changing it means decoding and re-encoding the Opus audio, so hosts without an Opus
+   * encoder answer `UNSUPPORTED`: call it anyway and tell the member.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function setVolume(percent: number): void;
   export function pause(): void;
   export function resume(): void;
   /**

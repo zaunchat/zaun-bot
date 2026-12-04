@@ -184,7 +184,10 @@ docs/                 guides and references
 - [ ] `zbot dev`: run a bot against an in-memory community with a REPL
 - [x] Voice channels and music (`voice` capability, ADR-0020)
 - [x] Typed events and direct messages (`dms` capability)
-- [ ] Volume and formats other than Opus (needs an Opus encoder in the host)
+- [x] WIT 0.2.0: queue control, seeking, members' voice channel, bot configuration,
+      `local_network`
+- [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
+      encoder)
 - [ ] Go and Python (experimental)
 - [ ] Client UI in Zaun apps: command picker, components, modals, bot cards
 

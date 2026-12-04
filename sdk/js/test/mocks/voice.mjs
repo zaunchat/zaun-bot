@@ -17,3 +17,4 @@ export const shuffle = (...a) => host.call('voice.shuffle', a);
 export const clearQueue = (...a) => host.call('voice.clearQueue', a);
 export const setLoop = (...a) => host.call('voice.setLoop', a);
 export const seek = (...a) => host.call('voice.seek', a);
+export const setVolume = (...a) => host.call('voice.setVolume', a);

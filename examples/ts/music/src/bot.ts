@@ -31,7 +31,7 @@ export function act(i: Interaction, f: () => string, what = 'do that'): void {
   try {
     i.reply({ content: f(), ephemeral: true });
   } catch (e) {
-    const why = e instanceof ZaunError && e.isUnsupported() ? `This host can't ${what} yet.`
+    const why = e instanceof ZaunError && e.isUnsupported() ? `This host can't ${what}.`
       : `Could not ${what}: ${e instanceof ZaunError ? e.code : String(e)}`;
     i.reply({ content: why, ephemeral: true });
   }

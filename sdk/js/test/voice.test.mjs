@@ -53,3 +53,15 @@ test('position and length are numbers; seek sends a u64 and live streams refuse 
     participants: [], positionMs: 0n, durationMs: undefined });
   assert.equal(bot.voice.state().durationMs, undefined);
 });
+
+test('volume: 0-200 checked before the call; hosts without an encoder say UNSUPPORTED', () => {
+  const bot = new Bot();
+  bot.voice.setVolume(150);
+  assert.deepEqual(host.last('voice.setVolume').args, [150]);
+  for (const bad of [201, -1, 12.5]) {
+    assert.throws(() => bot.voice.setVolume(bad), (e) => e instanceof ZaunError && e.code === 'BAD_REQUEST' && e.detail === 'percent');
+  }
+  assert.equal(host.calls.length, 1);
+  host.answer('voice.setVolume', unsupported);
+  assert.throws(() => bot.voice.setVolume(50), (e) => e instanceof ZaunError && e.isUnsupported());
+});

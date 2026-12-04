@@ -17,7 +17,7 @@ bot.command(
       if (e instanceof ZaunError && e.code === 'NOT_FOUND') return 'There is no such track in /queue.';
       throw e;
     }
-  }, 'edit the queue'),
+  }, 'edit the queue yet'),
 );
 
 bot.command(
@@ -29,13 +29,13 @@ bot.command(
     const to = i.options.getInteger('to', true);
     bot.voice.moveTrack(i.options.getInteger('from', true) - 1, to - 1);
     return `Moved to #${to}.`;
-  }, 'edit the queue'),
+  }, 'edit the queue yet'),
 );
 
-simple('shuffle', 'Shuffle the queue', () => (bot.voice.shuffle(), 'Shuffled. 🔀'), 'shuffle');
+simple('shuffle', 'Shuffle the queue', () => (bot.voice.shuffle(), 'Shuffled. 🔀'), 'shuffle yet');
 simple('clear', 'Empty the queue, keep the current track',
   () => (bot.voice.clearQueue(), 'Queue cleared; the current track plays on.'),
-  'clear the queue (use /stop to stop everything)');
+  'clear the queue yet (use /stop to stop everything)');
 
 const LOOPED: Record<LoopMode, string> = { off: 'Loop off.', track: 'Repeating this track. 🔂', queue: 'Repeating the queue. 🔁' };
 
@@ -51,5 +51,5 @@ bot.command(
     const mode = i.options.getString('mode', true) as LoopMode;
     bot.voice.setLoop(mode);
     return LOOPED[mode] ?? LOOPED.off;
-  }, 'loop'),
+  }, 'loop yet'),
 );

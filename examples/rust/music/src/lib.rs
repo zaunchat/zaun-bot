@@ -1,7 +1,7 @@
 //! A music bot: `/play` a song by name (through the media server beside the host) or an Ogg
 //! Opus URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`,
 //! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`,
-//! `/shuffle`, `/clear`, `/loop`), `/nowplaying` with a progress bar, `/seek`, and buttons on the now-playing message. It leaves when
+//! `/shuffle`, `/clear`, `/loop`), `/nowplaying` with a progress bar, `/seek`, `/volume`, and buttons on the now-playing message. It leaves when
 //! everyone else has left.
 //!
 //! The host fetches and plays the audio in real time; the bot only says what to play. The

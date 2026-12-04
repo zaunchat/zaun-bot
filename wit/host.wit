@@ -243,6 +243,10 @@ interface voice {
     /// for live streams and pushed audio, and on hosts that cannot seek; `CONFLICT` when
     /// nothing plays.
     seek: func(ms: u64) -> result<_, host-error>;
+    /// Sets the playback volume, 0-200 % (100 when the bot joins; `BAD_REQUEST` above 200).
+    /// Changing it means decoding and re-encoding the Opus audio, so hosts without an Opus
+    /// encoder answer `UNSUPPORTED`: call it anyway and tell the member.
+    set-volume: func(percent: u16) -> result<_, host-error>;
     pause: func();
     resume: func();
     /// Opus packets (2.5 to 120 ms each, ≤ 1000 bytes) for the current `pushed` track.

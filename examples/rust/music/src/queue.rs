@@ -49,21 +49,21 @@ pub fn handle(ctx: &Context, command: &CommandData) -> bool {
                 format!("Removed **{}**.", title.as_deref().unwrap_or("untitled")),
             ),
             Err(e) if e.code == "NOT_FOUND" => note(ctx, "There is no such track in /queue."),
-            Err(e) => done(ctx, "edit the queue", Err(e)),
+            Err(e) => done(ctx, "edit the queue yet", Err(e)),
         },
         "move" => {
             let (from, to) = (index(command, "from"), index(command, "to"));
             let moved = Voice::move_track(from, to).map(|()| format!("Moved to #{}.", to + 1));
-            done(ctx, "edit the queue", moved);
+            done(ctx, "edit the queue yet", moved);
         }
         "shuffle" => done(
             ctx,
-            "shuffle",
+            "shuffle yet",
             Voice::shuffle().map(|()| "Shuffled. 🔀".into()),
         ),
         "clear" => done(
             ctx,
-            "clear the queue (use /stop to stop everything)",
+            "clear the queue yet (use /stop to stop everything)",
             Voice::clear_queue().map(|()| "Queue cleared; the current track plays on.".into()),
         ),
         "loop" => {
@@ -72,7 +72,7 @@ pub fn handle(ctx: &Context, command: &CommandData) -> bool {
                 Some("queue") => (LoopMode::Queue, "Repeating the queue. 🔁"),
                 _ => (LoopMode::Off, "Loop off."),
             };
-            done(ctx, "loop", Voice::set_loop(mode).map(|()| text.into()));
+            done(ctx, "loop yet", Voice::set_loop(mode).map(|()| text.into()));
         }
         _ => return false,
     }
