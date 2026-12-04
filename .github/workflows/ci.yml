@@ -1,0 +1,147 @@
+# Checks on every push to main and every pull request: formatting, lints, tests, the SDK and
+# examples built as components (and their imports checked against what a zaun-host provides),
+# zbot packing and inspecting them, the WIT, documentation, dependencies and the JS bindings.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+  EXAMPLES: -p example-ping -p example-poll-buttons -p example-feedback-modal
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --all --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: zbot (native)
+        run: cargo clippy -p zbot --all-targets --locked -- -D warnings
+      - name: SDK and examples (wasm32-wasip2)
+        run: cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
+
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p zbot --locked
+
+  components:
+    name: Example components
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools
+      - name: Build the examples
+        run: cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
+      - name: Validate them as components
+        run: |
+          for wasm in target/wasm32-wasip2/release/*.wasm; do
+            wasm-tools validate --features component-model "$wasm"
+            echo "$wasm: $(wc -c < "$wasm") bytes"
+          done
+      - name: Imports are only what a zaun-host provides
+        run: scripts/check-imports.sh target/wasm32-wasip2/release/*.wasm
+      - name: Pack and inspect with zbot
+        run: |
+          cargo build --release -p zbot --locked
+          mkdir -p dist
+          for ex in ping poll-buttons feedback-modal; do
+            target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
+            target/release/zbot inspect "dist/$ex.zbot"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: example-bots
+          path: dist/*.zbot
+          if-no-files-found: error
+
+  wit:
+    name: WIT
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools
+      - name: The package parses and resolves
+        run: wasm-tools component wit wit/ > /dev/null
+      - name: The SDK's copy is the repository's (a symlink)
+        run: test "$(readlink crates/zaun-bot/wit)" = "../../wit"
+
+  sdk-package:
+    name: SDK package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: The crate publishes on its own (WIT included)
+        run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
+
+  sdk-js:
+    name: JS bindings
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: TypeScript types generate from the WIT
+        run: npx --yes @bytecodealliance/jco types wit -o "$RUNNER_TEMP/types"
+
+  docs:
+    name: Rustdoc
+    runs-on: ubuntu-24.04
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo doc -p zbot --no-deps --locked
+      - run: cargo doc -p zaun-bot --target wasm32-wasip2 --no-deps --locked
+
+  deny:
+    name: Dependencies (cargo deny)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
+
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck scripts/*.sh

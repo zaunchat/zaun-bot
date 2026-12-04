@@ -1,0 +1,126 @@
+# AGENTS.md — instructions for AI coding agents
+
+This repository holds the **interface, SDKs and tooling for Zaun bots**: WebAssembly components
+that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
+[zaun-community](https://github.com/zaunchat/zaun-community); wire rules: its specification
+§4.9, §8.13, §8.14). Read this file before changing anything.
+
+## Repository map
+
+| Path | What | Licence |
+|---|---|---|
+| `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
+| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `community`, `storage`, `http`, `timers`, `log`) and the `bot` world | MIT OR Apache-2.0 |
+| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!` | MIT OR Apache-2.0 |
+| `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`/`sign` (stubs) | AGPL-3.0-only |
+| `sdk/js/` | TypeScript SDK (planned) | MIT OR Apache-2.0 |
+| `examples/rust/*` | example bots, each with a `zaun-bot.toml` | MIT OR Apache-2.0 |
+| `docs/` | user documentation | — |
+
+## Build and test
+
+```sh
+export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolchain.toml
+cargo fmt --all --check
+cargo clippy -p zbot -- -D warnings
+cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal \
+  --target wasm32-wasip2 -- -D warnings
+cargo build --release --target wasm32-wasip2 \
+  -p example-ping -p example-poll-buttons -p example-feedback-modal
+cargo run -p zbot -- pack examples/rust/ping --unsigned -o /tmp/ping.zbot
+cargo run -p zbot -- inspect /tmp/ping.zbot
+```
+
+The SDK and examples only build for `wasm32-wasip2`; `zbot` is a native binary.
+
+`scripts/check-imports.sh <component.wasm>...` (needs `wasm-tools`) fails when a component
+imports anything a zaun-host does not provide: only `zaun:bot/*` and WASI `cli`, `io`,
+`clocks`, `random`, `filesystem`. `cargo publish --dry-run -p zaun-bot --target wasm32-wasip2`
+checks that the SDK crate packages on its own; its `wit/` is a symlink to the root `wit/`, and
+must stay one.
+
+## CI and releases
+
+- `.github/workflows/ci.yml` (every push and pull request): fmt; clippy (zbot native, SDK and
+  examples for wasm32-wasip2); `zbot` tests on Linux x86_64 and aarch64, macOS and Windows;
+  example components built, validated, import-checked, packed and inspected (uploaded as the
+  `example-bots` artifact); the WIT parses; the SDK publishes dry-run; `jco types` generates
+  TypeScript from the WIT; rustdoc with `-D warnings`; `cargo deny` (`deny.toml`); shellcheck.
+- `.github/workflows/release.yml`: push a tag `vX.Y.Z` equal to the workspace version. It
+  builds `zbot` for Linux (static musl, x86_64 and aarch64), macOS (x86_64, aarch64) and
+  Windows with SHA-256 sums, the example bots as unsigned `.zbot` packages, and the WIT as a
+  tarball, then makes a GitHub release (`-rc`/`-beta` tags are prereleases). The SDK goes to
+  crates.io only when the repository variable `PUBLISH_CRATES` is `true` and the
+  `CARGO_REGISTRY_TOKEN` secret is set (environment `crates-io`). `zbot` is never published
+  to crates.io (`publish = false`, AGPL).
+- `.github/dependabot.yml`: weekly Cargo, Actions and npm updates.
+
+## Rules
+
+1. **The WIT is the source of truth.** Every SDK is generated from or written against
+   `wit/`. Never add a capability to one SDK that the WIT does not define.
+2. **The WIT follows the Zaun specification.** Field names and limits come from §8.13–§8.14
+   (which follow Discord's interaction model). If the spec and the WIT disagree, the spec wins:
+   fix the WIT, and report the discrepancy rather than inventing semantics.
+3. **No recursive types** exist in WIT. Nesting (container → children, command → sub-command
+   group → sub-command → options) is spelled out level by level. Keep it that way.
+4. **WIT keywords** (`flags`, `option`, `string`, `result`, `list`, …) cannot be identifiers;
+   escape with `%` (`%flags`) or rename (`value-option`).
+5. **Never put remote URLs where the spec requires attachments.** Embed pictures, thumbnails,
+   media galleries and files are attachment ids of the same message. Only embed `url`,
+   `author.url` and link buttons take `https://` links.
+6. **No `unwrap`/`expect` in library code**, no `unsafe`, files ≲ 150 lines, docs on every
+   public item. Handlers in examples may ignore `Result`s with `let _ =` but should log failures
+   when it helps the reader.
+7. **Licence split.** Code under `wit/`, `crates/zaun-bot`, `sdk/` and `examples/` must stay
+   MIT OR Apache-2.0 and must never depend on AGPL crates. Only `crates/zbot` (and the host
+   runtime, in zaun-community) may link AGPL code.
+8. **Do not fake cryptography.** Package signing must use the composite ML-DSA-65 + Ed25519
+   construction of spec §3.3 from `zaun-community-protocol`. Until it is linked, `keygen` and
+   `sign` return "not yet implemented".
+9. Do not commit or push on the user's behalf unless asked; never add AI attribution lines.
+
+## Adding a host function end to end
+
+Example: `messages.pin(channel-id, message-id)`.
+
+1. Check the Zaun specification has the matching command (`message.pin`). If not, stop: the
+   protocol comes first.
+2. Add the function to the interface in `wit/host.wit`, with a doc comment naming the command.
+3. `cargo build -p zaun-bot --target wasm32-wasip2`. The bindings regenerate; the function is
+   reachable as `zaun_bot::messages::pin`.
+4. If it deserves a helper (a builder, a `Context` method), add it in `crates/zaun-bot/src/`.
+5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
+   arguments to the protocol command and submit it on the bot's connection, so the permission
+   engine checks it like any member's command.
+6. Document it in `docs/` and, if it needs a grant, in `docs/manifest.md` and `zbot inspect`'s
+   plain-words list (`crates/zbot/src/inspect.rs`).
+7. Bump the WIT package version when you change or remove anything (adding is minor; the
+   world string in `crates/zbot/src/package.rs` must match).
+
+## Limits (spec §8.14, §12)
+
+| Item | Limit |
+|---|---|
+| Commands per bot | 100 slash, 15 user, 15 message |
+| Options / choices per command | 25 / 25; 8 000 scalars of text per command |
+| Command name | 1–32, lowercase for slash commands; description 1–100 |
+| Initial response | within 3 s (the runtime defers at 2.5 s) |
+| Follow-ups / edits | within 15 min; ≤ 10 follow-ups |
+| Action rows | ≤ 5 per message, ≤ 5 buttons each, or 1 select |
+| Components (V2) | ≤ 40 per message, nested included |
+| `custom_id` | 1–100 bytes, unique per message or modal |
+| Select options | ≤ 25; label/value/description ≤ 100 |
+| Text display | ≤ 4 000 scalars per message or modal in all |
+| Modal | title ≤ 45; 1–5 top-level items; text input ≤ 4 000 |
+| Embeds | ≤ 10 per message; ≤ 6 000 scalars in all |
+| Message content | ≤ 4 000 scalars |
+| Package | manifest ≤ 64 KiB; component ≤ 64 MiB |
+| Autocomplete | ≤ 25 choices |
+
+## Never
+
+- Never let a bot fetch or embed remote content for display.
+- Never add a dependency to the SDK that pulls in AGPL code or a network stack.
+- Never widen what a bot can do without a manifest capability the owner sees.
+- Never write secrets, keys or message content to logs in examples.

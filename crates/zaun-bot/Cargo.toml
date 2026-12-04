@@ -1,0 +1,18 @@
+[package]
+name = "zaun-bot"
+description = "Rust SDK for Zaun bots: sandboxed WebAssembly components that run inside a zaun-host"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+keywords = ["zaun", "bot", "wasm", "component-model", "sdk"]
+categories = ["wasm", "api-bindings"]
+readme = "../../README.md"
+include = ["src/**", "wit/**", "Cargo.toml"]
+
+[dependencies]
+wit-bindgen = { workspace = true }
+
+[lints]
+workspace = true

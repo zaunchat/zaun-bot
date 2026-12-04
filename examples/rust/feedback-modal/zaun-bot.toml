@@ -1,0 +1,7 @@
+app_id = "org.zaun.examples.feedback"
+version = "0.1.0"
+name = "Feedback"
+description = "A /feedback form using a modal."
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "EMBED_LINKS"]
+
+[capabilities]

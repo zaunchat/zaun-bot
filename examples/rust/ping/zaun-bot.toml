@@ -1,0 +1,8 @@
+app_id = "org.zaun.examples.ping"
+version = "0.1.0"
+name = "Ping"
+description = "Answers /ping with pong."
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES"]
+
+[capabilities]
+# Nothing beyond interactions: no message content, no network, no storage.

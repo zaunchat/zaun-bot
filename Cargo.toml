@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/zaun-bot",
+    "crates/zbot",
+    "examples/rust/ping",
+    "examples/rust/poll-buttons",
+    "examples/rust/feedback-modal",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+repository = "https://github.com/zaunchat/zaun-bot"
+
+[workspace.dependencies]
+wit-bindgen = "0.57"
+zaun-bot = { path = "crates/zaun-bot" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

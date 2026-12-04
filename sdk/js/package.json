@@ -1,0 +1,16 @@
+{
+  "name": "@zaun/bot",
+  "version": "0.0.0",
+  "description": "TypeScript SDK for Zaun bots (planned)",
+  "license": "MIT OR Apache-2.0",
+  "private": true,
+  "type": "module",
+  "repository": { "type": "git", "url": "https://github.com/zaunchat/zaun-bot", "directory": "sdk/js" },
+  "scripts": {
+    "types": "jco types ../../wit -o types"
+  },
+  "devDependencies": {
+    "@bytecodealliance/jco": "^1",
+    "@bytecodealliance/componentize-js": "^0"
+  }
+}

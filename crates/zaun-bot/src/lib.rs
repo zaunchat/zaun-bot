@@ -1,0 +1,88 @@
+//! # zaun-bot
+//!
+//! The Rust SDK for **Zaun bots**: WebAssembly components that run *inside* a community's own
+//! `zaun-host`, in a sandbox, with only the permissions and capabilities the owner granted.
+//!
+//! ```ignore
+//! use zaun_bot::prelude::*;
+//!
+//! #[derive(Default)]
+//! struct Ping;
+//!
+//! impl Bot for Ping {
+//!     fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
+//!         vec![SlashCommand::new("ping", "Check that the bot is alive").build()]
+//!     }
+//!     fn on_command(&mut self, ctx: Context, cmd: CommandData) {
+//!         if cmd.name == "ping" {
+//!             let _ = ctx.reply("pong");
+//!         }
+//!     }
+//! }
+//!
+//! export_bot!(Ping);
+//! ```
+//!
+//! The data shapes follow the Zaun specification §8.13–§8.14, which follow Discord's
+//! interaction model. The WIT world in `wit/` is the source of truth.
+
+mod body;
+mod bot;
+mod button;
+mod command;
+mod context;
+mod embed;
+mod layout;
+mod modal;
+mod options;
+#[doc(hidden)]
+pub mod run;
+mod select;
+
+/// Generated bindings for the `zaun:bot/bot` world.
+#[allow(missing_docs, clippy::all)]
+pub mod bindings {
+    wit_bindgen::generate!({
+        world: "bot",
+        path: "wit",
+        pub_export_macro: true,
+        default_bindings_module: "zaun_bot::bindings",
+    });
+}
+
+pub use bindings::zaun::bot::types;
+pub use bindings::zaun::bot::{
+    commands, community, http, interactions, log, messages, storage, timers,
+};
+
+pub use body::Reply;
+pub use bot::{Bot, Config};
+pub use button::Button;
+pub use command::{SlashCommand, SubCommand, SubCommandGroup};
+pub use context::Context;
+pub use embed::EmbedBuilder;
+pub use layout::{Container, Section, TextDisplay};
+pub use modal::{Modal, TextInput};
+pub use options::{CommandOptionBuilder, Options, text_choice};
+pub use select::{ActionRow, Select};
+
+/// Everything a typical bot needs.
+pub mod prelude {
+    pub use crate::types::{
+        ApplicationCommand, Choice, ChoiceValue, CommandData, ComponentData, Event, HostError,
+        ModalData,
+    };
+    pub use crate::{
+        ActionRow, Bot, Button, CommandOptionBuilder, Config, Container, Context, EmbedBuilder,
+        Modal, Options, Reply, Section, Select, SlashCommand, SubCommand, SubCommandGroup,
+        TextDisplay, TextInput, export_bot, log_info, text_choice,
+    };
+}
+
+/// Writes an `info` line to the bot's log (`zaun-host bot logs`).
+#[macro_export]
+macro_rules! log_info {
+    ($($arg:tt)*) => {
+        $crate::log::write($crate::log::Level::Info, &::std::format!($($arg)*))
+    };
+}
