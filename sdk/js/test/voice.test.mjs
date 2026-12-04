@@ -36,3 +36,20 @@ test('queue-ended is emitted as queueEnd', () => {
   bot.exports().onVoiceEvent({ tag: 'queue-ended' });
   assert.deepEqual(seen, ['queue-ended', 'end']);
 });
+
+test('position and length are numbers; seek sends a u64 and live streams refuse it', () => {
+  const bot = new Bot();
+  host.answer('voice.state', { channel: 'V1', status: 'playing', current: 'Song', queued: [], loopMode: 'off',
+    participants: ['M1'], positionMs: 83_000n, durationMs: 215_000n });
+  const s = bot.voice.state();
+  assert.equal(s.positionMs, 83_000);
+  assert.equal(s.durationMs, 215_000);
+  assert.equal(s.loopMode, 'off');
+  bot.voice.seek(90_500.7);
+  assert.deepEqual(host.last('voice.seek').args, [90_500n]);
+  host.answer('voice.seek', unsupported);
+  assert.throws(() => bot.voice.seek(0), (e) => e instanceof ZaunError && e.isUnsupported());
+  host.answer('voice.state', { channel: undefined, status: 'idle', current: undefined, queued: [], loopMode: 'off',
+    participants: [], positionMs: 0n, durationMs: undefined });
+  assert.equal(bot.voice.state().durationMs, undefined);
+});

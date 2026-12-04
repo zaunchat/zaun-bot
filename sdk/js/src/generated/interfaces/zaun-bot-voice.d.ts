@@ -63,6 +63,14 @@ declare module 'zaun:bot/voice@0.2.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function setLoop(mode: LoopMode): void;
+  /**
+   * Jumps to `ms` into the current track (past the end: the track ends). `UNSUPPORTED`
+   * for live streams and pushed audio, and on hosts that cannot seek; `CONFLICT` when
+   * nothing plays.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function seek(ms: bigint): void;
   export function pause(): void;
   export function resume(): void;
   /**
@@ -161,6 +169,16 @@ declare module 'zaun:bot/voice@0.2.0' {
      * What happens when a track ends.
      */
     loopMode: LoopMode,
+    /**
+     * How far into the current track playback is, in ms (0 when idle). Paused time does
+     * not count.
+     */
+    positionMs: bigint,
+    /**
+     * The current track's length in ms, when known: `none` for live streams, pushed
+     * audio, and files whose length the host cannot tell yet.
+     */
+    durationMs?: bigint,
     /**
      * The members in the bot's voice channel, the bot itself left out (empty when it is in
      * none). Empty means the bot is alone.

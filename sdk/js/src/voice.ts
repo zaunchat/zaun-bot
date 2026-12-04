@@ -12,8 +12,14 @@ export type TrackOptions =
   | { ogg: Uint8Array; title?: string }
   | { pushed: true; title?: string };
 
-/** Where the bot is and what it plays. */
-export type VoiceState = w.voiceTypes.VoiceState;
+/**
+ * Where the bot is and what it plays. `positionMs` and `durationMs` are numbers here (the WIT
+ * `u64`s, converted); `durationMs` is `undefined` for live streams and pushed audio.
+ */
+export type VoiceState = Omit<w.voiceTypes.VoiceState, 'positionMs' | 'durationMs'> & {
+  positionMs: number;
+  durationMs: number | undefined;
+};
 /** What happens when a track ends: `'off'`, `'track'` (repeat it) or `'queue'` (requeue it). */
 export type LoopMode = w.voiceTypes.LoopMode;
 
@@ -87,6 +93,14 @@ export const voice = {
     w.voice.endStream();
   },
   state(): VoiceState {
-    return w.voice.state();
+    const s = w.voice.state();
+    return { ...s, positionMs: Number(s.positionMs), durationMs: s.durationMs === undefined ? undefined : Number(s.durationMs) };
+  },
+  /**
+   * Jumps to `ms` into the current track; past the end, the track ends. Throws `UNSUPPORTED` for
+   * live streams and pushed audio, and on hosts that cannot seek; `CONFLICT` when nothing plays.
+   */
+  seek(ms: number): void {
+    call(() => w.voice.seek(BigInt(Math.max(0, Math.floor(ms)))));
   },
 };

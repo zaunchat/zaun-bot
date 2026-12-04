@@ -37,7 +37,8 @@ Every TS bot's entry exports `onVoiceEvent` too:
 The complete bot is [`examples/rust/music`](../examples/rust/music) (and
 [`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,
 `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, `/remove`, `/move`, `/shuffle`,
-`/clear`, `/loop`, and buttons on the now-playing message.
+`/clear`, `/loop`, `/nowplaying` (with a progress bar), `/seek`, and buttons on the
+now-playing message.
 
 ## What the bot needs
 
@@ -136,6 +137,27 @@ can be edited while it plays (indexes are 0-based; index 0 plays next):
 These need a host with WIT 0.2.0 queue control. Others answer `UNSUPPORTED`
 (`e.is_unsupported()` in Rust, `e.isUnsupported()` on a TS `ZaunError`): tell the member and
 keep the older commands working, as the music examples do.
+
+### Position, length and seeking
+
+`Voice::state()` also tells how far the current track has played (`position_ms`) and how long it
+is (`duration_ms`, `None` for live streams and pushed audio), enough for a progress bar:
+
+```rust
+let s = Voice::state();
+let bar = progress_bar(s.position_ms, s.duration_ms);   // see examples/rust/music/src/player.rs
+Voice::seek(90_000)?;                                    // jump to 1:30
+```
+
+```ts
+const s = bot.voice.state();                             // positionMs and durationMs are numbers
+bot.voice.seek(90_000);
+```
+
+`seek` answers `UNSUPPORTED` for live streams and pushed audio, and on hosts that cannot seek;
+past the end, the track ends.
+
+### State
 
 `Voice::state()` answers the channel, the player's status (`Idle`, `Playing`, `Paused`, or
 `AutoPaused` while nobody can hear), the current title, the queued titles, the `loop_mode` and

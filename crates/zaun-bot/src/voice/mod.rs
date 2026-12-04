@@ -15,6 +15,7 @@
 //! # Ok(()) }
 //! ```
 
+mod position;
 mod queue;
 
 use crate::bindings::zaun::bot::voice as wit;

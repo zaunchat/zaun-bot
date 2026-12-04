@@ -1,7 +1,7 @@
 //! A music bot: `/play` a song by name (through the media server beside the host) or an Ogg
 //! Opus URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`,
 //! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`,
-//! `/shuffle`, `/clear`, `/loop`), and buttons on the now-playing message. It leaves when
+//! `/shuffle`, `/clear`, `/loop`), `/nowplaying` with a progress bar, `/seek`, and buttons on the now-playing message. It leaves when
 //! everyone else has left.
 //!
 //! The host fetches and plays the audio in real time; the bot only says what to play. The
@@ -9,6 +9,7 @@
 //! one, or when the host refuses `local_network`, `/play` takes direct URLs only.
 
 mod media;
+mod player;
 mod queue;
 mod ui;
 
@@ -106,11 +107,12 @@ impl Bot for Music {
         ]
         .into_iter()
         .chain(queue::commands())
+        .chain(player::commands())
         .collect()
     }
 
     fn on_command(&mut self, ctx: Context, command: CommandData) {
-        if queue::handle(&ctx, &command) {
+        if queue::handle(&ctx, &command) || player::handle(&ctx, &command) {
             return;
         }
         match command.name.as_str() {

@@ -183,6 +183,12 @@ interface voice {
         queued: list<option<string>>,
         /// What happens when a track ends.
         loop-mode: loop-mode,
+        /// How far into the current track playback is, in ms (0 when idle). Paused time does
+        /// not count.
+        position-ms: u64,
+        /// The current track's length in ms, when known: `none` for live streams, pushed
+        /// audio, and files whose length the host cannot tell yet.
+        duration-ms: option<u64>,
         /// The members in the bot's voice channel, the bot itself left out (empty when it is in
         /// none). Empty means the bot is alone.
         participants: list<id>,
@@ -232,6 +238,10 @@ interface voice {
     clear-queue: func() -> result<_, host-error>;
     /// Sets what happens when a track ends (`off` when the bot joins).
     set-loop: func(mode: loop-mode) -> result<_, host-error>;
+    /// Jumps to `ms` into the current track (past the end: the track ends). `UNSUPPORTED`
+    /// for live streams and pushed audio, and on hosts that cannot seek; `CONFLICT` when
+    /// nothing plays.
+    seek: func(ms: u64) -> result<_, host-error>;
     pause: func();
     resume: func();
     /// Opus packets (2.5 to 120 ms each, ≤ 1000 bytes) for the current `pushed` track.

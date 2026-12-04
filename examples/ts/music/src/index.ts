@@ -1,8 +1,8 @@
 // A music bot: `/play` a song by name (through the media server beside the host) or an Ogg Opus
 // URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`, `/skip`,
 // `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`, `/shuffle`,
-// `/clear`, `/loop`; see queue.ts), and buttons on the now-playing message. It leaves when
-// everyone else has left.
+// `/clear`, `/loop`; queue.ts), `/nowplaying` with a progress bar and `/seek` (player.ts), and
+// buttons on the now-playing message. It leaves when everyone else has left.
 //
 // The host fetches and plays the audio in real time; the bot only says what to play. The media
 // server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without one, or
@@ -10,6 +10,7 @@
 import { Activity, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
 import { act, bot, controls, queueText, simple } from './bot.js';
 import { resolve, type Found } from './media.js';
+import './player.js';
 import './queue.js';
 
 bot.command(

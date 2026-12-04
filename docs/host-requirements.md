@@ -132,3 +132,30 @@ WIT (voice): `remove(index) -> result<option<string>>`, `move(from, to)`, `shuff
 - The queue limit stays 100. Looping a full queue in `queue` mode never fails: the ended
   track takes its own freed place.
 - 0.1.0 bots: `voice-state` without `loop-mode`, and no `queue-ended` event (drop it).
+
+## 5. Position and length
+
+WIT (voice): `voice-state.position-ms: u64`, `voice-state.duration-ms: option<u64>` and
+`seek(ms) -> result<_, host-error>`.
+
+- **`position-ms`** is the media time of the current track that has been sent to listeners, not
+  time since the track started.
+  - Pauses and auto-pauses do not advance it.
+  - It is 0 when idle.
+  - Hosts that skip-ahead-and-buffer report what was played, not what was fetched.
+- **`duration-ms`**:
+  - From the container, where it says: the last Ogg granule position, or WebM `Duration`
+    and cues. A `duration_ms` returned by the media server is not part of this contract.
+  - `none` for live streams (no length, or unknown `Content-Length` and no duration
+    metadata), for pushed audio, and until the host knows.
+  - Once known for a track it stays the same.
+- **`seek(ms)`**:
+  - Moves playback to the first packet at or after `ms`. For an `https`/`http` source this
+    needs HTTP range requests: re-request with `Range`, then search on Ogg pages (bisection
+    on granule positions) or WebM cues.
+  - Past the end, the track ends as if it played out (loop rules apply).
+  - Answers `CONFLICT` when nothing plays.
+  - Answers `UNSUPPORTED` for live streams (no length or no range support), for `pushed`
+    tracks, and while the host has no seeking at all.
+  - Listeners hear no gap longer than the fetch.
+- 0.1.0 bots: drop both fields.
