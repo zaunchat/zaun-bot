@@ -3,6 +3,7 @@
 import type * as wit from 'zaun:bot/types@0.1.0';
 import { call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
+import { type Activity, type PresenceStatus, presence } from './presence.js';
 import * as w from './wit.js';
 
 /** Who the bot is in its community, from the host's `ready` event. */
@@ -46,6 +47,16 @@ export class EventContext {
   dm(memberId: string, payload: MessagePayload): { channelId: string; messageId: string } {
     const [channelId, messageId] = call(() => w.messages.dm(memberId, toBody(payload)));
     return { channelId, messageId };
+  }
+
+  /** Sets the bot's status and activity (none: no activity). */
+  setPresence(status: PresenceStatus, activity?: Activity): void {
+    presence.set(status, activity);
+  }
+
+  /** Sets the bot's custom status text, kept until changed. */
+  setStatusText(text: string): void {
+    presence.setStatusText(text);
   }
 
   /** Whether `memberId` is the bot itself (known once `ready` arrived). */

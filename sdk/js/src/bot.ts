@@ -14,6 +14,7 @@ import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
 import { EventContext, type Me } from './context.js';
 import { dms } from './dms.js';
+import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
 import { voice } from './voice.js';
 import {
@@ -52,6 +53,8 @@ export class Bot {
   readonly dms = dms;
   /** Voice channels and music (capability `voice`). */
   readonly voice = voice;
+  /** The bot's status, activity and custom status text. */
+  readonly presence = presence;
   /** Who the bot is, once the host's `ready` event arrived. */
   me: Me | undefined;
   /** Commands by name. */

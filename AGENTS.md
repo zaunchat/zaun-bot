@@ -122,13 +122,12 @@ Example: `messages.pin(channel-id, message-id)`.
 4b. TypeScript: `npm run types -w @zaun/bot` regenerates `sdk/js/src/generated/` (commit it; CI
    fails when it is stale), then add the typed wrapper in `sdk/js/src/api.ts` (calls go through
    `call(..)` so errors become `ZaunError`), a mock in `sdk/js/test/mocks/`, and a test. A new
-   interface also needs an import line in `sdk/js/src/wit.ts` (voice and DMs have their own
-   modules, `voice.ts` and `dms.ts`). A new `event` case needs a `BotEvents` entry and a
+   interface also needs an import line in `sdk/js/src/wit.ts` (voice, DMs and presence have
+   their own modules, `voice.ts`, `dms.ts` and `presence.ts`). A new `event` case needs a `BotEvents` entry and a
    `case` in `emitEvent` (`sdk/js/src/events.ts`). A new **world export** changes every TS
    bot's entry line (`export const { init, …, onVoiceEvent } = bot.exports()`): add it to
    `Bot.exports()`, the examples, `zbot new`'s template (`crates/zbot/src/scaffold.rs`) and the
-   docs, or componentize fails with a missing export. Other branches add interfaces (presence):
-   when they merge, regenerate and wrap them the same way.
+   docs, or componentize fails with a missing export.
 5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
    arguments to the protocol command and submit it on the bot's connection, so the permission
    engine checks it like any member's command.

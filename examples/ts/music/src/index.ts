@@ -3,7 +3,7 @@
 //
 // The host fetches and plays the audio in real time; the bot only says what to play. URLs must
 // be in the bot's `network` grant, and the audio must already be Opus: nothing is transcoded.
-import { ActionRowBuilder, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { ActionRowBuilder, Activity, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
 
 const bot = new Bot();
 
@@ -83,7 +83,13 @@ bot.component('music:', (i) => act(i, () => {
   }
 }));
 
+// Members see "Listening to <track>" next to the bot while it plays.
+bot.on('trackStart', (title) => bot.presence.set('online', Activity.listening(title ?? 'music')));
+bot.on('trackEnd', () => bot.presence.set('online'));
 bot.on('trackError', (error) => bot.log.warn(`track failed: ${error}`));
-bot.on('voiceEnd', (reason) => bot.log.info(`voice stay ended: ${reason ?? 'left'}`));
+bot.on('voiceEnd', (reason) => {
+  bot.presence.set('online');
+  bot.log.info(`voice stay ended: ${reason ?? 'left'}`);
+});
 
 export const { init, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();

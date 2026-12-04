@@ -7,6 +7,19 @@ emoji, shown under its name until it changes it or it expires.
 
 ## Status and activity
 
+TypeScript:
+
+```ts
+import { Activity, Bot } from '@zaun/bot';
+
+const bot = new Bot();
+bot.on('init', () =>
+  bot.presence.set('online', Activity.listening('lofi radio').setState('ChilledCow')),
+);
+```
+
+Rust:
+
 ```rust
 use zaun_bot::presence::{self, Activity, Status};
 
@@ -17,20 +30,22 @@ impl Bot for Dj {
 }
 ```
 
-| Builder | Members see |
-|---|---|
-| `Activity::playing("chess")` | Playing chess |
-| `Activity::streaming("speedrun", "https://…")` | Streaming speedrun (the link opens only after the member confirms) |
-| `Activity::listening("lofi radio")` | Listening to lofi radio |
-| `Activity::watching("the queue")` | Watching the queue |
-| `Activity::competing("the cup")` | Competing in the cup |
-| `Activity::custom("Taking requests").emoji("🎵")` | 🎵 Taking requests |
+| TypeScript | Rust | Members see |
+|---|---|---|
+| `Activity.playing('chess')` | `Activity::playing("chess")` | Playing chess |
+| `Activity.streaming('speedrun', 'https://…')` | `Activity::streaming("speedrun", "https://…")` | Streaming speedrun (the link opens only after the member confirms) |
+| `Activity.listening('lofi radio')` | `Activity::listening("lofi radio")` | Listening to lofi radio |
+| `Activity.watching('the queue')` | `Activity::watching("the queue")` | Watching the queue |
+| `Activity.competing('the cup')` | `Activity::competing("the cup")` | Competing in the cup |
+| `Activity.custom('Taking requests').setEmoji('🎵')` | `Activity::custom("Taking requests").emoji("🎵")` | 🎵 Taking requests |
 
-Add `.details(..)` and `.state(..)` for second and third lines (≤ 128 characters each) and
-`.started_at(ms)` to show an elapsed time. `presence::set(Status::Online, None)` clears the
-activity. Inside a handler, `ctx.set_presence(..)` does the same.
+Add `setDetails` / `.details(..)` and `setState` / `.state(..)` for second and third lines
+(≤ 128 characters each) and `setStartedAt` / `.started_at(ms)` to show an elapsed time.
+`bot.presence.set('online')` / `presence::set(Status::Online, None)` clears the activity.
+Inside a listener or handler, `ctx.setPresence(..)` / `ctx.set_presence(..)` does the same.
 
-Statuses: `Online`, `Idle`, `Dnd` (do not disturb) and `Invisible` (everyone sees the bot as
+Statuses: `online`, `idle`, `dnd` (do not disturb) and `invisible` (Rust: `Online`, `Idle`,
+`Dnd`, `Invisible`) (everyone sees the bot as
 offline, and no activity). A bot is `online`, without an activity, as soon as it starts, and
 `offline` when it stops, crashes or is disabled.
 
@@ -38,6 +53,16 @@ offline, and no activity). A bot is `online`, without an activity, as soon as it
 you like — a newer call replaces one that has not gone out yet, so the latest always wins.
 
 ## Custom status text
+
+TypeScript:
+
+```ts
+bot.presence.setStatusText('Type /play');            // until changed
+bot.presence.setStatus('Back soon', '☕', expiresMs); // cleared by the host
+bot.presence.clearStatus();
+```
+
+Rust:
 
 ```rust
 presence::set_status_text("Type /play")?;                       // until changed
@@ -51,12 +76,13 @@ emoji is one Unicode emoji.
 
 ## Other members' presence
 
-Subscribe to the `presence` event group (capability `presence`) and implement
-`Bot::on_presence_update`: it gets `{member_id, status, activity}` with the same typed
+Subscribe to the `presence` event group (capability `presence`) and listen for
+`presenceUpdate` (TypeScript: `bot.on('presenceUpdate', (p, ctx) => …)`) or implement
+`Bot::on_presence_update` (Rust): it gets `{member_id, status, activity}` with the same typed
 activity (`activity.kind`, `activity.name`, …). Invisible members arrive as `offline`.
 
 The music example sets "Listening to <track>" whenever a track starts
-(`examples/rust/music`).
+(`examples/ts/music`, `examples/rust/music`).
 
 ## No grant needed
 
@@ -72,6 +98,6 @@ except a streaming link, so showing them never makes a client fetch anything.
 ## Coming from Discord
 
 `client.user.setPresence({ status, activities: [{ name, type }] })` and
-`setActivity("…", { type: ActivityType.Listening })` map to `presence::set`. Discord's custom
-status (`ActivityType.Custom` with `state`) is `Activity::custom(..)` for a live one, or
-`presence::set_status_text` for one the host keeps.
+`setActivity("…", { type: ActivityType.Listening })` map to `bot.presence.set` (Rust: `presence::set`). Discord's custom
+status (`ActivityType.Custom` with `state`) is `Activity.custom(..)` for a live one, or
+`bot.presence.setStatusText` (Rust: `presence::set_status_text`) for one the host keeps.

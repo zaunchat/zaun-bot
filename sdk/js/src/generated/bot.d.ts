@@ -5,6 +5,7 @@
 /// <reference path="./interfaces/zaun-bot-interactions.d.ts" />
 /// <reference path="./interfaces/zaun-bot-log.d.ts" />
 /// <reference path="./interfaces/zaun-bot-messages.d.ts" />
+/// <reference path="./interfaces/zaun-bot-presence.d.ts" />
 /// <reference path="./interfaces/zaun-bot-storage.d.ts" />
 /// <reference path="./interfaces/zaun-bot-timers.d.ts" />
 /// <reference path="./interfaces/zaun-bot-types.d.ts" />
@@ -22,6 +23,7 @@ declare module 'zaun:bot/bot@0.1.0' {
   export type * as ZaunBotInteractions010 from 'zaun:bot/interactions@0.1.0'; // import zaun:bot/interactions@0.1.0
   export type * as ZaunBotLog010 from 'zaun:bot/log@0.1.0'; // import zaun:bot/log@0.1.0
   export type * as ZaunBotMessages010 from 'zaun:bot/messages@0.1.0'; // import zaun:bot/messages@0.1.0
+  export type * as ZaunBotPresence010 from 'zaun:bot/presence@0.1.0'; // import zaun:bot/presence@0.1.0
   export type * as ZaunBotStorage010 from 'zaun:bot/storage@0.1.0'; // import zaun:bot/storage@0.1.0
   export type * as ZaunBotTimers010 from 'zaun:bot/timers@0.1.0'; // import zaun:bot/timers@0.1.0
   export type * as ZaunBotTypes010 from 'zaun:bot/types@0.1.0'; // import zaun:bot/types@0.1.0

@@ -868,12 +868,60 @@ declare module 'zaun:bot/types@0.1.0' {
     memberIds: Array<Id>,
   }
   /**
-   * `status`: `online`, `idle`, `dnd` or `offline`.
+   * "Playing {name}", "Streaming {name}", "Listening to {name}", "Watching {name}",
+   * "Competing in {name}", or free text (`custom`) (§10.5).
+   * # Variants
+   * 
+   * ## `"playing"`
+   * 
+   * ## `"streaming"`
+   * 
+   * ## `"listening"`
+   * 
+   * ## `"watching"`
+   * 
+   * ## `"competing"`
+   * 
+   * ## `"custom"`
+   */
+  export type ActivityType = "playing" | "streaming" | "listening" | "watching" | "competing" | "custom";
+  /**
+   * What a member (or the bot) is doing.
+   */
+  export interface Activity {
+    kind: ActivityType,
+    /**
+     * 1-128 characters.
+     */
+    name: string,
+    /**
+     * <= 128: e.g. the track.
+     */
+    details?: string,
+    /**
+     * <= 128: e.g. the artist.
+     */
+    state?: string,
+    /**
+     * `streaming` only: an `https://` link (open only after the reader confirms).
+     */
+    url?: string,
+    /**
+     * When it started, ms since the epoch.
+     */
+    startedAt?: Timestamp,
+    /**
+     * `custom` only: a Unicode emoji.
+     */
+    emoji?: string,
+  }
+  /**
+   * `status`: `online`, `idle`, `dnd` or `offline` (invisible members look offline).
    */
   export interface Presence {
     memberId: Id,
     status: string,
-    activity?: string,
+    activity?: Activity,
   }
   export interface CommunityProfile {
     systemChannelId?: Id,
