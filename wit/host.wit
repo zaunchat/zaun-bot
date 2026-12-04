@@ -212,6 +212,11 @@ interface voice {
         /// The last track played out with nothing queued (and no loop): the player is idle.
         /// Not sent after `stop` or `leave`.
         queue-ended,
+        /// The `audio` stream's buffer fell below its low-water mark: write more. The audio
+        /// still buffered, in ms. Sent again only after a write.
+        audio-low(u32),
+        /// The `audio` stream closed: drained after `close`, closed at once, or the stay ended.
+        audio-closed,
     }
 
     /// Joins voice channel `channel` (leaving another one first). Returns once media can
@@ -258,6 +263,60 @@ interface voice {
     state: func() -> voice-state;
 }
 
+/// Low-level audio output (capability `voice`): the bot writes the audio itself, packet by
+/// packet or sample by sample, instead of naming tracks for the player. For synthesisers, text
+/// to speech, mixers, and bots that decode formats of their own. Output only: members' audio is
+/// never delivered to a bot.
+///
+/// One stream at a time, in the bot's voice channel. Opening it pauses the player (`voice`);
+/// closing it resumes the player. `voice-event.audio-low` asks for more, so a bot can write as
+/// it plays without timers.
+interface audio {
+    use types.{host-error};
+
+    /// PCM the host encodes to Opus.
+    record pcm-format {
+        /// 8000, 12000, 16000, 24000 or 48000 Hz (Opus's own rates; nothing is resampled).
+        sample-rate: u32,
+        /// 1 (mono) or 2 (stereo, interleaved left-right).
+        channels: u8,
+    }
+
+    /// How the bot's audio is encoded.
+    variant audio-format {
+        /// Opus packets (2.5-120 ms each, at most 1000 bytes), sent as they are.
+        opus,
+        /// Signed 16-bit PCM, encoded to Opus by the host: `UNSUPPORTED` on hosts without an
+        /// Opus encoder.
+        pcm(pcm-format),
+    }
+
+    record stream-options {
+        format: audio-format,
+        /// Send `audio-low` when less than this is buffered, in ms (20-2000; default 200).
+        low-water-ms: option<u32>,
+        /// Shown as the current title in `voice-state` while the stream plays.
+        title: option<string>,
+    }
+
+    /// Opens the stream in the bot's voice channel, pausing the player. `CONFLICT` when the
+    /// bot is in no voice channel or a stream is open; `UNSUPPORTED` for a format the host
+    /// cannot take; `BAD_REQUEST` for a rate, channel count or low-water mark out of range.
+    open: func(options: stream-options) -> result<_, host-error>;
+    /// Opus packets, for an `opus` stream. Returns the audio buffered, in ms; `BUSY` past 3 s.
+    write-opus: func(packets: list<list<u8>>) -> result<u32, host-error>;
+    /// Interleaved samples, for a `pcm` stream; any count (the host frames them). Returns the
+    /// audio buffered, in ms; `BUSY` past 3 s.
+    write-pcm: func(samples: list<s16>) -> result<u32, host-error>;
+    /// The audio written and not yet played, in ms (0 without a stream).
+    buffered-ms: func() -> u32;
+    /// Drops everything buffered at once, keeping the stream open (to interrupt speech).
+    clear: func() -> result<_, host-error>;
+    /// Closes the stream: once the buffer has played (`drain`), or at once. The player
+    /// resumes. Nothing happens without a stream.
+    close: func(drain: bool);
+}
+
 /// Bot output for the operator (`zaun-host bot logs`); rate-limited.
 interface log {
     enum level { trace, debug, info, warn, error }
@@ -293,6 +352,7 @@ world bot {
     import http;
     import timers;
     import voice;
+    import audio;
     import log;
     import presence;
 

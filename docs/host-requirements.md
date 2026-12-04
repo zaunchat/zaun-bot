@@ -201,3 +201,41 @@ joins.
   - It applies to every source, pushed audio included, and stays across tracks until the bot
     leaves.
 - Report the setting in no new field (0.2.0 has none). A later WIT may add `voice-state.volume`.
+
+## 8. Low-level audio output
+
+WIT: a new interface `audio` (`open`, `write-opus`, `write-pcm`, `buffered-ms`, `clear`,
+`close`) imported by the 0.2.0 world, and the voice events `audio-low(u32)` and
+`audio-closed`. Capability `voice`, with the same `CONNECT`/`SPEAK` rules as the player.
+
+- **One stream per bot, output only.** The host never delivers members' audio to a bot. A
+  receive path would need its own capability, grant review and member-visible notice; it is
+  not part of 0.2.0.
+- **`open(options)`**:
+  - `CONFLICT` when the bot is in no voice channel, or a stream is already open.
+  - `BAD_REQUEST` for a sample rate outside 8000/12000/16000/24000/48000, channels outside
+    1–2, or `low-water-ms` outside 20–2000 (default 200).
+  - `UNSUPPORTED` for `pcm` until the host has an Opus encoder.
+  - Opening pauses the player: the current track keeps its position and the queue waits.
+    `voice-state.current` shows the stream's `title` while it plays.
+- **Writes**:
+  - `write-opus` takes packets as the pushed-track `push` does (2.5–120 ms, ≤ 1000 bytes).
+  - `write-pcm` takes interleaved `s16` samples at the stream's rate. The host cuts them into
+    20 ms frames, keeps any remainder for the next write, and pads the final frame with
+    silence on a draining `close`.
+  - Both return the buffered ms and answer `BUSY` with `retry-after-ms` above 3 s buffered,
+    accepting nothing of that call.
+  - Calling the write that does not match the stream's format is `CONFLICT`.
+- **Pacing.** When the buffer drops below the low-water mark, send `audio-low(buffered-ms)`
+  once. Send it again only after the next write, so a bot that cannot keep up is not flooded.
+  When the buffer runs dry, send silence frames (or stop sending, as for pauses) and keep the
+  stream open.
+- **`clear`** drops the buffer within one frame. **`close(true)`** plays out the buffer, then
+  closes; **`close(false)`** closes at once.
+  - Every close, and the voice stay ending, sends `audio-closed` once and resumes the player
+    where it paused.
+  - `leave` closes the stream too.
+- **Encoding (PCM).** Opus at the stream's rate and channel count, 20 ms frames, voice or audio
+  application by rate. It shares the encoder with volume (section 7), which also applies to the
+  stream.
+- 0.1.0 bots do not import `audio`, and get neither event (drop them).

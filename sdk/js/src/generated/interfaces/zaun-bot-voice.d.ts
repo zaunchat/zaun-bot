@@ -197,7 +197,7 @@ declare module 'zaun:bot/voice@0.2.0' {
   /**
    * What happened, for `on-voice-event`.
    */
-  export type VoiceEvent = VoiceEventTrackStart | VoiceEventTrackEnd | VoiceEventTrackError | VoiceEventMemberJoined | VoiceEventMemberLeft | VoiceEventEnded | VoiceEventQueueEnded;
+  export type VoiceEvent = VoiceEventTrackStart | VoiceEventTrackEnd | VoiceEventTrackError | VoiceEventMemberJoined | VoiceEventMemberLeft | VoiceEventEnded | VoiceEventQueueEnded | VoiceEventAudioLow | VoiceEventAudioClosed;
   /**
    * A track started (its title).
    */
@@ -246,5 +246,19 @@ declare module 'zaun:bot/voice@0.2.0' {
    */
   export interface VoiceEventQueueEnded {
     tag: 'queue-ended',
+  }
+  /**
+   * The `audio` stream's buffer fell below its low-water mark: write more. The audio
+   * still buffered, in ms. Sent again only after a write.
+   */
+  export interface VoiceEventAudioLow {
+    tag: 'audio-low',
+    val: number,
+  }
+  /**
+   * The `audio` stream closed: drained after `close`, closed at once, or the stay ended.
+   */
+  export interface VoiceEventAudioClosed {
+    tag: 'audio-closed',
   }
 }

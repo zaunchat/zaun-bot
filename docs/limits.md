@@ -35,4 +35,5 @@ From the Zaun specification §8.13–§8.14 and §12. Hosts may set stricter val
 | Pushed buffer | 3 s (then `BUSY`) |
 | Voice stays | one per bot |
 | Volume | 0–200 % (100 on join); needs an Opus encoder in the host |
+| Audio stream | one per bot; buffer 3 s (then `BUSY`); low-water 20–2 000 ms (default 200); PCM 8/12/16/24/48 kHz, 1–2 channels, needs an Opus encoder |
 | Queue indexes | 0-based in the API; `remove`/`move` past the end: `NOT_FOUND` |

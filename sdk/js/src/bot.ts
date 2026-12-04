@@ -17,6 +17,7 @@ import { dms } from './dms.js';
 import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
 import { voice } from './voice.js';
+import { audio } from './audio.js';
 import {
   AutocompleteInteraction, MessageComponentInteraction,
   ModalSubmitInteraction, interactionFromWit, type Interaction,
@@ -53,6 +54,8 @@ export class Bot {
   readonly dms = dms;
   /** Voice channels and music (capability `voice`). */
   readonly voice = voice;
+  /** Low-level audio output in the bot's voice channel: write Opus or PCM yourself. */
+  readonly audio = audio;
   /** The bot's status, activity and custom status text. */
   readonly presence = presence;
   /** Who the bot is, once the host's `ready` event arrived. */

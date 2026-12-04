@@ -26,6 +26,7 @@
 //! The data shapes follow the Zaun specification §8.13–§8.14, which follow Discord's
 //! interaction model. The WIT world in `wit/` is the source of truth.
 
+pub mod audio;
 mod body;
 mod bot;
 mod button;
@@ -61,6 +62,7 @@ pub use bindings::zaun::bot::{
     commands, community, dms, http, interactions, log, messages, storage, timers,
 };
 
+pub use audio::Audio;
 pub use body::Reply;
 pub use bot::{Bot, Config};
 pub use button::Button;
@@ -82,9 +84,10 @@ pub mod prelude {
         HostError, Member, Message, ModalData, Reaction, Ready,
     };
     pub use crate::{
-        ActionRow, Bot, Button, CommandOptionBuilder, Config, Container, Context, EmbedBuilder,
-        EventContext, Modal, Options, Reply, Section, Select, SlashCommand, SubCommand,
-        SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info, text_choice,
+        ActionRow, Audio, Bot, Button, CommandOptionBuilder, Config, Container, Context,
+        EmbedBuilder, EventContext, Modal, Options, Reply, Section, Select, SlashCommand,
+        SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info,
+        text_choice,
     };
 }
 

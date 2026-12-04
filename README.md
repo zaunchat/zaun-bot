@@ -125,7 +125,8 @@ or upload the package from the community settings as the owner.
 | Direct messages to members | ✅ capability `dms`; members can turn bot DMs off | DM channels |
 | Message content | privileged capability, visible to every member | Message Content intent |
 | Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
-| Voice channels: play Ogg Opus (and, where the host supports it, WebM Opus) files and streams, a queue, pause/skip, pushed Opus packets | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
+| Voice channels: play Ogg Opus (and, where the host supports it, WebM Opus) files and streams; a queue with remove, move, shuffle, clear and loop; position, seek and volume; join the caller's channel | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
+| Low-level audio: write Opus packets or PCM yourself, paced by buffer-low events | ✅ capability `voice` (PCM needs an Opus encoder in the host) | `AudioPlayer` with raw resources |
 | Presence (online, idle, dnd, invisible), activities (playing, listening, …), custom status | ✅ | `setPresence` / `setActivity` |
 | Webhooks, premium buttons, polls, embedded app activities | ❌ not in Zaun | — |
 

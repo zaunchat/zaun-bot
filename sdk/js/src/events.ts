@@ -79,6 +79,10 @@ export interface BotEvents {
   voiceEnd: (reason: string | undefined) => Maybe<void>;
   /** The last track played out with nothing queued (not after `stop` or `leave`). */
   queueEnd: () => Maybe<void>;
+  /** The `audio` stream's buffer fell below its low-water mark: write more (ms still buffered). */
+  audioLow: (bufferedMs: number) => Maybe<void>;
+  /** The `audio` stream closed (drained, closed at once, or the voice stay ended). */
+  audioClose: () => Maybe<void>;
   /** A handler threw or rejected. */
   error: (error: Error) => Maybe<void>;
 }
@@ -128,5 +132,7 @@ export function emitVoiceEvent(bot: Bot, e: import('./wit.js').voiceTypes.VoiceE
     case 'member-left': return bot.emit('voiceMemberLeave', e.val);
     case 'ended': return bot.emit('voiceEnd', e.val);
     case 'queue-ended': return bot.emit('queueEnd');
+    case 'audio-low': return bot.emit('audioLow', e.val);
+    case 'audio-closed': return bot.emit('audioClose');
   }
 }

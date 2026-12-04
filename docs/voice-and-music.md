@@ -37,7 +37,8 @@ Every TS bot's entry exports `onVoiceEvent` too:
 The complete bot is [`examples/rust/music`](../examples/rust/music) (and
 [`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,
 `/queue`, `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, `/remove`, `/move`, `/shuffle`,
-`/clear`, `/loop`, `/nowplaying` (with a progress bar), `/seek`, `/volume`, and buttons on the
+`/clear`, `/loop`, `/nowplaying` (with a progress bar), `/seek`, `/volume`, `/tone` (low-level
+audio), and buttons on the
 now-playing message.
 
 ## What the bot needs
@@ -202,11 +203,53 @@ bot.on('voiceMemberLeave', () => {
 });
 ```
 
+## Low-level audio
+
+The player above plays tracks the host fetches. A bot that makes its own sound (a synthesiser,
+text to speech, a mixer, a format it decodes itself) writes the audio instead, through the
+`audio` stream:
+
+```rust
+use zaun_bot::Audio;
+
+Audio::open_pcm(48_000, 1, Some("Announcement"))?;   // 16-bit PCM; the host encodes it to Opus
+Audio::write_pcm(&samples)?;                          // returns the ms buffered; BUSY past 3 s
+// ... on VoiceEvent::AudioLow(_), write the next chunk ...
+Audio::close(true);                                   // after the buffer has played
+```
+
+```ts
+bot.audio.open({ format: { pcm: { sampleRate: 48000, channels: 1 } }, lowWaterMs: 200 });
+bot.audio.writePcm(samples);                          // an Int16Array; BUSY past 3 s
+bot.on('audioLow', () => bot.audio.writePcm(nextChunk()));
+bot.audio.close();                                    // drains first; close(false) stops at once
+```
+
+| Call | Does |
+|---|---|
+| `open` (Rust also `open_opus`, `open_pcm`) | opens the stream in the bot's channel and **pauses the player**; `CONFLICT` without a channel or with a stream open |
+| `write_opus` / `writeOpus` | Opus packets the bot encoded (2.5–120 ms, ≤ 1 000 bytes each) |
+| `write_pcm` / `writePcm` | interleaved 16-bit samples at 8, 12, 16, 24 or 48 kHz, mono or stereo |
+| `buffered_ms` / `bufferedMs` | the audio written and not yet played |
+| `clear` | drops the buffer at once (to interrupt speech); the stream stays open |
+| `close(drain)` | closes after the buffer played, or at once; **the player resumes** |
+
+- **Pacing.** The host buffers up to 3 s (`BUSY` beyond). When less than the low-water mark
+  (default 200 ms) is left it sends `AudioLow(buffered_ms)` (TS `audioLow`), once per write.
+  Write about 0.5 s each time and the audio never gaps, with no timers.
+- `AudioClosed` (TS `audioClose`) follows every close, and the stay ending.
+- **PCM needs an Opus encoder in the host**, like volume: hosts without one answer
+  `UNSUPPORTED` to `open` with a PCM format. Opus packets work wherever voice works (the
+  pushed-track API, `Voice::start_stream` and `push_opus`, stays too).
+- Output only. Bots never receive members' audio, so no bot can listen or record.
+
+`/tone` in the music examples writes a sine wave this way.
+
 ## Events
 
 Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` (every one) or
 `trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`,
-`queueEnd`:
+`queueEnd`, `audioLow`, `audioClose`:
 
 | Event | When |
 |---|---|
@@ -215,6 +258,8 @@ Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` 
 | `MemberJoined(id)` / `MemberLeft(id)` | someone joined or left the bot's channel |
 | `Ended(reason)` | the bot's stay ended: it left, was moved or disconnected by a moderator, or the host or relay went away |
 | `QueueEnded` (TS `queueEnd`) | the last track played out with nothing queued and no loop; not after `stop` or `leave` |
+| `AudioLow(ms)` (TS `audioLow`) | the low-level audio stream is running low: write more |
+| `AudioClosed` (TS `audioClose`) | the low-level audio stream closed |
 
 ## How it works
 
@@ -231,4 +276,5 @@ to sign these keys. Incoming audio is never decrypted: a bot joins deafened.
   Opus encoder in the host; until then `set_volume` answers `UNSUPPORTED`. (WebM Opus is Opus,
   so it needs a demuxer, not an encoder.)
 - **Listening** (speech recognition, recording): the bot joins deafened, and no import delivers
-  incoming audio.
+  incoming audio. The low-level `audio` stream is output only, on purpose: hearing members
+  would make a bot a new listener, which needs its own capability and a notice to members.

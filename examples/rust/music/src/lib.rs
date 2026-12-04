@@ -1,7 +1,7 @@
 //! A music bot: `/play` a song by name (through the media server beside the host) or an Ogg
 //! Opus URL, joining the caller's voice channel when the bot is in none; `/join`, `/queue`,
 //! `/skip`, `/pause`, `/resume`, `/stop`, `/leave`, queue control (`/remove`, `/move`,
-//! `/shuffle`, `/clear`, `/loop`), `/nowplaying` with a progress bar, `/seek`, `/volume`, and buttons on the now-playing message. It leaves when
+//! `/shuffle`, `/clear`, `/loop`), `/nowplaying` with a progress bar, `/seek`, `/volume`, `/tone` (the low-level audio API), and buttons on the now-playing message. It leaves when
 //! everyone else has left.
 //!
 //! The host fetches and plays the audio in real time; the bot only says what to play. The
@@ -11,6 +11,7 @@
 mod media;
 mod player;
 mod queue;
+mod tone;
 mod ui;
 
 use ui::{controls, note, queue_text};
@@ -22,6 +23,8 @@ use zaun_bot::voice::{PlayerStatus, VoiceEvent};
 struct Music {
     /// The `media_server` setting.
     media: Option<String>,
+    /// A `/tone` still being written.
+    tone: Option<tone::Tone>,
 }
 
 impl Music {
@@ -108,6 +111,7 @@ impl Bot for Music {
         .into_iter()
         .chain(queue::commands())
         .chain(player::commands())
+        .chain([tone::command()])
         .collect()
     }
 
@@ -124,6 +128,10 @@ impl Bot for Music {
                 None => note(&ctx, "Pick a voice channel."),
             },
             "play" => self.play(&ctx, &command),
+            "tone" => match join_caller(&ctx) {
+                Ok(()) => self.tone = tone::start(&ctx, &command),
+                Err(why) => note(&ctx, why),
+            },
             "queue" => note(&ctx, queue_text()),
             "skip" => {
                 Voice::skip();
@@ -170,6 +178,13 @@ impl Bot for Music {
             ),
             VoiceEvent::TrackEnd(_) => set(Status::Online, None),
             VoiceEvent::TrackError(e) => log_info!("track failed: {e}"),
+            // The low-level stream wants more audio, or it closed.
+            VoiceEvent::AudioLow(_) => {
+                if let Some(tone) = &mut self.tone {
+                    tone.feed();
+                }
+            }
+            VoiceEvent::AudioClosed => self.tone = None,
             // Everyone else left: stop playing to an empty room.
             VoiceEvent::MemberLeft(_) if Voice::state().participants.is_empty() => Voice::leave(),
             VoiceEvent::Ended(why) => {

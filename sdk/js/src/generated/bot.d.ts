@@ -1,3 +1,4 @@
+/// <reference path="./interfaces/zaun-bot-audio.d.ts" />
 /// <reference path="./interfaces/zaun-bot-commands.d.ts" />
 /// <reference path="./interfaces/zaun-bot-community.d.ts" />
 /// <reference path="./interfaces/zaun-bot-dms.d.ts" />
@@ -16,6 +17,7 @@ declare module 'zaun:bot/bot@0.2.0' {
   export type Choice = import('zaun:bot/types@0.2.0').Choice;
   export type Registration = import('zaun:bot/types@0.2.0').Registration;
   export type VoiceEvent = import('zaun:bot/voice@0.2.0').VoiceEvent;
+  export type * as ZaunBotAudio020 from 'zaun:bot/audio@0.2.0'; // import zaun:bot/audio@0.2.0
   export type * as ZaunBotCommands020 from 'zaun:bot/commands@0.2.0'; // import zaun:bot/commands@0.2.0
   export type * as ZaunBotCommunity020 from 'zaun:bot/community@0.2.0'; // import zaun:bot/community@0.2.0
   export type * as ZaunBotDms020 from 'zaun:bot/dms@0.2.0'; // import zaun:bot/dms@0.2.0
