@@ -12,7 +12,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
 | `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!` | MIT OR Apache-2.0 |
-| `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`/`sign` (stubs) | AGPL-3.0-only |
+| `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot`, interaction classes | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
 | `examples/rust/*` | example bots, each with a `zaun-bot.toml` | MIT OR Apache-2.0 |
@@ -24,7 +24,8 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolchain.toml
 cargo fmt --all --check
-cargo clippy -p zbot -- -D warnings
+cargo clippy -p zbot --all-targets -- -D warnings
+cargo test -p zbot
 cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm \
   --target wasm32-wasip2 -- -D warnings
 cargo build --release --target wasm32-wasip2 \
@@ -34,6 +35,36 @@ cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
 
 The SDK and examples only build for `wasm32-wasip2`; `zbot` is a native binary.
+
+### zbot's git dependencies
+
+`zbot` links `zaun-community-protocol` (git, `registry` branch of zaun-community) for the
+package format and signatures, and `zaun-registry` (git, `main` of zaun-registry, without its
+`net` feature, so no TLS stack) for key files, the registry's file formats and its checks. The
+workspace `[patch]` tables build both from the local worktrees `../zaun-community-registry` and
+`../zaun-registry`. Cargo still resolves the git sources once. Until both are pushed,
+re-resolve `Cargo.lock` (for example after `cargo update`) by pointing the URLs at the local
+clones:
+
+```sh
+CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_CONFIG_COUNT=2 \
+  GIT_CONFIG_KEY_0=url.$HOME/projects/zaun-community.insteadOf \
+  GIT_CONFIG_VALUE_0=https://github.com/zaunchat/zaun-community \
+  GIT_CONFIG_KEY_1=url.$HOME/projects/zaun-registry.insteadOf \
+  GIT_CONFIG_VALUE_1=https://github.com/zaunchat/zaun-registry \
+  cargo build -p zbot
+```
+
+Ordinary builds need nothing special once `Cargo.lock` exists.
+
+**Unverified until pushed.** `Cargo.lock` was resolved against the local clones, at commits
+that exist only locally. `cargo build --locked` on CI fails until the `registry` branch of
+zaun-community and the zaun-registry repository are pushed. Then: re-resolve the lock against
+GitHub, delete the `~/.cargo/git` checkouts the redirect created, and remove the `[patch]`
+tables once the git dependencies resolve on their own.
+
+`zbot` tests run the binary with its own `HOME` and `XDG_CONFIG_HOME` in a temporary directory
+and without `ZBOT_SIGNING_KEY`, so they never touch a real key. Keep it that way.
 
 TypeScript (Node 22+; esbuild and jco come from `node_modules`, `zbot build` never downloads):
 
@@ -93,9 +124,10 @@ must stay one.
 7. **Licence split.** Code under `wit/`, `crates/zaun-bot`, `sdk/` and `examples/` must stay
    MIT OR Apache-2.0 and must never depend on AGPL crates. Only `crates/zbot` (and the host
    runtime, in zaun-community) may link AGPL code.
-8. **Do not fake cryptography.** Package signing must use the composite ML-DSA-65 + Ed25519
-   construction of spec §3.3 from `zaun-community-protocol`. Until it is linked, `keygen` and
-   `sign` return "not yet implemented".
+8. **Do not fake cryptography.** Package signing uses the composite ML-DSA-65 + Ed25519
+   construction of spec §3.3 from `zaun-community-protocol`; key files are the registry's
+   `SecretKeyFile` (kind `publisher`). Never write a container, a header or a key format by
+   hand, and never print key text or the value of `ZBOT_SIGNING_KEY`.
 9. Do not commit or push on the user's behalf unless asked; never add AI attribution lines.
 
 ## Events and direct messages

@@ -5,11 +5,18 @@ mod js;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// `cmd` without the signing key variables: a build tool never sees a key.
+pub(crate) fn keyless(cmd: &mut Command) -> &mut Command {
+    cmd.env_remove(zaun_registry::keys::ZBOT_SIGNING_KEY)
+        .env_remove(zaun_registry::keys::ZREG_SIGNING_KEY)
+}
+
 pub(crate) fn status(cmd: &mut Command) -> Result<(), String> {
+    keyless(cmd);
     let program = cmd.get_program().to_string_lossy().into_owned();
-    let st = cmd
-        .status()
-        .map_err(|e| format!("cannot run {program}: {e}"))?;
+    let st = cmd.status().map_err(|e| {
+        format!("cannot run {program}: {e}; install it, or check that it is on PATH")
+    })?;
     if st.success() {
         Ok(())
     } else {
@@ -53,11 +60,15 @@ pub fn output(dir: &Path) -> Result<PathBuf, String> {
 
 /// Cargo's target directory for `dir` (a workspace member builds into the workspace's).
 fn target_dir(dir: &Path) -> Result<PathBuf, String> {
-    let out = Command::new("cargo")
+    let out = keyless(&mut Command::new("cargo"))
         .args(["metadata", "--format-version", "1", "--no-deps"])
         .current_dir(dir)
         .output()
-        .map_err(|e| format!("cannot run cargo: {e}"))?;
+        .map_err(|e| {
+            format!(
+                "cannot run cargo: {e}; install Rust (https://rustup.rs), or pass --component PATH"
+            )
+        })?;
     let meta: serde_json::Value =
         serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     meta["target_directory"]

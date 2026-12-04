@@ -1,139 +1,134 @@
-//! The `.zbot` container and its signed header (specification §4.9).
+//! `zbot pack`: a component and its manifest into a `.zbot` package (specification §4.9),
+//! written and signed by the protocol's own code.
 
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use sha3::{Digest, Sha3_256};
+use zaun_community_protocol::crypto::content_hash;
+use zaun_community_protocol::limits::BOT_COMPONENT_MAX;
+use zaun_community_protocol::signed::{BotPackage, write_unsigned_package};
+use zaun_registry::keys::SecretKeyFile;
+use zaun_registry::signing::{SignedPackage, sign_package};
+use zaun_registry::{Diagnostic, ErrorCode};
 
+use crate::files::{read_capped, write_atomic};
 use crate::manifest::{self, Manifest};
+use crate::output::{Failure, Outcome, Report};
+use crate::{clock, hostcheck, keys};
 
-pub const MAGIC: &[u8; 4] = b"ZBOT";
-pub const PUBLIC_KEY_LEN: usize = 1985;
-pub const SIGNATURE_LEN: usize = 3374;
+/// The world this `zbot`'s templates build for; it must stay in the protocol's supported
+/// list. A package's header names the world its component imports (see [`world_of`]).
 pub const WORLD: &str = "zaun:bot/bot@0.2.0";
-const MAX_COMPONENT: usize = 64 << 20;
 
-/// A decoded package.
-pub struct Package {
-    pub header: Vec<u8>,
-    pub signature: Vec<u8>,
-    pub manifest: Vec<u8>,
-    pub component: Vec<u8>,
+/// The world `wasm` was built for, read from the `zaun:bot` interfaces it imports; [`WORLD`]
+/// when it imports none (a host then runs it as the current world).
+pub fn world_of(wasm: &[u8]) -> String {
+    zaun_registry::package::component_world(wasm).unwrap_or_else(|| WORLD.to_owned())
 }
 
-pub fn sha3(bytes: &[u8]) -> [u8; 32] {
-    Sha3_256::digest(bytes).into()
+/// A package just built.
+pub struct Built {
+    /// The source manifest.
+    pub manifest: Manifest,
+    /// The `.zbot` file.
+    pub bytes: Vec<u8>,
+    /// Its signature details, when it was signed.
+    pub signed: Option<SignedPackage>,
 }
 
-fn put_bytes(out: &mut Vec<u8>, bytes: &[u8]) -> Result<(), String> {
-    let len = u32::try_from(bytes.len()).map_err(|_| "field too large".to_owned())?;
-    out.extend_from_slice(&len.to_be_bytes());
-    out.extend_from_slice(bytes);
-    Ok(())
+fn manifest_failure(dir: &Path, message: String) -> Failure {
+    Diagnostic::error(ErrorCode::Manifest, message)
+        .in_file(dir.join("zaun-bot.toml").display().to_string())
+        .with_hint("Fix zaun-bot.toml as the message says; `zbot check` checks it without packing.")
+        .into()
 }
 
-/// The canonical `BotPackage` header bytes (fields 1–9).
-fn header(m: &Manifest, key: &[u8], manifest: &[u8], component: &[u8]) -> Result<Vec<u8>, String> {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|e| e.to_string())?;
-    let created_at = u64::try_from(now.as_millis()).map_err(|e| e.to_string())?;
-    let mut h = vec![0x01];
-    put_bytes(&mut h, b"zaun-bot/v1")?;
-    put_bytes(&mut h, m.app_id.as_bytes())?;
-    put_bytes(&mut h, m.version.as_bytes())?;
-    h.extend_from_slice(key);
-    put_bytes(&mut h, WORLD.as_bytes())?;
-    h.extend_from_slice(&sha3(manifest));
-    h.extend_from_slice(&sha3(component));
-    h.extend_from_slice(&created_at.to_be_bytes());
-    Ok(h)
+/// Packs the bot in `dir`, signed with `key` when given.
+pub fn build(
+    dir: &Path,
+    component: Option<PathBuf>,
+    key: Option<&SecretKeyFile>,
+) -> Result<Built, Failure> {
+    let m = manifest::load(dir).map_err(|e| manifest_failure(dir, e))?;
+    let json = serde_json::to_vec(&m).map_err(|e| Failure::Usage(e.to_string()))?;
+    hostcheck::manifest(&json)
+        .map_err(|d| d.in_file(dir.join("zaun-bot.toml").display().to_string()))?;
+    let component = match component {
+        Some(path) => path,
+        None => crate::build_cmd::output(dir).map_err(Failure::Usage)?,
+    };
+    if !component.is_file() {
+        return Err(Diagnostic::error(
+            ErrorCode::Wasm,
+            format!("no component at {}", component.display()),
+        )
+        .with_hint("Build it first with `zbot build`, or pass --component PATH.")
+        .into());
+    }
+    let wasm = read_capped(
+        &component,
+        u64::try_from(BOT_COMPONENT_MAX).unwrap_or(u64::MAX),
+    )?;
+    let world = world_of(&wasm);
+    hostcheck::world(&world)?;
+    let created_at = clock::created_at()?;
+    let header = BotPackage {
+        app_id: m.app_id.clone(),
+        version: m.version.clone(),
+        publisher_key: None,
+        world,
+        manifest_sha3: content_hash(&json),
+        component_sha3: content_hash(&wasm),
+        created_at,
+    };
+    let unsigned = write_unsigned_package(&header, &json, &wasm).map_err(|e| {
+        Diagnostic::error(ErrorCode::Package, format!("cannot write the package: {e}"))
+    })?;
+    let signed = key
+        .map(|k| sign_package(&unsigned, k, created_at))
+        .transpose()?;
+    let bytes = signed.as_ref().map_or(unsigned, |s| s.bytes.clone());
+    Ok(Built {
+        manifest: m,
+        bytes,
+        signed,
+    })
 }
 
-/// `zbot pack`.
+/// `zbot pack`: signed with the publisher key unless `unsigned`.
 pub fn pack(
     dir: &Path,
     component: Option<PathBuf>,
     out: Option<PathBuf>,
     unsigned: bool,
     key: Option<PathBuf>,
-) -> Result<(), String> {
-    if !unsigned {
-        let _ = key;
-        return Err(
-            "signed packages need `zbot sign`, which is not built yet; pass --unsigned \
-                    for a development package"
-                .to_owned(),
-        );
-    }
-    let m = manifest::load(dir)?;
-    let component = match component {
-        Some(path) => path,
-        None => crate::build_cmd::output(dir)?,
+) -> Outcome {
+    let key = if unsigned {
+        None
+    } else {
+        Some(keys::load(key.as_deref())?)
     };
-    let wasm = std::fs::read(&component).map_err(|e| format!("{}: {e}", component.display()))?;
-    if wasm.len() > MAX_COMPONENT {
-        return Err("the component is larger than 64 MiB".to_owned());
-    }
-    let json = serde_json::to_vec(&m).map_err(|e| e.to_string())?;
-    let mut file = MAGIC.to_vec();
-    file.push(0x01);
-    put_bytes(&mut file, &header(&m, &[0; PUBLIC_KEY_LEN], &json, &wasm)?)?;
-    file.extend_from_slice(&[0; SIGNATURE_LEN]);
-    put_bytes(&mut file, &json)?;
-    put_bytes(&mut file, &wasm)?;
+    let built = build(dir, component, key.as_ref())?;
+    let m = &built.manifest;
     let out = out.unwrap_or_else(|| PathBuf::from(format!("{}-{}.zbot", m.app_id, m.version)));
-    std::fs::write(&out, file).map_err(|e| format!("{}: {e}", out.display()))?;
-    println!(
-        "wrote {} (unsigned, {} KiB)",
-        out.display(),
-        wasm.len() / 1024
-    );
-    Ok(())
-}
-
-pub struct Reader<'a>(pub &'a [u8]);
-
-impl<'a> Reader<'a> {
-    pub fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        if n > self.0.len() {
-            return Err("truncated package".to_owned());
+    write_atomic(&out, &built.bytes)?;
+    let mut report = Report::default();
+    let kib = built.bytes.len() / 1024;
+    match &built.signed {
+        Some(s) => {
+            report.line(format!(
+                "wrote {} (signed by {}, {kib} KiB)",
+                out.display(),
+                s.key
+            ));
+            report.set("key", s.key.to_string());
+            report.set("sha3", s.sha3.to_string());
         }
-        let (head, rest) = self.0.split_at(n);
-        self.0 = rest;
-        Ok(head)
+        None => report.line(format!(
+            "wrote {} (unsigned development package, {kib} KiB; hosts refuse it unless allow_unsigned)",
+            out.display()
+        )),
     }
-
-    pub fn bytes(&mut self, max: usize) -> Result<&'a [u8], String> {
-        let len: [u8; 4] = self
-            .take(4)?
-            .try_into()
-            .map_err(|_| "truncated".to_owned())?;
-        let len = u32::from_be_bytes(len) as usize;
-        if len > max {
-            return Err("a package field exceeds its limit".to_owned());
-        }
-        self.take(len)
-    }
-}
-
-/// Parses a `.zbot` file (structure only; hashes are checked by `inspect`).
-pub fn read(file: &[u8]) -> Result<Package, String> {
-    let mut r = Reader(file);
-    if r.take(4)? != MAGIC || r.take(1)? != [0x01] {
-        return Err("not a zaun-bot/v1 package".to_owned());
-    }
-    let header = r.bytes(4096)?.to_vec();
-    let signature = r.take(SIGNATURE_LEN)?.to_vec();
-    let manifest = r.bytes(65_536)?.to_vec();
-    let component = r.bytes(MAX_COMPONENT)?.to_vec();
-    if !r.0.is_empty() {
-        return Err("trailing bytes after the component".to_owned());
-    }
-    Ok(Package {
-        header,
-        signature,
-        manifest,
-        component,
-    })
+    report.set("file", out.display().to_string());
+    report.set("signed", built.signed.is_some());
+    Ok(report)
 }

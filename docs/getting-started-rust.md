@@ -78,8 +78,9 @@ zbot inspect *.zbot            # what it is and what it asks for, in plain words
 ```
 
 Unsigned packages are for development: a host loads them only with `allow_unsigned = true`.
-Signing with a publisher key (`zbot keygen`, `zbot sign`) is planned; see
-[packaging-and-updates.md](packaging-and-updates.md).
+Sign with a publisher key for anything you share: `zbot keygen` once, then `zbot pack` signs.
+See [packaging-and-updates.md](packaging-and-updates.md) for signing, and
+[Publishing to a registry](publishing.md) to list the bot in a registry.
 
 ## 5. Install
 

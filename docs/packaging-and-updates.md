@@ -1,6 +1,6 @@
 # Packaging, signing and updates
 
-## The `.zbot` file (specification §4.9)
+## The `.zbot` file
 
 ```
 "ZBOT" ‖ 0x01 ‖ header ‖ signature ‖ manifest JSON ‖ component
@@ -30,10 +30,38 @@ compiling anything. Limits: header ≤ 4 KiB, manifest ≤ 64 KiB, component ≤
 Publisher keys use the same post-quantum composite scheme as every other Zaun key, so a package
 signature stays trustworthy against a future quantum attacker.
 
-> **Planned.** `zbot keygen` and `zbot sign` will link `zaun-community-protocol` for the exact
-> composite construction. Today, `zbot pack --unsigned` writes a development package with a
-> zero signature (and a zero publisher key); hosts load it only with `allow_unsigned = true`, and
-> its bot card says "unsigned".
+```sh
+zbot keygen                    # once: ~/.config/zbot/publisher.key (mode 0600) and its .pub
+zbot pack                      # signs with your key; --key PATH picks another one
+zbot sign bot.zbot             # signs an existing package (unsigned or signed by another key)
+zbot verify bot.zbot           # every check a registry runs on the file, in plain words
+```
+
+`zbot keygen` prints the key id: that is your publisher id. It never overwrites a key file.
+In CI, put the whole key file in the secret `ZBOT_SIGNING_KEY`; `zbot` reads it from there when
+no `--key` is given. No command prints the key.
+
+`zbot pack --unsigned` still writes a development package with a zero signature (and a zero
+publisher key). Hosts load it only with `allow_unsigned = true`, its bot card says "unsigned",
+and registries refuse it.
+
+## Publishing to a registry
+
+A registry lists your bot so people can find and install it by name. In short:
+
+```sh
+zbot release --source-repo OWNER/NAME --source-rev "$(git rev-parse HEAD)" \
+  --repo-id "$(gh api repos/OWNER/NAME --jq .id)"
+# upload dist/<app_id>-<version>.zbot to a GitHub release of OWNER/NAME, then, in your fork
+# of the registry:
+zbot submit --registry . --package <path to the .zbot> \
+  --url https://github.com/OWNER/NAME/releases/download/<tag>/<app_id>-<version>.zbot \
+  --publisher <handle>
+```
+
+[Publishing to a registry](publishing.md) walks through every step: keys and backups, app
+ids, GitHub releases, the first submission, review, updates, yanking and key changes. The
+[zbot reference](zbot-cli.md) lists every option.
 
 ## Installing
 

@@ -19,6 +19,10 @@ repository = "https://github.com/zaunchat/zaun-bot"
 [workspace.dependencies]
 wit-bindgen = "0.57"
 zaun-bot = { path = "crates/zaun-bot" }
+# zbot only (AGPL): the protocol's package format and signatures, and the registry's file
+# formats, key files and checks. Without the registry's `net` feature, so no TLS stack.
+zaun-community-protocol = { git = "https://github.com/zaunchat/zaun-community", branch = "registry" }
+zaun-registry = { git = "https://github.com/zaunchat/zaun-registry", branch = "main", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -35,3 +39,12 @@ opt-level = "s"
 lto = true
 strip = true
 codegen-units = 1
+
+# Builds against the local worktrees until the `registry` branch of zaun-community and the
+# zaun-registry repository are pushed. Remove these tables once the git dependencies resolve
+# on their own.
+[patch."https://github.com/zaunchat/zaun-community"]
+zaun-community-protocol = { path = "../zaun-community-registry/crates/zaun-community-protocol" }
+
+[patch."https://github.com/zaunchat/zaun-registry"]
+zaun-registry = { path = "../zaun-registry/crates/zaun-registry" }
