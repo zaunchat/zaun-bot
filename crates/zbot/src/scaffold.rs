@@ -39,7 +39,8 @@ bot.command(
 export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
 "#;
 
-/// Exact versions, as tested with this `zbot`.
+/// Exact versions, as tested with this `zbot`. The overrides lift tar and minimatch, which
+/// componentize-js and jco pull in, past their security advisories.
 const TS_PACKAGE: &str = r#"{
   "name": "NAME",
   "private": true,
@@ -56,6 +57,10 @@ const TS_PACKAGE: &str = r#"{
     "@bytecodealliance/jco": "1.43.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
+  },
+  "overrides": {
+    "tar": "^8.1.2",
+    "minimatch": "^11.0.10"
   }
 }
 "#;
