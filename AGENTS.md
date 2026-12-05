@@ -99,7 +99,7 @@ must stay one.
   builds `zbot` for Linux (static musl, x86_64 and aarch64), macOS (x86_64, aarch64) and
   Windows with SHA-256 sums, the example bots as unsigned `.zbot` packages, and the WIT as a
   tarball, then makes a GitHub release (`-rc`/`-beta` tags are prereleases) with a build
-  provenance attestation for every file. It refuses a tag while `Cargo.toml` has a `[patch]`
+  provenance attestation for every archive and package. It refuses a tag while `Cargo.toml` has a `[patch]`
   table, and no release job uses a cache. The SDK goes to
   crates.io only when the repository variable `PUBLISH_CRATES` is `true` and the
   `CARGO_REGISTRY_TOKEN` secret is set (environment `crates-io`). `zbot` is never published
