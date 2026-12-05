@@ -43,7 +43,9 @@ jobs:
       - name: zbot (native)
         run: cargo clippy -p zbot --all-targets --locked -- -D warnings
       - name: SDK and examples (wasm32-wasip2)
-        run: cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
+        run: |
+          # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags, split on purpose
+          cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
 
   test:
     name: Test (${{ matrix.os }})
@@ -71,7 +73,9 @@ jobs:
         with:
           tool: wasm-tools@1.263.0
       - name: Build the examples
-        run: cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
+        run: |
+          # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags, split on purpose
+          cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
       - name: Validate them as components
         run: |
           for wasm in target/wasm32-wasip2/release/*.wasm; do
