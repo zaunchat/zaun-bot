@@ -1,6 +1,6 @@
 /** The events a `Bot` emits (discord.js-style names), and how WIT events become them. */
 
-import type * as wit from 'zaun:bot/types@0.2.0';
+import type * as wit from 'zaun:bot/types@0.3.0';
 import type { Bot } from './bot.js';
 import type { EventContext, EventMessage, Me } from './context.js';
 import type { Interaction } from './interactions/index.js';
@@ -29,7 +29,9 @@ export interface BotEvents {
   /** (`messages`) Content follows the `message_content` capability; DMs arrive whole. */
   messageCreate: On<EventMessage>;
   messageUpdate: On<EventMessage>;
+  /** Always delivered with `message_content`; a bot that keeps message content drops it. */
   messageDelete: On<{ channelId: string; messageId: string }>;
+  /** By a ban or the channel's `retention`; always delivered with `message_content`. */
   messageDeleteBulk: On<{ channelId: string; messageIds: string[] }>;
   /** (`reactions`) */
   messageReactionAdd: On<wit.Reaction>;

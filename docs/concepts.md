@@ -49,7 +49,8 @@ Grants are **permission bits** (through the managed role) and **capabilities**:
 
 Without `message_content`, the host blanks the content, embeds and attachments of messages
 delivered to the bot, except messages that mention it, reply to it, or that it wrote.
-Interactions always arrive whole.
+Interactions always arrive whole. A bot with `message_content` always gets message deletions,
+and must drop any content it kept when they arrive ([events](events.md#asking-for-events)).
 
 ## Transparency: the bot card
 

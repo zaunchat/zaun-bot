@@ -31,6 +31,10 @@ Therefore:
 - Re-vendor the WIT (`crates/zaun-bot-runtime/wit/`, see its `VENDORED` note) as a second
   directory for 0.2.0, keeping the 0.1.0 files.
 
+`zaun:bot@0.3.0` is 0.2.0 plus `retention: option<retention>` on `channel` (section 10). The
+same rules apply: a host links 0.1.0, 0.2.0 and 0.3.0 side by side (a third directory,
+`wit/0.3.0/`), and hands 0.1.0 and 0.2.0 bots channels without `retention`.
+
 ## 1. `local_network`: servers next to the host
 
 Manifest: `capabilities.local_network: ["127.0.0.1:8787", ...]` (≤ 8 entries). Each entry is
@@ -262,3 +266,24 @@ zaun-host does all of this from zaun-community commits 3706538, cd88bc6 and 6fc1
 release yet). An older host honours and delivers mentions on new messages only: history
 returns `everyone` alone, edits ignore `mentions`, and a mentioned bot without
 `message_content` reads the message only live.
+
+## 10. Channel retention and deletions (0.3.0)
+
+WIT: `channel.retention: option<retention>`, with `max-age-s` and `max-count` (both
+`option<u64>`), from the channel object's `retention` (specification §8.2). What a host must
+do so bots can honour it (specification §8.13, "Message-content capability"):
+
+- **Fill it** wherever a channel reaches a 0.3.0 bot: `community.get-channel`,
+  `list-channels`, `dms.*`, and the `channel-created`, `channel-updated` and `dm-created`
+  events. `none` when the channel has no limit; a limit that is absent stays `none`.
+- **Always deliver deletions to `message_content` bots.** A bot holding `message_content`
+  gets `message-deleted` and `messages-bulk-deleted` whatever its manifest's `events` say,
+  including the host's own `messages.bulk_deleted` when a channel's retention removes
+  messages (`actor_id: null`). Such a bot must drop what it kept, and this is how it learns.
+- **0.1.0 and 0.2.0 bots** get the same deletions; only the record field is new.
+- **Auto-defer** (specification §8.14): the 2.5 s clock starts when the interaction reaches the
+  runtime, not when its handler starts, so an interaction queued behind a slow call is deferred
+  while it waits, and its handler's later answer is routed to the deferred response.
+
+zaun-host does all of this from zaun-community `fix/spec-review` (merge 20d30b8, not in a
+release yet).

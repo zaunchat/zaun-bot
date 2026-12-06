@@ -30,8 +30,11 @@ After the first answer, for **15 minutes**:
 - `ctx.delete_original()`.
 
 If no answer arrives in time, the invoker sees "the bot did not respond"
-(`interaction.failed`). The runtime sends a deferral automatically at 2.5 s while your handler is
-still running, so in practice this happens only when the bot traps.
+(`interaction.failed`). The runtime sends a deferral automatically when the bot has not answered
+2.5 s after the interaction reached it, even if your handler has not started yet (it waited
+behind a slow handler). Its later answer still lands: the runtime routes it to the deferred
+response (an ephemeral answer edits it; a public one becomes a follow-up). In practice "did not
+respond" happens only when the bot traps.
 
 ## Ephemeral messages
 

@@ -1,4 +1,4 @@
-package zaun:bot@0.2.0;
+package zaun:bot@0.3.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
@@ -47,6 +47,14 @@ interface types {
         managed-by: option<id>,
     }
 
+    /// A channel's message retention (specification §8.2): messages older than `max-age-s`
+    /// seconds, and the oldest beyond the newest `max-count`, are deleted by the host. A bot
+    /// that keeps message content drops what the host deleted (`messages-bulk-deleted`).
+    record retention {
+        max-age-s: option<u64>,
+        max-count: option<u64>,
+    }
+
     record channel {
         channel-id: id,
         name: string,
@@ -57,6 +65,8 @@ interface types {
         position: u32,
         /// A `dm` channel's two members (the bot and the person); empty otherwise.
         participants: list<id>,
+        /// The channel's retention, when it has one.
+        retention: option<retention>,
     }
 
     record attachment {

@@ -73,8 +73,10 @@ export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onT
 ### Timing and async
 
 Answer every interaction within **3 seconds**: `reply`, `showModal`, `update`, or
-`deferReply()` followed later by `editReply(..)`. The host defers for you at 2.5 s if a handler is
-still running, but one handler runs at a time, so a slow handler holds up the bot's other events.
+`deferReply()` followed later by `editReply(..)`. The host defers for you 2.5 s after an
+interaction arrives if the bot has not answered, but one handler runs at a time, so a slow handler
+holds up the bot's other events, and an interaction queued behind it may be deferred before its
+handler starts.
 
 Handlers may be `async`. Host calls are synchronous, so `await` on them, or on promises that are
 already resolved, finishes inside the same call. Two things do **not** work:

@@ -65,9 +65,10 @@ export_bot!(Weather);
 ```
 
 Answer every interaction within **3 seconds**: with a reply, a modal, an update, or
-`ctx.defer(..)` followed later by `ctx.edit_original(..)`. The host defers for you at 2.5 s if
-a handler is still running, but slow handlers block the bot's other events: one handler runs at
-a time.
+`ctx.defer(..)` followed later by `ctx.edit_original(..)`. The host defers for you 2.5 s after
+an interaction arrives if the bot has not answered, but slow handlers block the bot's other
+events: one handler runs at a time, so an interaction queued behind one may be deferred before
+its handler starts.
 
 ## 4. Build, pack, inspect
 

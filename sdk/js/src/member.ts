@@ -4,7 +4,7 @@
  * WIT record, so it can be passed wherever a record is expected.
  */
 
-import type * as wit from 'zaun:bot/types@0.2.0';
+import type * as wit from 'zaun:bot/types@0.3.0';
 import { call } from './errors.js';
 import { userMention } from './mention.js';
 import { toBody, type MessagePayload } from './message.js';

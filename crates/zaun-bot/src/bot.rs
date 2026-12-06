@@ -85,9 +85,11 @@ pub trait Bot: Default + 'static {
     fn on_message_create(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
     /// A message was edited (`messages`).
     fn on_message_update(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
-    /// A message was deleted (`messages`).
+    /// A message was deleted (`messages`; always delivered with `message_content`). A bot that
+    /// keeps message content must drop it.
     fn on_message_delete(&mut self, ctx: EventContext, channel_id: Id, message_id: Id) {}
-    /// Messages were deleted together, by a ban (`messages`).
+    /// Messages were deleted together, by a ban or the channel's `retention` (`messages`; always
+    /// delivered with `message_content`). A bot that keeps message content must drop them.
     fn on_message_delete_bulk(&mut self, ctx: EventContext, channel_id: Id, ids: Vec<Id>) {}
     /// A reaction was added (`reactions`).
     fn on_reaction_add(&mut self, ctx: EventContext, reaction: Reaction) {}

@@ -49,6 +49,10 @@ secret = true                      # never shown; cannot have a default
 Ask for the least you need. Owners see the request in plain words (`zbot inspect` shows the same
 text), and a request for `ADMINISTRATOR` or `message_content` is a good reason to refuse a bot.
 
+A bot granted `message_content` that keeps what it reads takes on a duty: it drops a message's
+content when the message is deleted, and keeps nothing past the channel's `retention`. The host
+always sends it the deletions for this, retention's included ([events](events.md#asking-for-events)).
+
 Answering an interaction does not need `SEND_MESSAGES`, as on Discord. Posting on its own
 (`messages.send`) does.
 

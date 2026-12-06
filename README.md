@@ -182,7 +182,7 @@ docs/                 guides and references
 
 ## Roadmap
 
-- [x] WIT world `zaun:bot@0.2.0`
+- [x] WIT world `zaun:bot@0.3.0`
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
@@ -193,6 +193,7 @@ docs/                 guides and references
 - [x] Typed events and direct messages (`dms` capability)
 - [x] WIT 0.2.0: queue control, seeking, members' voice channel, bot configuration,
       `local_network`
+- [x] WIT 0.3.0: a channel's `retention`
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
       encoder)
 - [ ] Go and Python (experimental)

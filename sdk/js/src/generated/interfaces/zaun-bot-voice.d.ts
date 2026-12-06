@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/voice@0.2.0' {
+declare module 'zaun:bot/voice@0.3.0' {
   /**
    * Joins voice channel `channel` (leaving another one first). Returns once media can
    * flow (at most about 10 s). `FORBIDDEN` without `voice`, `CONNECT` or `SPEAK`.
@@ -96,8 +96,8 @@ declare module 'zaun:bot/voice@0.2.0' {
    * Where the bot is and what it plays.
    */
   export function state(): VoiceState;
-  export type Id = import('zaun:bot/types@0.2.0').Id;
-  export type HostError = import('zaun:bot/types@0.2.0').HostError;
+  export type Id = import('zaun:bot/types@0.3.0').Id;
+  export type HostError = import('zaun:bot/types@0.3.0').HostError;
   /**
    * Where a track's audio comes from.
    */

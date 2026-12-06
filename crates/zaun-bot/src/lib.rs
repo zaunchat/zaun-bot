@@ -83,7 +83,7 @@ pub mod prelude {
     pub use crate::presence::{Activity, Status};
     pub use crate::types::{
         ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
-        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Role,
+        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Retention, Role,
     };
     pub use crate::{
         ActionRow, Audio, Bot, Button, CommandOptionBuilder, Config, Container, Context,

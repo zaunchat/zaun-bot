@@ -29,6 +29,10 @@ bot.storage.delete('counter');
 `QUOTA_EXCEEDED` means the grant is used up. Data survives restarts and updates, moves with the
 community's export bundle, and is deleted when the bot is removed (unless the owner keeps it).
 
+Message content you store must go when the message does: delete it on `message.deleted` and
+`messages.bulk_deleted`, which a bot with `message_content` always gets (a channel's retention
+sweep included), and keep nothing older than the channel's `retention` allows.
+
 ## Timers (`timers`)
 
 ```rust

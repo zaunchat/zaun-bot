@@ -1,6 +1,6 @@
 /** Modal submissions and their fields. */
 
-import type * as wit from 'zaun:bot/types@0.2.0';
+import type * as wit from 'zaun:bot/types@0.3.0';
 import { ZaunValidationError } from '../errors.js';
 import { toBody, type MessagePayload } from '../message.js';
 import { RepliableInteraction } from './base.js';

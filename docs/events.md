@@ -20,7 +20,7 @@ members = true   # needed for the members group
 
 | Group | Event types | Needs | Rust handlers |
 |---|---|---|---|
-| `messages` | `message.created`, `message.updated`, `message.deleted`, `messages.bulk_deleted` | — | `on_message_create`, `on_message_update`, `on_message_delete`, `on_message_delete_bulk` |
+| `messages` | `message.created`, `message.updated`, `message.deleted`, `messages.bulk_deleted` | — (with `message_content`, the two deletions always arrive) | `on_message_create`, `on_message_update`, `on_message_delete`, `on_message_delete_bulk` |
 | `reactions` | `reaction.added`, `reaction.removed` | — | `on_reaction_add`, `on_reaction_remove` |
 | `members` | `member.joined`, `member.updated`, `member.left`, `member.removed`, `member.roles_updated`, `member.timed_out` | capability `members` | `on_member_join`, `on_member_update`, `on_member_leave`, `on_removed`, `on_member_roles_update`, `on_member_timeout` |
 | `channels` | `channel.created`, `channel.updated`, `channel.deleted`, `channel.reordered` | — | `on_channel_create`, `on_channel_update`, `on_channel_delete` |
@@ -38,6 +38,13 @@ its wire type and JSON body. A bot only ever sees events for channels it can vie
 members arrive with empty content, no embeds and no attachments, except messages that mention
 the bot, reply to it, or are in a direct message with it. Every member can see on the bot card
 whether a bot reads all messages.
+
+**Deletions.** A bot holding `message_content` always gets `message.deleted` and
+`messages.bulk_deleted` (`on_message_delete`, `on_message_delete_bulk`), whatever its `events`
+say. That includes the host's own bulk deletion when a channel's retention removes messages. A
+bot that keeps message content (in its storage or anywhere else) **must** drop what those events
+name, and must respect a channel's `retention` (`max_age_s`, `max_count` on the channel record)
+for anything it keeps from history it read itself. Hosts with `zaun:bot@0.3.0` deliver both.
 
 ## Handlers
 

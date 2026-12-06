@@ -1,6 +1,6 @@
 /** Buttons (component type 2). */
 
-import type * as wit from 'zaun:bot/types@0.2.0';
+import type * as wit from 'zaun:bot/types@0.3.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { customId, emoji, httpsUrl, text } from '../validate.js';

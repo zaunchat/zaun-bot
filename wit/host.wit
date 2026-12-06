@@ -1,4 +1,4 @@
-package zaun:bot@0.2.0;
+package zaun:bot@0.3.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.

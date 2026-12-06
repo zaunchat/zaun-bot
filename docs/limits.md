@@ -9,7 +9,7 @@ From the Zaun specification §8.13–§8.14 and §12. Hosts may set stricter val
 | Manifest | name 1–32; description ≤ 400; ≤ 32 network hosts; ≤ 8 `local_network` addresses; storage ≤ 1 GiB |
 | Commands per bot | 100 slash, 15 user, 15 message |
 | Command | name 1–32, description 1–100, ≤ 25 options, ≤ 25 choices, ≤ 8 000 scalars of text |
-| Interaction answer | ≤ 3 s (deferred automatically at 2.5 s) |
+| Interaction answer | ≤ 3 s (deferred automatically 2.5 s after it reaches the runtime) |
 | Follow-ups and edits | ≤ 15 min after the interaction; ≤ 10 follow-ups |
 | Autocomplete | ≤ 25 choices |
 | Message content | ≤ 4 000 scalars |

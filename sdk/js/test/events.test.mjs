@@ -45,7 +45,7 @@ test('every typed WIT event reaches its listener', () => {
     'presenceUpdate', 'communityUpdate', 'commandsUpdate', 'dmCreate', 'dmDelete', 'raw'];
   for (const n of names) bot.on(n, () => got.push(n));
   const ex = bot.exports();
-  const channel = { channelId: 'D1', name: '', kind: 'dm', topic: undefined, parentId: undefined, position: 0, participants: ['BM', 'M1'] };
+  const channel = { channelId: 'D1', name: '', kind: 'dm', topic: undefined, parentId: undefined, position: 0, participants: ['BM', 'M1'], retention: undefined };
   for (const e of [
     { tag: 'message-deleted', val: { channelId: 'C1', messageId: 'X' } },
     { tag: 'messages-bulk-deleted', val: { channelId: 'C1', messageIds: ['X', 'Y'] } },
@@ -58,6 +58,18 @@ test('every typed WIT event reaches its listener', () => {
     { tag: 'dm-created', val: channel }, { tag: 'dm-closed', val: 'D1' }, { tag: 'other', val: { kind: 'x.y', json: '{}' } },
   ]) ex.onEvent(e);
   assert.deepEqual(got, names);
+});
+
+test("a channel carries its retention, from events and reads", () => {
+  const bot = new Bot();
+  const retention = { maxAgeS: 86_400n, maxCount: undefined };
+  const channel = { channelId: 'C1', name: 'logs', kind: 'text', topic: undefined, parentId: undefined, position: 1, participants: [], retention };
+  let seen;
+  bot.on('channelUpdate', (c) => { seen = c.retention; });
+  bot.exports().onEvent({ tag: 'channel-updated', val: channel });
+  assert.deepEqual(seen, retention);
+  host.answer('community.getChannel', channel);
+  assert.equal(bot.community.getChannel('C1').retention.maxAgeS, 86_400n);
 });
 
 test('direct messages: messages.dm, ctx.dm and dms.*', () => {

@@ -29,6 +29,9 @@
 - Ask for the least you need; owners refuse bots that ask for `ADMINISTRATOR` or
   `message_content` without a reason.
 - Never log message content, member data or secrets.
+- If you keep message content, drop it when `message.deleted` or `messages.bulk_deleted` names
+  it (a bot with `message_content` always gets both, a channel's retention sweep included), and
+  keep nothing past the channel's `retention`.
 - Validate `custom_id` values you parse back: members can only click components that exist on
   your message, but your own encoding (`"vote:yes:<id>"`) is yours to check.
 - Keep your publisher key offline.

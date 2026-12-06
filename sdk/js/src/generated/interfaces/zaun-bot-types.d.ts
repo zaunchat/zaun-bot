@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.2.0' {
+declare module 'zaun:bot/types@0.3.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -59,6 +59,15 @@ declare module 'zaun:bot/types@0.2.0' {
      */
     managedBy?: Id,
   }
+  /**
+   * A channel's message retention (specification §8.2): messages older than `max-age-s`
+   * seconds, and the oldest beyond the newest `max-count`, are deleted by the host. A bot
+   * that keeps message content drops what the host deleted (`messages-bulk-deleted`).
+   */
+  export interface Retention {
+    maxAgeS?: bigint,
+    maxCount?: bigint,
+  }
   export interface Channel {
     channelId: Id,
     name: string,
@@ -73,6 +82,10 @@ declare module 'zaun:bot/types@0.2.0' {
      * A `dm` channel's two members (the bot and the person); empty otherwise.
      */
     participants: Array<Id>,
+    /**
+     * The channel's retention, when it has one.
+     */
+    retention?: Retention,
   }
   export interface Attachment {
     attachmentId: Id,
