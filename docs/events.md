@@ -43,8 +43,9 @@ whether a bot reads all messages.
 `messages.bulk_deleted` (`on_message_delete`, `on_message_delete_bulk`), whatever its `events`
 say. That includes the host's own bulk deletion when a channel's retention removes messages. A
 bot that keeps message content (in its storage or anywhere else) **must** drop what those events
-name, and must respect a channel's `retention` (`max_age_s`, `max_count` on the channel record)
-for anything it keeps from history it read itself. Hosts with `zaun:bot@0.3.0` deliver both.
+name, and must respect a channel's `retention` for anything it keeps from history it read
+itself. The channel record carries it from `zaun:bot@0.3.0`: `retention.max_age_s` and
+`max_count` in Rust (`Option<u64>`), `retention.maxAgeS` and `maxCount` in TypeScript (`bigint`).
 
 ## Handlers
 

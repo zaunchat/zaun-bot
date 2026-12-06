@@ -32,9 +32,10 @@ After the first answer, for **15 minutes**:
 If no answer arrives in time, the invoker sees "the bot did not respond"
 (`interaction.failed`). The runtime sends a deferral automatically when the bot has not answered
 2.5 s after the interaction reached it, even if your handler has not started yet (it waited
-behind a slow handler). Its later answer still lands: the runtime routes it to the deferred
-response (an ephemeral answer edits it; a public one becomes a follow-up). In practice "did not
-respond" happens only when the bot traps.
+behind a slow handler). Its later message or update still lands: the runtime routes it to the
+deferred response (an ephemeral answer edits it; a public one becomes a follow-up). A later
+`defer` does nothing, and a later modal is refused (`CONFLICT`, detail `deferred`): show a modal
+first thing in the handler. In practice "did not respond" happens only when the bot traps.
 
 ## Ephemeral messages
 

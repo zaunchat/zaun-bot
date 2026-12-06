@@ -283,7 +283,8 @@ do so bots can honour it (specification §8.13, "Message-content capability"):
 - **0.1.0 and 0.2.0 bots** get the same deletions; only the record field is new.
 - **Auto-defer** (specification §8.14): the 2.5 s clock starts when the interaction reaches the
   runtime, not when its handler starts, so an interaction queued behind a slow call is deferred
-  while it waits, and its handler's later answer is routed to the deferred response.
+  while it waits. Its handler's later message or update is routed to the deferred response;
+  a later `defer` is a no-op, and a later `modal` is `CONFLICT` (detail `deferred`).
 
 zaun-host does all of this from zaun-community `fix/spec-review` (merge 20d30b8, not in a
 release yet).
