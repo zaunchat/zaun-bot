@@ -32,7 +32,7 @@ bot.voice.leave();
 ```
 
 Every TS bot's entry exports `onVoiceEvent` too:
-`export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();`
+`export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();`
 
 The complete bot is [`examples/rust/music`](../examples/rust/music) (and
 [`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,

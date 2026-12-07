@@ -20,6 +20,7 @@ timers = true                      # schedule timers
 attachments = false                # upload files
 voice = false                      # join voice channels and play audio (CONNECT, SPEAK too)
 dms = false                        # direct messages with members (see direct-messages.md)
+review = false                     # read posts and edits before anyone, allow/block/flag (see review.md)
 storage_bytes = 1048576            # private key-value storage (≤ 1 GiB)
 network = ["api.open-meteo.com"]   # HTTPS hosts; "*.example.org" allowed as a leading label
 local_network = ["127.0.0.1:8787"] # exact host:port next to the host; http allowed (operator-only)

@@ -13,7 +13,7 @@ bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (i
   interaction.reply('pong 🏓');
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 ```
 
 Build it into a component with [`zbot`](https://github.com/zaunchat/zaun-bot#install-zbot):

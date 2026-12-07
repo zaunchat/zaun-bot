@@ -103,7 +103,7 @@ bot.on('memberAdd', (member) => {
   member.send('Welcome!'); // capability `dms`
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 ```
 
 | Rust handler | TypeScript event |

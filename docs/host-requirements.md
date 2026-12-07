@@ -35,6 +35,10 @@ Therefore:
 same rules apply: a host links 0.1.0, 0.2.0 and 0.3.0 side by side (a third directory,
 `wit/0.3.0/`), and hands 0.1.0 and 0.2.0 bots channels without `retention`.
 
+`zaun:bot@0.4.0` is 0.3.0 plus `review-kind`, `review-item`, `verdict` and the `on-review`
+export (section 11). No 0.3.0 type changed, so the 0.3.0 imports forward to the 0.4.0
+implementation unchanged, and a 0.3.0 bot simply has no `on-review`.
+
 ## 1. `local_network`: servers next to the host
 
 Manifest: `capabilities.local_network: ["127.0.0.1:8787", ...]` (≤ 8 entries). Each entry is
@@ -288,3 +292,28 @@ do so bots can honour it (specification §8.13, "Message-content capability"):
 
 zaun-host does all of this from zaun-community `fix/spec-review` (merge 20d30b8, not in a
 release yet).
+
+## 11. Pre-delivery review (0.4.0)
+
+WIT: `export on-review: func(item: review-item) -> verdict`, capability `review` (specification
+§8.13 "Review"; user guide: `review.md`). What the host does:
+
+- **Grant.** `review` is a capability like the others: in the manifest, shown to the owner at
+  install, in the bot card's capabilities. Only a hosted bot built for 0.4.0 or later may ask
+  for it (`BAD_REQUEST{field: "manifest.capabilities.review"}` otherwise); an external bot
+  cannot be granted it.
+- **Hold.** A member's `message.send` or `message.edit` in a channel a running review bot can
+  view is held after every other check passed. Nothing is stored or sequenced, and the command
+  is not answered, until each review bot (install order) answered. Bots' own messages and DMs
+  are not reviewed; nobody else is skipped.
+- **Verdicts.** All allow: the command runs again with every check and is answered as usual.
+  The first block: `BLOCKED{reason}` (≤ 200 characters) on the original `request_id`, audited
+  as `message.block`. Flags: published, then a report per flag with the bot as reporter.
+- **Failure.** A bot that does not answer within `[bots] review_timeout_ms` (default 3 000), a
+  trap, a full queue or a stopped bot: the community's `review_failure` (`open` publishes,
+  `closed` refuses with `BLOCKED{reason: "review unavailable"}`). The call gets the time left to
+  that deadline and is interrupted past it.
+- **Idempotency.** A resend while held runs nothing and asks no bot again; after the decision it
+  gets the same answer.
+
+zaun-host does all of this from zaun-community `feat/review-hook` (not in a release yet).

@@ -61,7 +61,7 @@ bot.command(new SlashCommandBuilder().setName('hello').setDescription('Say hello
 
 bot.component('wave', (interaction) => interaction.reply({ content: '👋', ephemeral: true }));
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 ```
 
 If you know discord.js, you already know this API: see
@@ -178,11 +178,12 @@ docs/                 guides and references
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md) ·
+[Reviewing posts](docs/review.md) ·
 [Host requirements](docs/host-requirements.md)
 
 ## Roadmap
 
-- [x] WIT world `zaun:bot@0.3.0`
+- [x] WIT world `zaun:bot@0.4.0`
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
@@ -194,6 +195,8 @@ docs/                 guides and references
 - [x] WIT 0.2.0: queue control, seeking, members' voice channel, bot configuration,
       `local_network`
 - [x] WIT 0.3.0: a channel's `retention`
+- [x] WIT 0.4.0: `on-review`, reviewing posts and edits before anyone sees them (`review`
+      capability)
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
       encoder)
 - [ ] Go and Python (experimental)

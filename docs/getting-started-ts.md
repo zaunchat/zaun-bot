@@ -50,7 +50,7 @@ bot.command(
 bot.on('ready', () => bot.log.info('weather bot started'));
 
 // The zaun:bot world's exports: the host calls these.
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 ```
 
 - `bot.command(builder, execute, autocomplete?)` registers a command; the commands go to the host

@@ -17,6 +17,10 @@
 
 - A bot granted `message_content` **and** `network` can send the messages it reads to its
   allowed hosts. The grant review and the bot card say so plainly.
+- A bot granted `review` reads every post and edit in the channels it can view **before anyone
+  else**, moderators' and the owner's included, and can refuse them; with `network` it could
+  also send them away. Its grants say so, and the community's `review_failure` decides what
+  happens when it does not answer ([review.md](review.md)).
 - A network request reveals the **host's** network address to the remote server.
 - An update within the same grants can change behaviour without review. Pin bots from
   publishers you trust; the update rules are in
