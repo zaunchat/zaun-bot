@@ -126,6 +126,22 @@ impl Mentions {
     }
 }
 
+impl crate::types::Member {
+    /// The text that shows a mention of this member: `<@member_id>`.
+    #[must_use]
+    pub fn mention(&self) -> String {
+        member(&self.member_id)
+    }
+}
+
+impl crate::types::Role {
+    /// The text that shows a mention of this role: `<@&role_id>`.
+    #[must_use]
+    pub fn mention(&self) -> String {
+        role(&self.role_id)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,21 +179,5 @@ mod tests {
         assert!(m.includes(A, &[B.to_owned()]));
         assert!(!m.includes(A, &[]));
         assert!(parse("@everyone").includes(A, &[]));
-    }
-}
-
-impl crate::types::Member {
-    /// The text that shows a mention of this member: `<@member_id>`.
-    #[must_use]
-    pub fn mention(&self) -> String {
-        member(&self.member_id)
-    }
-}
-
-impl crate::types::Role {
-    /// The text that shows a mention of this role: `<@&role_id>`.
-    #[must_use]
-    pub fn mention(&self) -> String {
-        role(&self.role_id)
     }
 }
