@@ -7,6 +7,6 @@
     "build": "zbot build ."
   },
   "dependencies": {
-    "@zaun/bot": "0.4.0"
+    "@zaun/bot": "0.4.1"
   }
 }
