@@ -1,0 +1,12 @@
+{
+  "name": "example-ts-word-filter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "zbot build ."
+  },
+  "dependencies": {
+    "@zaun/bot": "0.4.1"
+  }
+}

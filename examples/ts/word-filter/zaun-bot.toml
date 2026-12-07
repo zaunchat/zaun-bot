@@ -1,0 +1,18 @@
+app_id = "org.zaun.examples.ts-word-filter"
+version = "0.1.0"
+name = "Word Filter"
+description = "Blocks posts with blocked words and reports posts with flagged words, before anyone sees them. Moderators are let through."
+permissions = ["VIEW_CHANNEL"]
+
+[capabilities]
+# Read every post and edit in the channels it can see before it is published, and block or
+# report it. The owner sees this grant at install and approves it.
+review = true
+
+[config.blocked_words]
+description = "Comma-separated words that block a post (case-insensitive)."
+default = "badword,another badword"
+
+[config.flagged_words]
+description = "Comma-separated words that publish a post but report it to moderators."
+default = "spam,scam"
