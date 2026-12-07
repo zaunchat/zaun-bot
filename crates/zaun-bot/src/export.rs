@@ -42,6 +42,9 @@ macro_rules! export_bot {
             fn on_voice_event(event: $crate::voice::VoiceEvent) {
                 __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_voice_event(bot, event))
             }
+            fn on_review(item: $crate::types::ReviewItem) -> $crate::types::Verdict {
+                __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_review(bot, item))
+            }
         }
 
         $crate::bindings::export!(__ZaunBotExport with_types_in $crate::bindings);

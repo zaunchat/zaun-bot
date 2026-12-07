@@ -1,6 +1,6 @@
 /** Action rows (component type 1). */
 
-import type * as wit from 'zaun:bot/types@0.3.0';
+import type * as wit from 'zaun:bot/types@0.4.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { ButtonBuilder } from './button.js';

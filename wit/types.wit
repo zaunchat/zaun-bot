@@ -1,4 +1,4 @@
-package zaun:bot@0.3.0;
+package zaun:bot@0.4.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
@@ -454,6 +454,52 @@ interface types {
         update-message(message-body),
         /// 9: `MODAL`.
         modal(modal),
+    }
+
+    // ---- review (§8.13 "Review") -----------------------------------------------------
+
+    /// Whether a held message is a new post (`message.send`) or an edit (`message.edit`).
+    enum review-kind { post, edit }
+
+    /// A member's post or edit the host holds until the review bots decide (`on-review`).
+    /// Nobody has seen it. The host reviews everyone, moderators and the owner included:
+    /// a bot that wants to skip someone decides from `author-permissions` or
+    /// `author-role-ids`.
+    record review-item {
+        kind: review-kind,
+        channel-id: id,
+        /// The id the post will have once published, or the edited message's.
+        message-id: id,
+        author-id: id,
+        /// The author's roles, `@everyone` left out.
+        author-role-ids: list<id>,
+        /// The author's effective permissions in this channel (permissions.md §3), e.g.
+        /// `MANAGE_MESSAGES` (1 << 18) for a moderator.
+        author-permissions: permissions,
+        /// The text; for an edit, the new text.
+        content: string,
+        /// The embeds it will show.
+        embeds: list<embed>,
+        /// Its attachments (metadata only; the bytes are not fetched for review).
+        attachments: list<attachment>,
+        /// The mentions the host will honour.
+        mentions: mentions,
+        reply-to: option<id>,
+        /// For an edit, the text before it; `none` for a post.
+        previous-content: option<string>,
+    }
+
+    /// What the host does with a held post or edit.
+    variant verdict {
+        /// Publish it (when every review bot allows it).
+        allow,
+        /// Refuse it: the sender's command fails with `BLOCKED` and this reason (at most 200
+        /// characters; longer is cut), which only the sender sees. Nothing is published, and
+        /// the community's audit log notes the block (without the content).
+        block(string),
+        /// Publish it, and report it to the community's moderators with this reason (at most
+        /// 200 characters), the bot as the reporter.
+        flag(string),
     }
 
     // ---- events (§9.2) ----------------------------------------------------------------

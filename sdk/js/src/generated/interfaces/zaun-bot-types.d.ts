@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.3.0' {
+declare module 'zaun:bot/types@0.4.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -840,6 +840,88 @@ declare module 'zaun:bot/types@0.3.0' {
   export interface ResponseModal {
     tag: 'modal',
     val: Modal,
+  }
+  /**
+   * ---- review (§8.13 "Review") -----------------------------------------------------
+   * Whether a held message is a new post (`message.send`) or an edit (`message.edit`).
+   * # Variants
+   * 
+   * ## `"post"`
+   * 
+   * ## `"edit"`
+   */
+  export type ReviewKind = "post" | "edit";
+  /**
+   * A member's post or edit the host holds until the review bots decide (`on-review`).
+   * Nobody has seen it. The host reviews everyone, moderators and the owner included:
+   * a bot that wants to skip someone decides from `author-permissions` or
+   * `author-role-ids`.
+   */
+  export interface ReviewItem {
+    kind: ReviewKind,
+    channelId: Id,
+    /**
+     * The id the post will have once published, or the edited message's.
+     */
+    messageId: Id,
+    authorId: Id,
+    /**
+     * The author's roles, `@everyone` left out.
+     */
+    authorRoleIds: Array<Id>,
+    /**
+     * The author's effective permissions in this channel (permissions.md §3), e.g.
+     * `MANAGE_MESSAGES` (1 << 18) for a moderator.
+     */
+    authorPermissions: Permissions,
+    /**
+     * The text; for an edit, the new text.
+     */
+    content: string,
+    /**
+     * The embeds it will show.
+     */
+    embeds: Array<Embed>,
+    /**
+     * Its attachments (metadata only; the bytes are not fetched for review).
+     */
+    attachments: Array<Attachment>,
+    /**
+     * The mentions the host will honour.
+     */
+    mentions: Mentions,
+    replyTo?: Id,
+    /**
+     * For an edit, the text before it; `none` for a post.
+     */
+    previousContent?: string,
+  }
+  /**
+   * What the host does with a held post or edit.
+   */
+  export type Verdict = VerdictAllow | VerdictBlock | VerdictFlag;
+  /**
+   * Publish it (when every review bot allows it).
+   */
+  export interface VerdictAllow {
+    tag: 'allow',
+  }
+  /**
+   * Refuse it: the sender's command fails with `BLOCKED` and this reason (at most 200
+   * characters; longer is cut), which only the sender sees. Nothing is published, and
+   * the community's audit log notes the block (without the content).
+   */
+  export interface VerdictBlock {
+    tag: 'block',
+    val: string,
+  }
+  /**
+   * Publish it, and report it to the community's moderators with this reason (at most
+   * 200 characters), the bot as the reporter.
+   */
+  export interface VerdictFlag {
+    tag: 'flag',
+    val: string,
   }
   /**
    * ---- events (§9.2) ----------------------------------------------------------------

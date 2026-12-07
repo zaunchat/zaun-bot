@@ -43,6 +43,7 @@ mod modal;
 mod objects;
 mod options;
 pub mod presence;
+pub mod review;
 #[doc(hidden)]
 pub mod run;
 mod select;
@@ -83,7 +84,8 @@ pub mod prelude {
     pub use crate::presence::{Activity, Status};
     pub use crate::types::{
         ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
-        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Retention, Role,
+        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Retention, ReviewItem,
+        ReviewKind, Role, Verdict,
     };
     pub use crate::{
         ActionRow, Audio, Bot, Button, CommandOptionBuilder, Config, Container, Context,

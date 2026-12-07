@@ -21,6 +21,7 @@ export { messages, storage, timers, http, log, community, setCommands, HttpError
 export { ZaunError, ZaunValidationError } from './errors.js';
 export { Limits } from './limits.js';
 export { PermissionFlagsBits, hasPermission } from './permissions.js';
+export { Verdict, authorHas, REASON_MAX, type ReviewItem, type ReviewHandler } from './review.js';
 export { toBody, type MessageOptions, type MessagePayload } from './message.js';
 export {
   SlashCommandBuilder, SlashCommandSubcommandBuilder, SlashCommandSubcommandGroupBuilder,

@@ -137,4 +137,12 @@ pub trait Bot: Default + 'static {
     /// Something happened in the bot's voice stay or player ([`crate::Voice`]): a track
     /// started, ended or failed, someone joined or left, or the stay ended.
     fn on_voice_event(&mut self, event: crate::voice::VoiceEvent) {}
+
+    /// A member's post or edit, held until the bot decides (capability `review`; see
+    /// [`crate::review`]). The sender waits, so answer fast: past the host's review timeout
+    /// (3 s by default) the community's `review_failure` decides instead. The default allows
+    /// everything.
+    fn on_review(&mut self, item: crate::review::ReviewItem) -> crate::review::Verdict {
+        crate::review::Verdict::Allow
+    }
 }

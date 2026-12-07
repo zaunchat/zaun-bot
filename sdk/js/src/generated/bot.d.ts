@@ -11,25 +11,27 @@
 /// <reference path="./interfaces/zaun-bot-timers.d.ts" />
 /// <reference path="./interfaces/zaun-bot-types.d.ts" />
 /// <reference path="./interfaces/zaun-bot-voice.d.ts" />
-declare module 'zaun:bot/bot@0.3.0' {
-  export type Event = import('zaun:bot/types@0.3.0').Event;
-  export type Interaction = import('zaun:bot/types@0.3.0').Interaction;
-  export type Choice = import('zaun:bot/types@0.3.0').Choice;
-  export type Registration = import('zaun:bot/types@0.3.0').Registration;
-  export type VoiceEvent = import('zaun:bot/voice@0.3.0').VoiceEvent;
-  export type * as ZaunBotAudio030 from 'zaun:bot/audio@0.3.0'; // import zaun:bot/audio@0.3.0
-  export type * as ZaunBotCommands030 from 'zaun:bot/commands@0.3.0'; // import zaun:bot/commands@0.3.0
-  export type * as ZaunBotCommunity030 from 'zaun:bot/community@0.3.0'; // import zaun:bot/community@0.3.0
-  export type * as ZaunBotDms030 from 'zaun:bot/dms@0.3.0'; // import zaun:bot/dms@0.3.0
-  export type * as ZaunBotHttp030 from 'zaun:bot/http@0.3.0'; // import zaun:bot/http@0.3.0
-  export type * as ZaunBotInteractions030 from 'zaun:bot/interactions@0.3.0'; // import zaun:bot/interactions@0.3.0
-  export type * as ZaunBotLog030 from 'zaun:bot/log@0.3.0'; // import zaun:bot/log@0.3.0
-  export type * as ZaunBotMessages030 from 'zaun:bot/messages@0.3.0'; // import zaun:bot/messages@0.3.0
-  export type * as ZaunBotPresence030 from 'zaun:bot/presence@0.3.0'; // import zaun:bot/presence@0.3.0
-  export type * as ZaunBotStorage030 from 'zaun:bot/storage@0.3.0'; // import zaun:bot/storage@0.3.0
-  export type * as ZaunBotTimers030 from 'zaun:bot/timers@0.3.0'; // import zaun:bot/timers@0.3.0
-  export type * as ZaunBotTypes030 from 'zaun:bot/types@0.3.0'; // import zaun:bot/types@0.3.0
-  export type * as ZaunBotVoice030 from 'zaun:bot/voice@0.3.0'; // import zaun:bot/voice@0.3.0
+declare module 'zaun:bot/bot@0.4.0' {
+  export type Event = import('zaun:bot/types@0.4.0').Event;
+  export type Interaction = import('zaun:bot/types@0.4.0').Interaction;
+  export type Choice = import('zaun:bot/types@0.4.0').Choice;
+  export type Registration = import('zaun:bot/types@0.4.0').Registration;
+  export type ReviewItem = import('zaun:bot/types@0.4.0').ReviewItem;
+  export type Verdict = import('zaun:bot/types@0.4.0').Verdict;
+  export type VoiceEvent = import('zaun:bot/voice@0.4.0').VoiceEvent;
+  export type * as ZaunBotAudio040 from 'zaun:bot/audio@0.4.0'; // import zaun:bot/audio@0.4.0
+  export type * as ZaunBotCommands040 from 'zaun:bot/commands@0.4.0'; // import zaun:bot/commands@0.4.0
+  export type * as ZaunBotCommunity040 from 'zaun:bot/community@0.4.0'; // import zaun:bot/community@0.4.0
+  export type * as ZaunBotDms040 from 'zaun:bot/dms@0.4.0'; // import zaun:bot/dms@0.4.0
+  export type * as ZaunBotHttp040 from 'zaun:bot/http@0.4.0'; // import zaun:bot/http@0.4.0
+  export type * as ZaunBotInteractions040 from 'zaun:bot/interactions@0.4.0'; // import zaun:bot/interactions@0.4.0
+  export type * as ZaunBotLog040 from 'zaun:bot/log@0.4.0'; // import zaun:bot/log@0.4.0
+  export type * as ZaunBotMessages040 from 'zaun:bot/messages@0.4.0'; // import zaun:bot/messages@0.4.0
+  export type * as ZaunBotPresence040 from 'zaun:bot/presence@0.4.0'; // import zaun:bot/presence@0.4.0
+  export type * as ZaunBotStorage040 from 'zaun:bot/storage@0.4.0'; // import zaun:bot/storage@0.4.0
+  export type * as ZaunBotTimers040 from 'zaun:bot/timers@0.4.0'; // import zaun:bot/timers@0.4.0
+  export type * as ZaunBotTypes040 from 'zaun:bot/types@0.4.0'; // import zaun:bot/types@0.4.0
+  export type * as ZaunBotVoice040 from 'zaun:bot/voice@0.4.0'; // import zaun:bot/voice@0.4.0
   /**
   * Called once per instance start with the bot's configuration: the keys its manifest
   * declares in `[config]`, each with the owner's value or else the declared default (keys
@@ -61,4 +63,13 @@ declare module 'zaun:bot/bot@0.3.0' {
   * Something happened in the bot's voice stay or player.
   */
   export function onVoiceEvent(event: VoiceEvent): void;
+  /**
+  * A member's post or edit, held until this bot (and every other review bot, in install
+  * order) decides. Called only for a bot granted the `review` capability, for messages
+  * in channels it can view; not for bots' messages or direct messages. Answer quickly:
+  * the sender waits, and a bot that runs past the host's review timeout (3 s by
+  * default) is skipped or blocks, as the community's `review_failure` says. Bots built
+  * without this export (0.1.0-0.3.0) cannot hold `review`.
+  */
+  export function onReview(item: ReviewItem): Verdict;
 }

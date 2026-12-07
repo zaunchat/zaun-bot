@@ -49,4 +49,4 @@ bot.command(new SlashCommandBuilder().setName('greeted').setDescription('How man
   i.reply({ content: `I welcomed ${greeted} member(s) since I started.`, ephemeral: true });
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();

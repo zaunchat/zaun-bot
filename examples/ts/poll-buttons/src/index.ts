@@ -42,4 +42,4 @@ bot.component((id) => id.startsWith('yes:') || id.startsWith('no:'), (interactio
   interaction.update(render(question));
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();

@@ -1,4 +1,4 @@
-package zaun:bot@0.3.0;
+package zaun:bot@0.4.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
@@ -356,7 +356,7 @@ world bot {
     import log;
     import presence;
 
-    use types.{event, interaction, choice, registration};
+    use types.{event, interaction, choice, registration, review-item, verdict};
     use voice.{voice-event};
 
     /// Called once per instance start with the bot's configuration: the keys its manifest
@@ -376,4 +376,11 @@ world bot {
     export on-timer: func(id: u64, tag: string);
     /// Something happened in the bot's voice stay or player.
     export on-voice-event: func(event: voice-event);
+    /// A member's post or edit, held until this bot (and every other review bot, in install
+    /// order) decides. Called only for a bot granted the `review` capability, for messages
+    /// in channels it can view; not for bots' messages or direct messages. Answer quickly:
+    /// the sender waits, and a bot that runs past the host's review timeout (3 s by
+    /// default) is skipped or blocks, as the community's `review_failure` says. Bots built
+    /// without this export (0.1.0-0.3.0) cannot hold `review`.
+    export on-review: func(item: review-item) -> verdict;
 }

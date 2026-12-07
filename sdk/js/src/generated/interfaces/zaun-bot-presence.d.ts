@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/presence@0.3.0' {
+declare module 'zaun:bot/presence@0.4.0' {
   /**
    * Sets the bot's status and activity (`signal.presence`). The host shows changes at most
    * every 3 s: a later call within that time replaces an earlier one that has not gone out.
@@ -13,9 +13,9 @@ declare module 'zaun:bot/presence@0.3.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function setStatusText(text: string | undefined, emoji: string | undefined, expiresAt: Timestamp | undefined): void;
-  export type HostError = import('zaun:bot/types@0.3.0').HostError;
-  export type Timestamp = import('zaun:bot/types@0.3.0').Timestamp;
-  export type Activity = import('zaun:bot/types@0.3.0').Activity;
+  export type HostError = import('zaun:bot/types@0.4.0').HostError;
+  export type Timestamp = import('zaun:bot/types@0.4.0').Timestamp;
+  export type Activity = import('zaun:bot/types@0.4.0').Activity;
   /**
    * `invisible` looks offline to everyone.
    * # Variants

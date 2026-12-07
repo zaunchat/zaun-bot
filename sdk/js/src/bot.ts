@@ -5,11 +5,11 @@
  * ```ts
  * const bot = new Bot();
  * bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (i) => i.reply('pong'));
- * export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+ * export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
  * ```
  */
 
-import type * as wit from 'zaun:bot/types@0.3.0';
+import type * as wit from 'zaun:bot/types@0.4.0';
 import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
 import { EventContext, type Me } from './context.js';
@@ -18,6 +18,7 @@ import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
 import { voice } from './voice.js';
 import { audio } from './audio.js';
+import type { ReviewHandler } from './review.js';
 import {
   AutocompleteInteraction, MessageComponentInteraction,
   ModalSubmitInteraction, interactionFromWit, type Interaction,
@@ -69,6 +70,7 @@ export class Bot {
   config: ReadonlyMap<string, string> = new Map<string, string>();
 
   private readonly listeners = new Map<keyof BotEvents, ((...a: never[]) => unknown)[]>();
+  private reviewer: ReviewHandler | undefined;
   private readonly componentRoutes: [Match, (i: MessageComponentInteraction) => Maybe<void>][] = [];
   private readonly modalRoutes: [Match, (i: ModalSubmitInteraction) => Maybe<void>][] = [];
 
@@ -90,6 +92,17 @@ export class Bot {
   /** Handles submitted modals whose custom id matches. */
   modal(match: Match, handler: (i: ModalSubmitInteraction) => Maybe<void>): this {
     this.modalRoutes.push([match, handler]);
+    return this;
+  }
+
+  /**
+   * Reviews members' posts and edits before anyone receives them (capability `review`): return
+   * `Verdict.allow()`, `Verdict.block(reason)` or `Verdict.flag(reason)`, synchronously. Without
+   * a handler every item is allowed. A handler that throws (or returns a promise) gives no
+   * verdict: the community's `review_failure` decides, as for a bot that timed out.
+   */
+  onReview(handler: ReviewHandler): this {
+    this.reviewer = handler;
     return this;
   }
 
@@ -156,6 +169,19 @@ export class Bot {
     return i.choices;
   }
 
+  private review(item: wit.ReviewItem): wit.Verdict {
+    const handler = this.reviewer;
+    if (!handler) return { tag: 'allow' };
+    try {
+      const v: unknown = handler(item);
+      if (v instanceof Promise) throw new Error('an onReview handler must answer synchronously');
+      return v as wit.Verdict;
+    } catch (e) {
+      this.log.error('onReview:', e);
+      throw e;
+    }
+  }
+
   /** The `zaun:bot/bot` world's exports; export them from your entry module. */
   exports() {
     return {
@@ -176,6 +202,7 @@ export class Bot {
       onAutocomplete: (interaction: wit.Interaction): wit.Choice[] => this.autocomplete(interaction),
       onTimer: (id: bigint, tag: string): void => this.emit('timer', { id: Number(id), tag }),
       onVoiceEvent: (event: import('./wit.js').voiceTypes.VoiceEvent): void => emitVoiceEvent(this, event),
+      onReview: (item: wit.ReviewItem): wit.Verdict => this.review(item),
     };
   }
 }

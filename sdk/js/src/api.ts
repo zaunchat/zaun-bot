@@ -1,6 +1,6 @@
 /** Typed wrappers over the host imports. Errors are thrown as {@link ZaunError}. */
 
-import type * as wit from 'zaun:bot/types@0.3.0';
+import type * as wit from 'zaun:bot/types@0.4.0';
 import type { CommandLike } from './builders/command.js';
 import { ZaunError, call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';

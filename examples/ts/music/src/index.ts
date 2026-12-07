@@ -103,4 +103,4 @@ bot.on('voiceEnd', (reason) => {
 // The owner changed a setting: `bot.config` already holds the new values.
 bot.on('config', (config) => bot.log.info(`media server: ${config.get('media_server') ?? 'none'}`));
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
