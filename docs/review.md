@@ -58,6 +58,7 @@ export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onT
 | `author-id`, `author-role-ids` | who wrote it, and their roles (`@everyone` left out) |
 | `author-permissions` | the author's effective permissions in that channel |
 | `content`, `embeds`, `attachments`, `mentions`, `reply-to` | what it will publish (attachments as metadata only) |
+| `sticker-ids` | the community stickers it carries, in order (an edit keeps the post's); names and images come from the community's catalogue |
 | `previous-content` | for an edit, the text before it |
 
 ## Verdicts

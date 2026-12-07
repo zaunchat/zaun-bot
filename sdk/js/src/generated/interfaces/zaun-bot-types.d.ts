@@ -887,6 +887,10 @@ declare module 'zaun:bot/types@0.4.0' {
      */
     attachments: Array<Attachment>,
     /**
+     * The community stickers it carries, in order (§8.16; an edit keeps the post's).
+     */
+    stickerIds: Array<Id>,
+    /**
      * The mentions the host will honour.
      */
     mentions: Mentions,

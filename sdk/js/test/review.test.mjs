@@ -5,10 +5,10 @@ import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
 
-function item(content, permissions = 0n, kind = 'post') {
+function item(content, permissions = 0n, kind = 'post', stickerIds = []) {
   return {
     kind, channelId: 'C1', messageId: 'M1', authorId: 'U1', authorRoleIds: [],
-    authorPermissions: permissions, content, embeds: [], attachments: [],
+    authorPermissions: permissions, content, embeds: [], attachments: [], stickerIds,
     mentions: { everyone: false, members: [], roles: [] },
     previousContent: kind === 'edit' ? 'before' : undefined,
   };
@@ -37,4 +37,14 @@ test('a handler that throws or answers later gives no verdict', () => {
   assert.throws(() => ex.onReview(item('x')), /boom/);
   const later = new Bot().onReview(async () => Verdict.allow()).exports();
   assert.throws(() => later.onReview(item('x')), /synchronously/);
+});
+
+test('a handler sees the stickers a post carries', () => {
+  const bot = new Bot().onReview((i) =>
+    i.stickerIds.includes('S-BANNED') ? Verdict.block('that sticker is not allowed') : Verdict.allow());
+  const ex = bot.exports();
+  assert.deepEqual(ex.onReview(item('', 0n, 'post', ['S-OK'])), { tag: 'allow' });
+  assert.deepEqual(ex.onReview(item('', 0n, 'post', ['S-OK', 'S-BANNED'])), {
+    tag: 'block', val: 'that sticker is not allowed',
+  });
 });
