@@ -1,0 +1,16 @@
+[package]
+name = "example-word-filter"
+description = "Zaun bot example: a word filter that reviews posts before anyone sees them"
+license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zaun-bot = { workspace = true }
+
+[lints]
+workspace = true

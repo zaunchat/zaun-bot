@@ -191,6 +191,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-word-filter"
+version = "0.3.0"
+dependencies = [
+ "zaun-bot",
+]
+
+[[package]]
 name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

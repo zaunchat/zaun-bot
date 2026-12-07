@@ -8,6 +8,7 @@ members = [
     "examples/rust/feedback-modal",
     "examples/rust/music",
     "examples/rust/welcome-dm",
+    "examples/rust/word-filter",
 ]
 
 [workspace.package]

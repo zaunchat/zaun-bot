@@ -15,7 +15,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `keygen`/`sign` (stubs) | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot`, interaction classes | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
-| `examples/rust/*` | example bots, each with a `zaun-bot.toml` | MIT OR Apache-2.0 |
+| `examples/rust/*` | example bots, each with a `zaun-bot.toml` (`word-filter` reviews posts, Rust only) | MIT OR Apache-2.0 |
 | `examples/ts/*` | the same five bots in TypeScript (ping, poll-buttons, feedback-modal, music, welcome-dm) | MIT OR Apache-2.0 |
 | `docs/` | user documentation | — |
 
@@ -25,10 +25,10 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolchain.toml
 cargo fmt --all --check
 cargo clippy -p zbot -- -D warnings
-cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm \
+cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm -p example-word-filter \
   --target wasm32-wasip2 -- -D warnings
 cargo build --release --target wasm32-wasip2 \
-  -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm
+  -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm -p example-word-filter
 cargo run -p zbot -- pack examples/rust/ping --unsigned -o /tmp/ping.zbot
 cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
@@ -125,7 +125,7 @@ Example: `messages.pin(channel-id, message-id)`.
    interface also needs an import line in `sdk/js/src/wit.ts` (voice, DMs and presence have
    their own modules, `voice.ts`, `dms.ts` and `presence.ts`). A new `event` case needs a `BotEvents` entry and a
    `case` in `emitEvent` (`sdk/js/src/events.ts`). A new **world export** changes every TS
-   bot's entry line (`export const { init, …, onVoiceEvent } = bot.exports()`): add it to
+   bot's entry line (`export const { init, …, onVoiceEvent, onReview } = bot.exports()`): add it to
    `Bot.exports()`, the examples, `zbot new`'s template (`crates/zbot/src/scaffold.rs`) and the
    docs, or componentize fails with a missing export.
 5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
