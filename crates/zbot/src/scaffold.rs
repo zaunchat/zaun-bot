@@ -36,7 +36,7 @@ bot.command(
 );
 
 // The zaun:bot world's exports: the host calls these.
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent } = bot.exports();
+export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 "#;
 
 /// Exact versions, as tested with this `zbot`.
@@ -78,6 +78,7 @@ fn manifest(name: &str) -> String {
         "app_id = \"com.example.{id}\"\nversion = \"0.1.0\"\nname = \"{name}\"\n\
          description = \"A new Zaun bot.\"\npermissions = [\"VIEW_CHANNEL\", \"SEND_MESSAGES\"]\n\n\
          [capabilities]\n# message_content = true   # read every message (privileged)\n\
+         # review = true   # hold each post until on_review allows it (privileged)\n\
          # network = [\"api.example.com\"]   # the host's address is visible to these servers\n",
         id = name
             .to_ascii_lowercase()

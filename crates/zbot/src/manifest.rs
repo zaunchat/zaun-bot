@@ -46,6 +46,10 @@ pub struct Capabilities {
     pub dms: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<bool>,
+    /// Read members' posts and edits before anyone receives them, and allow, block or flag
+    /// each (`on-review`, §8.13 "Review"). The owner approves it at install.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

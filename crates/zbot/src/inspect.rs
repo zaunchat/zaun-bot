@@ -132,6 +132,13 @@ fn wants(m: &Manifest) -> Result<Vec<String>, String> {
     if c.dms == Some(true) {
         out.push("send direct messages to members who allow them, and read theirs".to_owned());
     }
+    if c.review == Some(true) {
+        out.push(
+            "READ EVERY POST AND EDIT BEFORE ANYONE ELSE, in the channels it can see, and block \
+             or report it (moderators and the owner included)"
+                .to_owned(),
+        );
+    }
     if !m.events.is_empty() {
         out.push(format!("receive these events: {}", m.events.join(", ")));
     }
