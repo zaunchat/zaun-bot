@@ -1,6 +1,6 @@
 /**
  * Messages as objects you can act on, like discord.js's `Message`: `message.reply(...)`,
- * `message.react(...)`. A `Message` keeps every field of the WIT record.
+ * `message.react(...)`, `message.pin()`. A `Message` keeps every field of the WIT record.
  */
 
 import type * as wit from 'zaun:bot/types@0.6.0';
@@ -79,6 +79,16 @@ export class Message implements wit.Message {
   /** Removes the bot's own reaction. */
   unreact(emoji: string): void {
     call(() => w.messages.unreact(this.channelId, this.messageId, emoji));
+  }
+
+  /** Pins it (`PIN_MESSAGES`; at most 250 per channel). Pinning a pinned message changes nothing. */
+  pin(): void {
+    call(() => w.messages.pin(this.channelId, this.messageId));
+  }
+
+  /** Unpins it (`PIN_MESSAGES`). */
+  unpin(): void {
+    call(() => w.messages.unpin(this.channelId, this.messageId));
   }
 }
 

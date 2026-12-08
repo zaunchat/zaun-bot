@@ -10,3 +10,6 @@ export const history = (...a) => host.call('messages.history', a);
 export const upload = (...a) => host.call('messages.upload', a);
 export const dm = (...a) => host.call('messages.dm', a);
 export const bulkDelete = (...a) => host.call('messages.bulkDelete', a);
+export const pin = (...a) => host.call('messages.pin', a);
+export const unpin = (...a) => host.call('messages.unpin', a);
+export const pins = (...a) => host.call('messages.pins', a);

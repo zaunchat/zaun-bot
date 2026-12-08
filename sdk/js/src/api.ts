@@ -9,6 +9,15 @@ import { Member, member } from './member.js';
 import { Message, message } from './message-object.js';
 import { ban, bulkDelete, purge, unban } from './moderation.js';
 
+/** A pinned message (`messages.pins`). */
+export interface PinnedMessage {
+  /** When it was pinned, ms since the epoch. */
+  pinnedAt: number;
+  /** The member who pinned it. */
+  pinnedBy: string;
+  message: Message;
+}
+
 /** Messages and reactions in channels the bot can see. */
 export const messages = {
   /** Posts a message; returns its id. */
@@ -40,6 +49,24 @@ export const messages = {
   dm(memberId: string, payload: MessagePayload): { channelId: string; messageId: string } {
     const [channelId, messageId] = call(() => w.messages.dm(memberId, toBody(payload)));
     return { channelId, messageId };
+  },
+  /** Pins a message (`PIN_MESSAGES`; at most 250 per channel). Pinning a pinned one changes nothing. */
+  pin(channelId: string, messageId: string): void {
+    call(() => w.messages.pin(channelId, messageId));
+  },
+  /** Unpins a message (`PIN_MESSAGES`). */
+  unpin(channelId: string, messageId: string): void {
+    call(() => w.messages.unpin(channelId, messageId));
+  },
+  /**
+   * Up to `limit` (1–50) pins of a channel, newest first, pinned before `before` (ms); the
+   * next page is `before` the last one's `pinnedAt`, and an empty page is the end.
+   */
+  pins(channelId: string, options: { before?: number; limit?: number } = {}): PinnedMessage[] {
+    const before = options.before === undefined ? undefined : BigInt(options.before);
+    return call(() => w.messages.pins(channelId, before, options.limit ?? 50)).map((p) => ({
+      pinnedAt: Number(p.pinnedAt), pinnedBy: p.pinnedBy, message: message(p.message),
+    }));
   },
   /** Deletes messages of one channel at once (`MANAGE_MESSAGES`); returns the ids deleted. */
   bulkDelete,
