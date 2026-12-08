@@ -95,9 +95,17 @@ pub trait Bot: Default + 'static {
     fn on_reaction_add(&mut self, ctx: EventContext, reaction: Reaction) {}
     /// A reaction was removed (`reactions`).
     fn on_reaction_remove(&mut self, ctx: EventContext, reaction: Reaction) {}
-    /// A member joined (`members`, capability `members`).
+    /// A member joined (`members`, capability `members`), with the display name it chose.
     fn on_member_join(&mut self, ctx: EventContext, member: Member) {}
-    /// A member changed their name (`members`).
+    /// A member's display name changed (`member.updated`; group `members`, capability
+    /// `members`): the member renamed itself, a moderator with `MANAGE_NICKNAMES` renamed it,
+    /// or the host renamed a bot. A custom status change sends it too, with the same name
+    /// (`member` carries no status), so compare with the name you last saw before acting.
+    ///
+    /// Member events are batched per community (specification §10.5): the first after a
+    /// quiet interval goes at once, later ones within 3 s wait for the next batch, so this can
+    /// arrive up to about 3 s after the change. Only the member as others see it arrives: its
+    /// `display_name` (there is no separate handle) and roles.
     fn on_member_update(&mut self, ctx: EventContext, member: Member) {}
     /// A member left, was kicked or banned (`members`).
     fn on_member_leave(&mut self, ctx: EventContext, member_id: Id) {}

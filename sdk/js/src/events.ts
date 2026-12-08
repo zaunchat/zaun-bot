@@ -38,6 +38,11 @@ export interface BotEvents {
   messageReactionRemove: On<wit.Reaction>;
   /** (`members`, capability `members`) discord.js `guildMemberAdd`. */
   memberAdd: On<Member>;
+  /**
+   * (`members`, capability `members`) A member's display name changed: by itself, by a
+   * moderator with `MANAGE_NICKNAMES`, or the host's for a bot. A custom status change sends
+   * it too, with the same name. Batched per community: up to about 3 s after the change.
+   */
   memberUpdate: On<Member>;
   /** A member left, was kicked or banned: its id. */
   memberRemove: On<string>;
