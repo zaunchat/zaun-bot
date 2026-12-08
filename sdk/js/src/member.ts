@@ -8,6 +8,7 @@ import type * as wit from 'zaun:bot/types@0.5.0';
 import { call } from './errors.js';
 import { userMention } from './mention.js';
 import { toBody, type MessagePayload } from './message.js';
+import { ban as banMember, type BanOptions } from './moderation.js';
 import * as w from './wit.js';
 
 /** A member's roles and the calls that change them (the bot needs `MANAGE_ROLES`). */
@@ -109,6 +110,16 @@ export class Member implements wit.Member {
   /** Removes the member from the community (`KICK_MEMBERS`). */
   kick(reason?: string): void {
     call(() => w.community.kick(this.memberId, reason));
+  }
+
+  /** Renames the member (discord.js: `setNickname`; `MANAGE_NICKNAMES`): 1–32 characters. */
+  setDisplayName(displayName: string): void {
+    call(() => w.community.setDisplayName(this.memberId, displayName));
+  }
+
+  /** Bans the member (`BAN_MEMBERS`), deleting their last `deleteMessageSeconds` of messages. */
+  ban(options: BanOptions = {}): void {
+    banMember(this.memberId, options);
   }
 
   /** Times the member out until `until` (ms since the epoch); `null` clears it (`TIMEOUT_MEMBERS`). */

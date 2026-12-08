@@ -10,3 +10,6 @@ export const addRole = (...a) => host.call('community.addRole', a);
 export const removeRole = (...a) => host.call('community.removeRole', a);
 export const timeout = (...a) => host.call('community.timeout', a);
 export const kick = (...a) => host.call('community.kick', a);
+export const ban = (...a) => host.call('community.ban', a);
+export const unban = (...a) => host.call('community.unban', a);
+export const setDisplayName = (...a) => host.call('community.setDisplayName', a);

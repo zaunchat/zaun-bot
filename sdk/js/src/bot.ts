@@ -13,6 +13,7 @@ import type * as wit from 'zaun:bot/types@0.5.0';
 import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
 import { EventContext, type Me } from './context.js';
+import { audit } from './audit.js';
 import { dms } from './dms.js';
 import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
@@ -53,6 +54,8 @@ export class Bot {
   readonly community = api.community;
   /** Direct messages (capability `dms`). */
   readonly dms = dms;
+  /** The community's audit log (`VIEW_AUDIT_LOG`). */
+  readonly audit = audit;
   /** Voice channels and music (capability `voice`). */
   readonly voice = voice;
   /** Low-level audio output in the bot's voice channel: write Opus or PCM yourself. */

@@ -7,6 +7,7 @@ import { toBody, type MessagePayload } from './message.js';
 import * as w from './wit.js';
 import { Member, member } from './member.js';
 import { Message, message } from './message-object.js';
+import { ban, bulkDelete, purge, unban } from './moderation.js';
 
 /** Messages and reactions in channels the bot can see. */
 export const messages = {
@@ -40,6 +41,10 @@ export const messages = {
     const [channelId, messageId] = call(() => w.messages.dm(memberId, toBody(payload)));
     return { channelId, messageId };
   },
+  /** Deletes messages of one channel at once (`MANAGE_MESSAGES`); returns the ids deleted. */
+  bulkDelete,
+  /** Deletes the `n` most recent messages `filter` keeps (see `purge` in moderation.ts). */
+  purge,
   /** Uploads a file for the bot's next message (capability `attachments`); returns its id. */
   upload(channelId: string, name: string, mime: string, bytes: Uint8Array): string {
     return call(() => w.messages.upload(channelId, name, mime, bytes));
@@ -160,6 +165,12 @@ export const community = {
   /** Times a member out until `until` (ms); `null` clears it. */
   timeout: (memberId: string, until: number | null, reason?: string): void => call(() => w.community.timeout(memberId, until === null ? undefined : BigInt(until), reason)),
   kick: (memberId: string, reason?: string): void => call(() => w.community.kick(memberId, reason)),
+  /** Renames another member (`MANAGE_NICKNAMES`, and above them): 1–32 characters. */
+  setDisplayName: (memberId: string, displayName: string): void => call(() => w.community.setDisplayName(memberId, displayName)),
+  /** Bans a member (`BAN_MEMBERS`): `{ reason, deleteMessageSeconds }`. */
+  ban,
+  /** Lifts a ban; a bot cannot lift its own. */
+  unban,
 };
 
 /** Replaces the bot's commands at run time (the ones from `bot.command` register at start). */
