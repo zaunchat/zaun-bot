@@ -103,7 +103,7 @@ test('events map to discord.js-style names', () => {
   bot.on('memberAdd', (m) => seen.push(`join ${m.displayName}`));
   bot.on('messageDelete', (m) => seen.push(`del ${m.messageId}`));
   const ex = bot.exports();
-  ex.onEvent({ tag: 'member-joined', val: { memberId: 'M2', displayName: 'Bo', roleIds: [], joinedAt: 1n, botId: undefined } });
+  ex.onEvent({ tag: 'member-joined', val: { memberId: 'M2', displayName: 'Bo', roleIds: [], joinedAt: 1n, botId: undefined, voiceChannel: undefined, statusText: undefined, statusEmoji: undefined } });
   ex.onEvent({ tag: 'message-deleted', val: { channelId: 'C1', messageId: 'G1' } });
   assert.deepEqual(seen, ['join Bo', 'del G1']);
 });

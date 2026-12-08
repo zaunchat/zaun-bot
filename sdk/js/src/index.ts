@@ -6,7 +6,7 @@
  */
 
 export { Bot, type Command } from './bot.js';
-export type { BotEvents } from './events.js';
+export type { BotEvents, EventMessageUpdate } from './events.js';
 export { EventContext, type EventMessage, type Me } from './context.js';
 export { dms } from './dms.js';
 export { Member, MemberRoles } from './member.js';

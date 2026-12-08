@@ -2,33 +2,10 @@
 
 use crate::types::{
     ApplicationCommand, Channel, Choice, CommandData, CommunityProfile, ComponentData, Event, Id,
-    Member, MemberRoles, MemberTimeout, Message, ModalData, Presence, RawEvent, Reaction, Ready,
-    Role, Typing,
+    Invite, InviteUse, Member, MemberBan, MemberRoles, MemberTimeout, MemberUnban, Message,
+    ModalData, Presence, RawEvent, Reaction, Ready, Role, Typing, VoiceStateChange,
 };
-use crate::{Context, EventContext};
-
-/// The bot's configuration: the keys its manifest declares in `[config]`, each with the
-/// value the owner set or else its default. Keys with neither are absent. Given to
-/// [`Bot::on_start`] and [`Bot::commands`] at start and to [`Bot::on_config`] on a change.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Config(pub Vec<(String, String)>);
-
-impl Config {
-    /// The value of `key`, if set (by the owner, or the manifest's default).
-    #[must_use]
-    pub fn get(&self, key: &str) -> Option<&str> {
-        self.0
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.as_str())
-    }
-
-    /// The value of `key`, or `default` when it is not set.
-    #[must_use]
-    pub fn get_or<'a>(&'a self, key: &str, default: &'a str) -> &'a str {
-        self.get(key).unwrap_or(default)
-    }
-}
+use crate::{Config, Context, EventContext};
 
 /// A Zaun bot. Every handler has a no-op default; implement the ones you need.
 ///
@@ -83,8 +60,16 @@ pub trait Bot: Default + 'static {
     fn on_ready(&mut self, ctx: EventContext, me: Ready) {}
     /// A message was posted (`messages`). `is_dm`: in a direct message with the bot.
     fn on_message_create(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
-    /// A message was edited (`messages`).
-    fn on_message_update(&mut self, ctx: EventContext, message: Message, is_dm: bool) {}
+    /// A message was edited (`messages`): its text `before` the edit (only for a bot that reads
+    /// the message whole, else `None`) and the new `message`.
+    fn on_message_update(
+        &mut self,
+        ctx: EventContext,
+        before: Option<String>,
+        message: Message,
+        is_dm: bool,
+    ) {
+    }
     /// A message was deleted (`messages`; always delivered with `message_content`). A bot that
     /// keeps message content must drop it.
     fn on_message_delete(&mut self, ctx: EventContext, channel_id: Id, message_id: Id) {}
@@ -107,6 +92,11 @@ pub trait Bot: Default + 'static {
     fn on_member_roles_update(&mut self, ctx: EventContext, roles: MemberRoles) {}
     /// A member was timed out, or their timeout cleared (`members`).
     fn on_member_timeout(&mut self, ctx: EventContext, timeout: MemberTimeout) {}
+    /// A member was banned (`members`; only with `BAN_MEMBERS` or `VIEW_AUDIT_LOG`). They also
+    /// leave ([`Bot::on_member_leave`]).
+    fn on_member_ban(&mut self, ctx: EventContext, ban: MemberBan) {}
+    /// A member's ban was lifted (`members`; as for [`Bot::on_member_ban`]).
+    fn on_member_unban(&mut self, ctx: EventContext, unban: MemberUnban) {}
     /// A channel the bot can see was created (`channels`).
     fn on_channel_create(&mut self, ctx: EventContext, channel: Channel) {}
     /// A channel changed (`channels`).
@@ -131,6 +121,13 @@ pub trait Bot: Default + 'static {
     fn on_dm_open(&mut self, ctx: EventContext, channel: Channel) {}
     /// The bot closed a DM (`dms`).
     fn on_dm_close(&mut self, ctx: EventContext, channel_id: Id) {}
+    /// A member joined or left a voice channel, or (un)muted or (un)deafened (`voice`). Not the
+    /// bot's own stay: that is [`Bot::on_voice_event`].
+    fn on_voice_state_update(&mut self, ctx: EventContext, state: VoiceStateChange) {}
+    /// An invitation was created (`invites`; only with `MANAGE_INVITES`).
+    fn on_invite_create(&mut self, ctx: EventContext, invite: Invite) {}
+    /// Someone joined, or asked to, through an invitation (`invites`).
+    fn on_invite_use(&mut self, ctx: EventContext, used: InviteUse) {}
     /// An event without a typed handler: its wire type and JSON body.
     fn on_raw(&mut self, ctx: EventContext, event: RawEvent) {}
 

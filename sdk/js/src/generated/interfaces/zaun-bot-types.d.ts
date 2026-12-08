@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.4.0' {
+declare module 'zaun:bot/types@0.5.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -47,6 +47,14 @@ declare module 'zaun:bot/types@0.4.0' {
      * Always filled for an interaction's invoker, so `/play` can join the caller.
      */
     voiceChannel?: Id,
+    /**
+     * The member's custom status text (`member.status.set`), until it expires.
+     */
+    statusText?: string,
+    /**
+     * The custom status emoji.
+     */
+    statusEmoji?: string,
   }
   export interface Role {
     roleId: Id,
@@ -928,6 +936,43 @@ declare module 'zaun:bot/types@0.4.0' {
     val: string,
   }
   /**
+   * ---- audit log (§8.8) -------------------------------------------------------------
+   * One changed field of an audit entry; `old` and `new` are JSON.
+   */
+  export interface AuditChange {
+    field: string,
+    old: string,
+    "new": string,
+  }
+  /**
+   * An audit-log entry (`audit.list`). Never message content or report evidence.
+   */
+  export interface AuditEntry {
+    auditId: Id,
+    /**
+     * The member who acted; `none` when the host did (a timer's lockdown expiry, say).
+     */
+    actorId?: Id,
+    /**
+     * `member.ban`, `message.delete`, `channel.update`, ... (§8.8).
+     */
+    action: string,
+    /**
+     * What was acted on: `member`, `channel`, `role`, `message`, `invite`, ...
+     */
+    targetKind: string,
+    /**
+     * Its id; the target's JSON when it is not one id.
+     */
+    targetId?: string,
+    at: Timestamp,
+    /**
+     * The moderator's reason.
+     */
+    reason?: string,
+    changes: Array<AuditChange>,
+  }
+  /**
    * ---- events (§9.2) ----------------------------------------------------------------
    * The bot's own identity, once its connection is up.
    */
@@ -942,6 +987,17 @@ declare module 'zaun:bot/types@0.4.0' {
   export interface MessageEvent {
     message: Message,
     isDm: boolean,
+  }
+  /**
+   * An edited message (its new version), whether it is in a DM with the bot, and its text
+   * before the edit. `before` is the host's, at edit time, and only for a bot that reads
+   * the message whole (capability `message_content`, or a message that is the bot's, names
+   * it or is in a DM with it); `none` otherwise.
+   */
+  export interface MessageUpdate {
+    message: Message,
+    isDm: boolean,
+    before?: string,
   }
   export interface MessageDeleted {
     channelId: Id,
@@ -971,6 +1027,65 @@ declare module 'zaun:bot/types@0.4.0' {
   export interface Typing {
     channelId: Id,
     memberIds: Array<Id>,
+  }
+  /**
+   * A member was banned (`member.ban`). `by` is the member who banned them (`none` when
+   * the host did); `reason` is theirs.
+   */
+  export interface MemberBan {
+    memberId: Id,
+    by?: Id,
+    reason?: string,
+  }
+  /**
+   * A member's ban was lifted (`member.unban`); they may join again through admission.
+   */
+  export interface MemberUnban {
+    memberId: Id,
+    by?: Id,
+    reason?: string,
+  }
+  /**
+   * A member's voice state: `channel-id` is the voice channel they are in, `none` once they
+   * left (a move is a leave, then a join of the new channel). Sent on joins, leaves and
+   * mute or deafen changes.
+   */
+  export interface VoiceStateChange {
+    memberId: Id,
+    channelId?: Id,
+    selfMute: boolean,
+    selfDeaf: boolean,
+    /**
+     * Muted by a moderator (`MUTE_MEMBERS`).
+     */
+    serverMute: boolean,
+    /**
+     * Deafened by a moderator (`DEAFEN_MEMBERS`).
+     */
+    serverDeaf: boolean,
+  }
+  /**
+   * A new invitation (`invite.create`); never its link. `max-uses` is `none` for unlimited.
+   */
+  export interface Invite {
+    inviteId: Id,
+    /**
+     * The channel it lands in, if any.
+     */
+    channelId?: Id,
+    /**
+     * Who created it.
+     */
+    by?: Id,
+    maxUses?: number,
+    expiresAt?: Timestamp,
+  }
+  /**
+   * A member joined (or asked to join) through invitation `invite-id`.
+   */
+  export interface InviteUse {
+    inviteId: Id,
+    memberId: Id,
   }
   /**
    * "Playing {name}", "Streaming {name}", "Listening to {name}", "Watching {name}",
@@ -1041,7 +1156,7 @@ declare module 'zaun:bot/types@0.4.0' {
    * `messages`, `members`, `dms`, or `*`). Anything without a typed case arrives as
    * `other` with the event's JSON body.
    */
-  export type Event = EventReady | EventMessageCreated | EventMessageUpdated | EventMessageDeleted | EventMessagesBulkDeleted | EventReactionAdded | EventReactionRemoved | EventMemberJoined | EventMemberUpdated | EventMemberLeft | EventMemberRemoved | EventMemberRolesUpdated | EventMemberTimedOut | EventChannelCreated | EventChannelUpdated | EventChannelDeleted | EventRoleCreated | EventRoleUpdated | EventRoleDeleted | EventTypingStarted | EventPresenceUpdated | EventCommunityUpdated | EventCommandUpdated | EventDmCreated | EventDmClosed | EventOther;
+  export type Event = EventReady | EventMessageCreated | EventMessageUpdated | EventMessageDeleted | EventMessagesBulkDeleted | EventReactionAdded | EventReactionRemoved | EventMemberJoined | EventMemberUpdated | EventMemberLeft | EventMemberRemoved | EventMemberRolesUpdated | EventMemberTimedOut | EventMemberBanned | EventMemberUnbanned | EventChannelCreated | EventChannelUpdated | EventChannelDeleted | EventRoleCreated | EventRoleUpdated | EventRoleDeleted | EventTypingStarted | EventPresenceUpdated | EventCommunityUpdated | EventCommandUpdated | EventDmCreated | EventDmClosed | EventVoiceStateUpdated | EventInviteCreated | EventInviteUsed | EventOther;
   /**
    * Always delivered first, once the bot's connection is up.
    */
@@ -1053,9 +1168,12 @@ declare module 'zaun:bot/types@0.4.0' {
     tag: 'message-created',
     val: MessageEvent,
   }
+  /**
+   * `before` needs the message read whole, as the message itself does.
+   */
   export interface EventMessageUpdated {
     tag: 'message-updated',
-    val: MessageEvent,
+    val: MessageUpdate,
   }
   export interface EventMessageDeleted {
     tag: 'message-deleted',
@@ -1102,6 +1220,18 @@ declare module 'zaun:bot/types@0.4.0' {
   export interface EventMemberTimedOut {
     tag: 'member-timed-out',
     val: MemberTimeout,
+  }
+  /**
+   * Group `members` (capability `members`); only to a bot holding `BAN_MEMBERS` or
+   * `VIEW_AUDIT_LOG`. The member also gets `member-left`.
+   */
+  export interface EventMemberBanned {
+    tag: 'member-banned',
+    val: MemberBan,
+  }
+  export interface EventMemberUnbanned {
+    tag: 'member-unbanned',
+    val: MemberUnban,
   }
   export interface EventChannelCreated {
     tag: 'channel-created',
@@ -1159,6 +1289,24 @@ declare module 'zaun:bot/types@0.4.0' {
   export interface EventDmClosed {
     tag: 'dm-closed',
     val: Id,
+  }
+  /**
+   * Group `voice`: any member of a voice channel the bot can see.
+   */
+  export interface EventVoiceStateUpdated {
+    tag: 'voice-state-updated',
+    val: VoiceStateChange,
+  }
+  /**
+   * Group `invites` (capability `members`); only to a bot holding `MANAGE_INVITES`.
+   */
+  export interface EventInviteCreated {
+    tag: 'invite-created',
+    val: Invite,
+  }
+  export interface EventInviteUsed {
+    tag: 'invite-used',
+    val: InviteUse,
   }
   export interface EventOther {
     tag: 'other',

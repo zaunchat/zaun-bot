@@ -1,6 +1,6 @@
 /** Direct messages between the bot and members (capability `dms`). */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import { call } from './errors.js';
 import * as w from './wit.js';
 

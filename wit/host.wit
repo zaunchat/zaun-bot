@@ -1,4 +1,4 @@
-package zaun:bot@0.4.0;
+package zaun:bot@0.5.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
@@ -17,6 +17,10 @@ interface messages {
     unreact: func(channel-id: id, message-id: id, emoji: string) -> result<_, host-error>;
     /// `message.history`: up to `limit` (1-100) messages before `before`.
     history: func(channel-id: id, before: option<u64>, limit: u32) -> result<list<message>, host-error>;
+    /// `message.bulk_delete`: up to 100 messages of `channel-id` at once (`MANAGE_MESSAGES`,
+    /// and above each author in the hierarchy; one `messages-bulk-deleted` event). Ids that
+    /// name no live message of the channel are skipped. Returns the ids deleted.
+    bulk-delete: func(channel-id: id, message-ids: list<id>) -> result<list<id>, host-error>;
     /// Uploads a file for the bot's next message (capability `attachments`). Returns the
     /// attachment id to put in `message-body.attachments`.
     upload: func(channel-id: id, name: string, mime: string, bytes: list<u8>) -> result<id, host-error>;
@@ -68,6 +72,7 @@ interface community {
     /// Needs capability `members` for members the bot has not seen.
     get-member: func(member-id: id) -> result<member, host-error>;
     list-members: func(after: option<id>, limit: u32) -> result<list<member>, host-error>;
+    /// Channels and roles come from `sync.snapshot` (the channels the bot can see).
     get-channel: func(channel-id: id) -> result<channel, host-error>;
     list-channels: func() -> result<list<channel>, host-error>;
     get-role: func(role-id: id) -> result<role, host-error>;
@@ -77,8 +82,28 @@ interface community {
     remove-role: func(member-id: id, role-id: id) -> result<_, host-error>;
     /// `member.timeout`; `none` clears.
     timeout: func(member-id: id, until: option<timestamp>, reason: option<string>) -> result<_, host-error>;
+    /// `member.update` of another member's display name (`MANAGE_NICKNAMES`, and above the
+    /// member in the hierarchy): 1-32 characters.
+    set-display-name: func(member-id: id, display-name: string) -> result<_, host-error>;
     /// `member.kick`.
     kick: func(member-id: id, reason: option<string>) -> result<_, host-error>;
+    /// `member.ban` (`BAN_MEMBERS`, and above the member in the hierarchy). The member's
+    /// messages from the last `delete-message-seconds` (at most 604 800, seven days) are
+    /// deleted too; `none` deletes none.
+    ban: func(member-id: id, reason: option<string>, delete-message-seconds: option<u32>) -> result<_, host-error>;
+    /// `member.unban` of the member's ban (`BAN_MEMBERS`, and above whoever banned them: a
+    /// bot cannot lift a ban made at its own position, its own bans included).
+    unban: func(member-id: id, reason: option<string>) -> result<_, host-error>;
+}
+
+/// The community's audit log (`audit.list`, specification §8.8). Needs the permission
+/// `VIEW_AUDIT_LOG`; entries about channels the bot cannot see are left out.
+interface audit {
+    use types.{id, host-error, audit-entry};
+
+    /// Up to `limit` (1-100) entries, newest first, older than `before`; only `action` (an
+    /// audit action such as `member.ban`) and only `actor` (a member id) when given.
+    %list: func(before: option<id>, limit: u32, action: option<string>, actor: option<id>) -> result<list<audit-entry>, host-error>;
 }
 
 /// Per-bot key-value storage, limited by the `storage_bytes` grant.
@@ -355,6 +380,7 @@ world bot {
     import audio;
     import log;
     import presence;
+    import audit;
 
     use types.{event, interaction, choice, registration, review-item, verdict};
     use voice.{voice-event};

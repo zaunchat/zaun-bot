@@ -32,6 +32,7 @@ mod body_mentions;
 mod bot;
 mod button;
 mod command;
+mod config;
 mod context;
 mod embed;
 mod events;
@@ -62,14 +63,15 @@ pub mod bindings {
 
 pub use bindings::zaun::bot::types;
 pub use bindings::zaun::bot::{
-    commands, community, dms, http, interactions, log, messages, storage, timers,
+    audit, commands, community, dms, http, interactions, log, messages, storage, timers,
 };
 
 pub use audio::Audio;
 pub use body::Reply;
-pub use bot::{Bot, Config};
+pub use bot::Bot;
 pub use button::Button;
 pub use command::{SlashCommand, SubCommand, SubCommandGroup};
+pub use config::Config;
 pub use context::Context;
 pub use embed::EmbedBuilder;
 pub use events::{EventContext, dispatch};

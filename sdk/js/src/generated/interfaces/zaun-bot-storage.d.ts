@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/storage@0.4.0' {
+declare module 'zaun:bot/storage@0.5.0' {
   /**
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
@@ -21,5 +21,5 @@ declare module 'zaun:bot/storage@0.4.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function listKeys(prefix: string, after: string | undefined, limit: number): Array<string>;
-  export type HostError = import('zaun:bot/types@0.4.0').HostError;
+  export type HostError = import('zaun:bot/types@0.5.0').HostError;
 }

@@ -87,7 +87,7 @@ pub fn dispatch<B: Bot>(bot: &mut B, ctx: EventContext, event: Event) {
     match event {
         Event::Ready(r) => bot.on_ready(ctx, r),
         Event::MessageCreated(m) => bot.on_message_create(ctx, m.message, m.is_dm),
-        Event::MessageUpdated(m) => bot.on_message_update(ctx, m.message, m.is_dm),
+        Event::MessageUpdated(m) => bot.on_message_update(ctx, m.before, m.message, m.is_dm),
         Event::MessageDeleted(d) => bot.on_message_delete(ctx, d.channel_id, d.message_id),
         Event::MessagesBulkDeleted(d) => {
             bot.on_message_delete_bulk(ctx, d.channel_id, d.message_ids)
@@ -100,6 +100,8 @@ pub fn dispatch<B: Bot>(bot: &mut B, ctx: EventContext, event: Event) {
         Event::MemberRemoved(reason) => bot.on_removed(ctx, reason),
         Event::MemberRolesUpdated(r) => bot.on_member_roles_update(ctx, r),
         Event::MemberTimedOut(t) => bot.on_member_timeout(ctx, t),
+        Event::MemberBanned(b) => bot.on_member_ban(ctx, b),
+        Event::MemberUnbanned(u) => bot.on_member_unban(ctx, u),
         Event::ChannelCreated(c) => bot.on_channel_create(ctx, c),
         Event::ChannelUpdated(c) => bot.on_channel_update(ctx, c),
         Event::ChannelDeleted(id) => bot.on_channel_delete(ctx, id),
@@ -112,6 +114,9 @@ pub fn dispatch<B: Bot>(bot: &mut B, ctx: EventContext, event: Event) {
         Event::CommandUpdated(bot_id) => bot.on_commands_update(ctx, bot_id),
         Event::DmCreated(c) => bot.on_dm_open(ctx, c),
         Event::DmClosed(id) => bot.on_dm_close(ctx, id),
+        Event::VoiceStateUpdated(v) => bot.on_voice_state_update(ctx, v),
+        Event::InviteCreated(i) => bot.on_invite_create(ctx, i),
+        Event::InviteUsed(u) => bot.on_invite_use(ctx, u),
         Event::Other(raw) => bot.on_raw(ctx, raw),
     }
 }

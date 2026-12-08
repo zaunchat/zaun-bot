@@ -15,7 +15,7 @@
  * ```
  */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import { hasPermission } from './permissions.js';
 
 /** A held post or edit. `kind` is `'post'` or `'edit'` (then `previousContent` is its old text). */

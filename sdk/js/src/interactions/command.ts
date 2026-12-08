@@ -1,6 +1,6 @@
 /** Command interactions: slash, user and message commands, and autocomplete. */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import { Limits } from '../limits.js';
 import { count } from '../validate.js';
 import { BaseInteraction, ModalCapableInteraction } from './base.js';

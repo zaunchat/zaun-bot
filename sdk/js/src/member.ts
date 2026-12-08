@@ -4,7 +4,7 @@
  * WIT record, so it can be passed wherever a record is expected.
  */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import { call } from './errors.js';
 import { userMention } from './mention.js';
 import { toBody, type MessagePayload } from './message.js';
@@ -44,6 +44,10 @@ export class Member implements wit.Member {
   readonly botId: string | undefined;
   /** The voice channel the member is in, if any (and if the bot can see it). */
   readonly voiceChannel: string | undefined;
+  /** The member's custom status text, until it expires. */
+  readonly statusText: string | undefined;
+  /** The custom status emoji. */
+  readonly statusEmoji: string | undefined;
   /** Role ids and `add` / `remove` / `has`. */
   readonly roles: MemberRoles;
 
@@ -54,6 +58,8 @@ export class Member implements wit.Member {
     this.joinedAt = raw.joinedAt;
     this.botId = raw.botId;
     this.voiceChannel = raw.voiceChannel;
+    this.statusText = raw.statusText;
+    this.statusEmoji = raw.statusEmoji;
     this.roles = new MemberRoles(this);
   }
 

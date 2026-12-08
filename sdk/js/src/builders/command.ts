@@ -1,6 +1,6 @@
 /** Application commands (spec §8.14): slash commands and user/message context menus. */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { commandName, count, text } from '../validate.js';

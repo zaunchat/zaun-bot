@@ -1,4 +1,4 @@
-package zaun:bot@0.4.0;
+package zaun:bot@0.5.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
@@ -35,6 +35,10 @@ interface types {
         /// The voice channel the member is in, if any and if the bot can see that channel.
         /// Always filled for an interaction's invoker, so `/play` can join the caller.
         voice-channel: option<id>,
+        /// The member's custom status text (`member.status.set`), until it expires.
+        status-text: option<string>,
+        /// The custom status emoji.
+        status-emoji: option<string>,
     }
 
     record role {
@@ -504,12 +508,39 @@ interface types {
         flag(string),
     }
 
+    // ---- audit log (§8.8) -------------------------------------------------------------
+
+    /// One changed field of an audit entry; `old` and `new` are JSON.
+    record audit-change { field: string, old: string, new: string }
+
+    /// An audit-log entry (`audit.list`). Never message content or report evidence.
+    record audit-entry {
+        audit-id: id,
+        /// The member who acted; `none` when the host did (a timer's lockdown expiry, say).
+        actor-id: option<id>,
+        /// `member.ban`, `message.delete`, `channel.update`, ... (§8.8).
+        action: string,
+        /// What was acted on: `member`, `channel`, `role`, `message`, `invite`, ...
+        target-kind: string,
+        /// Its id; the target's JSON when it is not one id.
+        target-id: option<string>,
+        at: timestamp,
+        /// The moderator's reason.
+        reason: option<string>,
+        changes: list<audit-change>,
+    }
+
     // ---- events (§9.2) ----------------------------------------------------------------
 
     /// The bot's own identity, once its connection is up.
     record ready { bot-id: id, member-id: id, community-id: id }
     /// A message, and whether it is in a direct-message channel with the bot.
     record message-event { message: message, is-dm: bool }
+    /// An edited message (its new version), whether it is in a DM with the bot, and its text
+    /// before the edit. `before` is the host's, at edit time, and only for a bot that reads
+    /// the message whole (capability `message_content`, or a message that is the bot's, names
+    /// it or is in a DM with it); `none` otherwise.
+    record message-update { message: message, is-dm: bool, before: option<string> }
     record message-deleted { channel-id: id, message-id: id }
     record messages-deleted { channel-id: id, message-ids: list<id> }
     record reaction { channel-id: id, message-id: id, emoji: string, member-id: id }
@@ -517,6 +548,36 @@ interface types {
     /// `until` is `none` when the timeout was cleared.
     record member-timeout { member-id: id, until: option<timestamp> }
     record typing { channel-id: id, member-ids: list<id> }
+    /// A member was banned (`member.ban`). `by` is the member who banned them (`none` when
+    /// the host did); `reason` is theirs.
+    record member-ban { member-id: id, by: option<id>, reason: option<string> }
+    /// A member's ban was lifted (`member.unban`); they may join again through admission.
+    record member-unban { member-id: id, by: option<id>, reason: option<string> }
+    /// A member's voice state: `channel-id` is the voice channel they are in, `none` once they
+    /// left (a move is a leave, then a join of the new channel). Sent on joins, leaves and
+    /// mute or deafen changes.
+    record voice-state-change {
+        member-id: id,
+        channel-id: option<id>,
+        self-mute: bool,
+        self-deaf: bool,
+        /// Muted by a moderator (`MUTE_MEMBERS`).
+        server-mute: bool,
+        /// Deafened by a moderator (`DEAFEN_MEMBERS`).
+        server-deaf: bool,
+    }
+    /// A new invitation (`invite.create`); never its link. `max-uses` is `none` for unlimited.
+    record invite {
+        invite-id: id,
+        /// The channel it lands in, if any.
+        channel-id: option<id>,
+        /// Who created it.
+        by: option<id>,
+        max-uses: option<u32>,
+        expires-at: option<timestamp>,
+    }
+    /// A member joined (or asked to join) through invitation `invite-id`.
+    record invite-use { invite-id: id, member-id: id }
     /// "Playing {name}", "Streaming {name}", "Listening to {name}", "Watching {name}",
     /// "Competing in {name}", or free text (`custom`) (§10.5).
     enum activity-type { playing, streaming, listening, watching, competing, custom }
@@ -549,7 +610,8 @@ interface types {
         /// Always delivered first, once the bot's connection is up.
         ready(ready),
         message-created(message-event),
-        message-updated(message-event),
+        /// `before` needs the message read whole, as the message itself does.
+        message-updated(message-update),
         message-deleted(message-deleted),
         messages-bulk-deleted(messages-deleted),
         reaction-added(reaction),
@@ -562,6 +624,10 @@ interface types {
         member-removed(string),
         member-roles-updated(member-roles),
         member-timed-out(member-timeout),
+        /// Group `members` (capability `members`); only to a bot holding `BAN_MEMBERS` or
+        /// `VIEW_AUDIT_LOG`. The member also gets `member-left`.
+        member-banned(member-ban),
+        member-unbanned(member-unban),
         channel-created(channel),
         channel-updated(channel),
         channel-deleted(id),
@@ -577,6 +643,11 @@ interface types {
         /// Group `dms` (capability `dms`): a DM with the bot was opened, or the bot closed one.
         dm-created(channel),
         dm-closed(id),
+        /// Group `voice`: any member of a voice channel the bot can see.
+        voice-state-updated(voice-state-change),
+        /// Group `invites` (capability `members`); only to a bot holding `MANAGE_INVITES`.
+        invite-created(invite),
+        invite-used(invite-use),
         other(raw-event),
     }
 

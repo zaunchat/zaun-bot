@@ -1,6 +1,6 @@
 /** The events a `Bot` emits (discord.js-style names), and how WIT events become them. */
 
-import type * as wit from 'zaun:bot/types@0.4.0';
+import type * as wit from 'zaun:bot/types@0.5.0';
 import type { Bot } from './bot.js';
 import type { EventContext, EventMessage, Me } from './context.js';
 import type { Interaction } from './interactions/index.js';
@@ -15,7 +15,7 @@ type On<T> = (payload: T, ctx: EventContext) => Maybe<void>;
 /**
  * Listener signatures by event name. Community events arrive only when the manifest's `events`
  * names them (or their group: `messages`, `reactions`, `members`, `channels`, `roles`,
- * `typing`, `presence`, `community`, `commands`, `dms`).
+ * `typing`, `presence`, `community`, `commands`, `dms`, `voice`, `invites`).
  */
 export interface BotEvents {
   /** The instance started (`init`), before its commands register. `bot.config` is set. */
@@ -28,7 +28,8 @@ export interface BotEvents {
   interactionCreate: (interaction: Interaction) => Maybe<void>;
   /** (`messages`) Content follows the `message_content` capability; DMs arrive whole. */
   messageCreate: On<EventMessage>;
-  messageUpdate: On<EventMessage>;
+  /** An edit: the new message, and its text `before` the edit when the bot reads it whole. */
+  messageUpdate: On<EventMessageUpdate>;
   /** Always delivered with `message_content`; a bot that keeps message content drops it. */
   messageDelete: On<{ channelId: string; messageId: string }>;
   /** By a ban or the channel's `retention`; always delivered with `message_content`. */
@@ -45,6 +46,10 @@ export interface BotEvents {
   removed: On<string>;
   memberRolesUpdate: On<wit.MemberRoles>;
   memberTimeout: On<wit.MemberTimeout>;
+  /** A member was banned (only with `BAN_MEMBERS` or `VIEW_AUDIT_LOG`); `memberRemove` follows. */
+  memberBan: On<wit.MemberBan>;
+  /** A member's ban was lifted (as `memberBan`). */
+  memberUnban: On<wit.MemberUnban>;
   /** (`channels`) */
   channelCreate: On<wit.Channel>;
   channelUpdate: On<wit.Channel>;
@@ -65,6 +70,12 @@ export interface BotEvents {
   dmCreate: On<wit.Channel>;
   /** (`dms`) The bot closed a DM: its channel id. */
   dmDelete: On<string>;
+  /** (`voice`) A member joined or left a voice channel, or (un)muted or (un)deafened. */
+  voiceStateUpdate: On<wit.VoiceStateChange>;
+  /** (`invites`, only with `MANAGE_INVITES`) An invitation was created; never its link. */
+  inviteCreate: On<wit.Invite>;
+  /** (`invites`) Someone joined, or asked to, through an invitation. */
+  inviteUse: On<wit.InviteUse>;
   /** An event without a typed form: its type and JSON body. (`raw`) */
   raw: On<{ kind: string; json: string }>;
   /** A timer from `bot.timers` fired. */
@@ -89,14 +100,19 @@ export interface BotEvents {
   error: (error: Error) => Maybe<void>;
 }
 
+/** An edited message: the new version, and its text before the edit (`undefined` when the
+ * bot does not read the message whole). */
+export type EventMessageUpdate = EventMessage & { readonly before: string | undefined };
+
 const msg = (e: wit.MessageEvent): EventMessage => Object.assign(message(e.message), { isDM: e.isDm });
+const edited = (e: wit.MessageUpdate): EventMessageUpdate => Object.assign(msg(e), { before: e.before });
 
 /** Emits the `BotEvents` form of a WIT event. */
 export function emitEvent(bot: Bot, e: wit.Event, ctx: EventContext): void {
   switch (e.tag) {
     case 'ready': return bot.emit('ready', e.val, ctx);
     case 'message-created': return bot.emit('messageCreate', msg(e.val), ctx);
-    case 'message-updated': return bot.emit('messageUpdate', msg(e.val), ctx);
+    case 'message-updated': return bot.emit('messageUpdate', edited(e.val), ctx);
     case 'message-deleted': return bot.emit('messageDelete', e.val, ctx);
     case 'messages-bulk-deleted': return bot.emit('messageDeleteBulk', e.val, ctx);
     case 'reaction-added': return bot.emit('messageReactionAdd', e.val, ctx);
@@ -107,6 +123,8 @@ export function emitEvent(bot: Bot, e: wit.Event, ctx: EventContext): void {
     case 'member-removed': return bot.emit('removed', e.val, ctx);
     case 'member-roles-updated': return bot.emit('memberRolesUpdate', e.val, ctx);
     case 'member-timed-out': return bot.emit('memberTimeout', e.val, ctx);
+    case 'member-banned': return bot.emit('memberBan', e.val, ctx);
+    case 'member-unbanned': return bot.emit('memberUnban', e.val, ctx);
     case 'channel-created': return bot.emit('channelCreate', e.val, ctx);
     case 'channel-updated': return bot.emit('channelUpdate', e.val, ctx);
     case 'channel-deleted': return bot.emit('channelDelete', e.val, ctx);
@@ -119,7 +137,11 @@ export function emitEvent(bot: Bot, e: wit.Event, ctx: EventContext): void {
     case 'command-updated': return bot.emit('commandsUpdate', e.val, ctx);
     case 'dm-created': return bot.emit('dmCreate', e.val, ctx);
     case 'dm-closed': return bot.emit('dmDelete', e.val, ctx);
+    case 'voice-state-updated': return bot.emit('voiceStateUpdate', e.val, ctx);
+    case 'invite-created': return bot.emit('inviteCreate', e.val, ctx);
+    case 'invite-used': return bot.emit('inviteUse', e.val, ctx);
     case 'other': return bot.emit('raw', e.val, ctx);
+    default: e satisfies never; // every WIT case has a branch above
   }
 }
 
