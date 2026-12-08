@@ -88,3 +88,24 @@ test("the invoker's voice channel and the bot's participants", () => {
   host.answer('voice.state', { channel: 'V1', status: 'idle', current: undefined, queued: [], participants: ['M1', 'M2'] });
   assert.deepEqual(bot.voice.state().participants, ['M1', 'M2']);
 });
+
+test('messages pin, unpin and list a channel\'s pins', () => {
+  const bot = new Bot();
+  const m = new Message(raw);
+  m.pin();
+  assert.deepEqual(host.last('messages.pin').args, ['C1', 'MSG1']);
+  m.unpin();
+  assert.deepEqual(host.last('messages.unpin').args, ['C1', 'MSG1']);
+  bot.messages.pin('C2', 'MSG2');
+  assert.deepEqual(host.last('messages.pin').args, ['C2', 'MSG2']);
+  host.answer('messages.pins', [{ pinnedAt: 7n, pinnedBy: 'M3', message: raw }]);
+  const [p] = bot.messages.pins('C1', { before: 9, limit: 10 });
+  assert.deepEqual(host.last('messages.pins').args, ['C1', 9n, 10]);
+  assert.equal(p.pinnedAt, 7);
+  assert.equal(p.pinnedBy, 'M3');
+  assert.ok(p.message instanceof Message);
+  bot.messages.pins('C1');
+  assert.deepEqual(host.last('messages.pins').args, ['C1', undefined, 50]);
+  host.answer('messages.pin', { error: { code: 'CONFLICT', detail: 'limit_reached', retryAfterMs: undefined } });
+  assert.throws(() => m.pin(), (e) => e instanceof ZaunError && e.code === 'CONFLICT' && e.detail === 'limit_reached');
+});

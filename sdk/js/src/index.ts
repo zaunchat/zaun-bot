@@ -19,7 +19,7 @@ export {
 export { Activity, presence, type PresenceStatus } from './presence.js';
 export { audio, type AudioFormat, type AudioStreamOptions } from './audio.js';
 export { voice, type LoopMode, type TrackOptions, type VoiceState } from './voice.js';
-export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse } from './api.js';
+export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse, type PinnedMessage } from './api.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
 export { Limits } from './limits.js';
 export { PermissionFlagsBits, hasPermission } from './permissions.js';
