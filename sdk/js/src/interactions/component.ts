@@ -1,6 +1,6 @@
 /** Component interactions: button clicks and select menus. */
 
-import type * as wit from 'zaun:bot/types@0.5.0';
+import type * as wit from 'zaun:bot/types@0.6.0';
 import { toBody, type MessagePayload } from '../message.js';
 import { ModalCapableInteraction } from './base.js';
 import { type Message, message } from '../message-object.js';

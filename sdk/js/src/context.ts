@@ -1,6 +1,6 @@
 /** `EventContext`: what an event listener can do in reply (discord.js's `message.reply`, …). */
 
-import type * as wit from 'zaun:bot/types@0.5.0';
+import type * as wit from 'zaun:bot/types@0.6.0';
 import { call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
 import { type Activity, type PresenceStatus, presence } from './presence.js';

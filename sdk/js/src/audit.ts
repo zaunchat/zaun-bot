@@ -1,6 +1,6 @@
 /** The community's audit log (permission `VIEW_AUDIT_LOG`). */
 
-import type * as wit from 'zaun:bot/types@0.5.0';
+import type * as wit from 'zaun:bot/types@0.6.0';
 import { call } from './errors.js';
 import * as w from './wit.js';
 
