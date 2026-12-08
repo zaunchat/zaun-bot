@@ -33,6 +33,7 @@ pub const BITS: &[(u32, &str, &str)] = &[
     (22, "MENTION_EVERYONE", "notify @everyone and roles"),
     (26, "BYPASS_SLOWMODE", "ignore slowmode"),
     (27, "USE_APPLICATION_COMMANDS", "use other bots' commands"),
+    (29, "PIN_MESSAGES", "pin and unpin messages"),
     (32, "CONNECT", "join voice channels"),
     (33, "SPEAK", "speak (play audio) in voice channels"),
     (34, "STREAM", "share a screen"),
