@@ -1,3 +1,5 @@
+# One grouped pull request a week per ecosystem. Every dependency comes from crates.io, npm or
+# a tagged action; a git dependency pinned by hand would go in an `ignore` entry here.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -18,3 +20,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
