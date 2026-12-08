@@ -1,6 +1,6 @@
 //! Methods on the members and messages handlers receive, so a handler acts on what it holds:
-//! `ctx.member.send("Here are your details")`, `message.reply("pong")`, `member.kick(None)`,
-//! `member.ban(None, None)`.
+//! `ctx.member.send("Here are your details")`, `message.reply("pong")`, `message.pin()`,
+//! `member.kick(None)`, `member.ban(None, None)`.
 //! Every call is an ordinary command on the bot's member, checked by the host.
 
 use crate::types::{HostError, Id, Member, Message, MessageBody, Timestamp};
@@ -127,5 +127,22 @@ impl Message {
     /// The host's refusal.
     pub fn unreact(&self, emoji: &str) -> Result<(), HostError> {
         messages::unreact(&self.channel_id, &self.message_id, emoji)
+    }
+
+    /// Pins it (`PIN_MESSAGES`; at most 250 pins per channel). Pinning a pinned message
+    /// changes nothing.
+    ///
+    /// # Errors
+    /// The host's refusal: `CONFLICT` at the channel's limit or for a system message.
+    pub fn pin(&self) -> Result<(), HostError> {
+        messages::pin(&self.channel_id, &self.message_id)
+    }
+
+    /// Unpins it (`PIN_MESSAGES`).
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn unpin(&self) -> Result<(), HostError> {
+        messages::unpin(&self.channel_id, &self.message_id)
     }
 }
