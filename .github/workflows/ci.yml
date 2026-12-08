@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: cargo fmt --all --check
 
+  # One job, one cache; each check runs even when an earlier one fails.
   lint:
     name: Clippy, rustdoc and the SDK package
     runs-on: ubuntu-24.04
@@ -53,14 +54,17 @@ jobs:
           # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
           cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
       - name: Rustdoc, zbot
+        if: ${{ !cancelled() }}
         run: cargo doc -p zbot --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
       - name: Rustdoc, SDK (wasm32-wasip2)
+        if: ${{ !cancelled() }}
         run: cargo doc -p zaun-bot --target wasm32-wasip2 --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
       - name: The SDK crate publishes on its own (WIT included)
+        if: ${{ !cancelled() }}
         run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
 
   test:
