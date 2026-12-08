@@ -101,6 +101,30 @@ inside it. A host compiles it once (about 10–15 s) and caches the result; warm
 microseconds. jco is run with `--disable http --disable fetch-event`, because a Zaun host gives
 bots no `wasi:http` (network goes through `bot.http`).
 
+## 4b. Try it locally: `zbot dev`
+
+```sh
+zbot dev                       # build, run in a throwaway local community, chat with it
+```
+
+`zbot dev` builds the bot, packs it unsigned and runs it with `zaun-host dev` in a throwaway
+community on your machine: `#general`, `#moderation`, `#voice` (signalling only) and two
+members, `you` (the owner) and `tester`. Nothing reaches a SimpleX relay, and the bot gets
+everything its manifest asks for (development only). It needs the `zaun-host` binary (from
+[zaun-community](https://github.com/zaunchat/zaun-community), run as a separate program): on
+`PATH`, `--host <path>` or `ZAUN_HOST_BIN`.
+
+At the console, text is said in the current channel, `/ping` runs a slash command (values in
+order, or `option:value`), `#moderation` switches channel, `:as tester` switches member,
+`:click 1` presses the first button of the last message, `:submit id=value` answers a modal and
+`:help` lists the rest. Replies, embeds and buttons show as text and the bot's log lines are
+dimmed. Saving a source file rebuilds the bot and reloads it with its storage kept; a build
+error is shown and the running version stays. `--config KEY=VALUE` sets a setting, `--json`
+passes the raw JSON-lines protocol through for your own front end.
+
+A TypeScript bot compiles for 10–15 s on each start or reload (`zaun-host dev` keeps no code
+cache).
+
 ## 5. Install
 
 Only whoever controls the host installs bots: the operator with `zaun-host bot install`, or the

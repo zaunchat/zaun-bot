@@ -20,7 +20,7 @@ community. It is a small, signed WebAssembly component that runs **inside your o
   Discord.js-style events (`on_message_create`, `on_member_join`, …) and direct messages.
 
 > Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and
-> `zbot build`/`pack`/`inspect` work today, and so does the host side (`zaun-bot-runtime` in
+> `zbot build`/`pack`/`inspect`/`dev` work today, and so does the host side (`zaun-bot-runtime` in
 > [zaun-community](https://github.com/zaunchat/zaun-community)). Package signing is in
 > progress. See [the roadmap](#roadmap).
 
@@ -78,6 +78,7 @@ zbot new hello && cd hello
 zbot build                       # → a WebAssembly component
 zbot pack --unsigned             # → com.example.hello-0.1.0.zbot (development package)
 zbot inspect com.example.hello-0.1.0.zbot
+zbot dev                         # run it in a throwaway local community and chat with it
 ```
 
 ```rust
@@ -189,7 +190,7 @@ docs/                 guides and references
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
 - [x] TypeScript SDK `@zaun/bot` (discord.js-style)
 - [ ] `zbot keygen` / `sign` with composite ML-DSA-65 + Ed25519 publisher keys
-- [ ] `zbot dev`: run a bot against an in-memory community with a REPL
+- [x] `zbot dev`: run a bot in a throwaway local community with a console, reloading on save
 - [x] Voice channels and music (`voice` capability, ADR-0020)
 - [x] Typed events and direct messages (`dms` capability)
 - [x] WIT 0.2.0: queue control, seeking, members' voice channel, bot configuration,
