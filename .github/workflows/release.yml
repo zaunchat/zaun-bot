@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read
 
+# Keep in step with CI's env: the examples job restores CI's cache only if CARGO_* and RUST*
+# variables are the same.
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
@@ -31,48 +33,55 @@ jobs:
           test "v$version" = "$GITHUB_REF_NAME" || {
             echo "::error::tag $GITHUB_REF_NAME but the workspace is $version"; exit 1; }
 
+  # No Rust cache here: these targets are built only on tags, and a tag's caches are visible to
+  # no other tag. Both macOS targets build in one job, as macOS runners are the scarce ones.
   zbot:
-    name: zbot (${{ matrix.target }})
+    name: zbot (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: x86_64-apple-darwin, os: macos-15 }
-          - { target: aarch64-apple-darwin, os: macos-15 }
-          - { target: x86_64-pc-windows-msvc, os: windows-2025 }
+          - { name: x86_64-unknown-linux-musl, targets: x86_64-unknown-linux-musl, os: ubuntu-24.04 }
+          - { name: aarch64-unknown-linux-musl, targets: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { name: apple-darwin, targets: x86_64-apple-darwin aarch64-apple-darwin, os: macos-15 }
+          - { name: x86_64-pc-windows-msvc, targets: x86_64-pc-windows-msvc, os: windows-2025 }
     runs-on: ${{ matrix.os }}
+    env:
+      TARGETS: ${{ matrix.targets }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
       - name: musl tools
-        if: contains(matrix.target, 'musl')
+        if: contains(matrix.targets, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: rustup target add ${{ matrix.target }}
-      - run: cargo build --release --locked -p zbot --target ${{ matrix.target }}
+      - run: |
+          # shellcheck disable=SC2086 # $TARGETS is a list
+          rustup target add $TARGETS
+      - run: |
+          args=()
+          for target in $TARGETS; do args+=(--target "$target"); done
+          cargo build --release --locked -p zbot "${args[@]}"
       - name: Package
-        shell: bash
         run: |
-          name="zbot-${GITHUB_REF_NAME}-${{ matrix.target }}"
-          exe=zbot; [[ "${{ matrix.target }}" == *windows* ]] && exe=zbot.exe
-          bin="target/${{ matrix.target }}/release/$exe"
-          "./$bin" --version || "./$bin" --help > /dev/null
-          mkdir -p "dist/$name"
-          cp "$bin" README.md crates/zbot/LICENSE "dist/$name/"
-          cd dist
-          if [[ "$exe" == zbot.exe ]]; then
-            7z a -tzip "$name.zip" "$name" > /dev/null
-            sha256sum "$name.zip" > "$name.zip.sha256"
-          else
-            tar -czf "$name.tar.gz" "$name"
-            shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
-          fi
+          mkdir -p dist
+          for target in $TARGETS; do
+            name="zbot-${GITHUB_REF_NAME}-$target"
+            exe=zbot; [[ "$target" == *windows* ]] && exe=zbot.exe
+            bin="target/$target/release/$exe"
+            "./$bin" --version || "./$bin" --help > /dev/null
+            mkdir -p "dist/$name"
+            cp "$bin" README.md crates/zbot/LICENSE "dist/$name/"
+            if [[ "$exe" == zbot.exe ]]; then
+              (cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null && sha256sum "$name.zip" > "$name.zip.sha256")
+            else
+              (cd dist && tar -czf "$name.tar.gz" "$name" && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+            fi
+          done
       - uses: actions/upload-artifact@v7
         with:
-          name: zbot-${{ matrix.target }}
+          name: zbot-${{ matrix.name }}
           path: |
             dist/*.tar.gz
             dist/*.zip
@@ -84,11 +93,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      # Restores the cache CI's components job saves on main (the same builds, the same env);
+      # a tag saves nothing, since no later run could restore it.
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: examples
+          save-if: false
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools
