@@ -45,7 +45,7 @@ implementation unchanged, and a 0.3.0 bot simply has no `on-review`.
 `invite-created` and `invite-used`, and changes `message-updated` to carry `message-update`
 (the message, `is-dm` and the text `before` the edit). The `member` record and the `event`
 variant changed, so a host converts both for older bots to their own world's shapes: members
-without the status fields, `message-updated` without `before`, and none of the new events.
+without the status fields, `message-updated` without `before`, and the new events as `other` (their wire type and JSON).
 
 ## 1. `local_network`: servers next to the host
 
