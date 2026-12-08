@@ -1,6 +1,11 @@
 # Checks on every push to main and every pull request: formatting, lints, tests, the SDK and
 # examples built as components (and their imports checked against what a zaun-host provides),
 # zbot packing and inspecting them, the WIT, documentation, dependencies and the JS bindings.
+#
+# Rust caches are saved from main only (pull requests and other branches restore main's), and
+# the components job shares its cache with the release's examples job, so the env both
+# workflows give cargo must stay the same: CARGO_* or RUST* variables belong on a job or step,
+# not here.
 name: CI
 
 on:
@@ -19,7 +24,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  RUST_BACKTRACE: "1"
   EXAMPLES: -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm -p example-word-filter
 
 jobs:
@@ -30,16 +34,30 @@ jobs:
       - uses: actions/checkout@v7
       - run: cargo fmt --all --check
 
-  clippy:
-    name: Clippy
+  lint:
+    name: Clippy, rustdoc and the SDK package
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
-      - name: zbot (native)
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Clippy, zbot (native)
         run: cargo clippy -p zbot --all-targets --locked -- -D warnings
-      - name: SDK and examples (wasm32-wasip2)
-        run: cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
+      - name: Clippy, SDK and examples (wasm32-wasip2)
+        run: |
+          # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
+          cargo clippy --target wasm32-wasip2 -p zaun-bot $EXAMPLES --locked -- -D warnings
+      - name: Rustdoc, zbot
+        run: cargo doc -p zbot --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Rustdoc, SDK (wasm32-wasip2)
+        run: cargo doc -p zaun-bot --target wasm32-wasip2 --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: The SDK crate publishes on its own (WIT included)
+        run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
 
   test:
     name: Test (${{ matrix.os }})
@@ -48,22 +66,36 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
+    env:
+      RUST_BACKTRACE: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test -p zbot --locked
 
+  # The Rust and TypeScript examples built and packed as components, with one zbot build. The
+  # release's examples job does the same and restores this job's cache (shared-key).
   components:
     name: Example components
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: examples
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-tools
       - name: Build the examples
-        run: cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
+        run: |
+          # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
+          cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
       - name: Validate them as components
         run: |
           for wasm in target/wasm32-wasip2/release/*.wasm; do
@@ -80,6 +112,24 @@ jobs:
             target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
             target/release/zbot inspect "dist/$ex.zbot"
           done
+      - name: Build the TypeScript examples with zbot
+        run: |
+          npm ci
+          npm run build
+          for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
+            target/release/zbot build "examples/ts/$ex"
+          done
+      - name: The TypeScript examples import only what a zaun-host provides
+        run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
+      - name: TypeScript size report
+        run: |
+          {
+            echo "| Example | Component |"
+            echo "|---|---|"
+            for f in examples/ts/*/target/bot.wasm; do
+              echo "| $(basename "$(dirname "$(dirname "$f")")") | $(( $(wc -c < "$f") / 1024 )) KiB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: example-bots
@@ -99,15 +149,7 @@ jobs:
       - name: The SDK's copy is the repository's (a symlink)
         run: test "$(readlink crates/zaun-bot/wit)" = "../../wit"
 
-  sdk-package:
-    name: SDK package
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-      - name: The crate publishes on its own (WIT included)
-        run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
-
+  # Node only: the TypeScript examples are built with zbot in the components job.
   sdk-ts:
     name: TypeScript SDK
     runs-on: ubuntu-24.04
@@ -118,11 +160,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-tools
       - run: npm ci
       - name: Generated WIT declarations are up to date
         run: npm run types:check -w @zaun/bot
@@ -130,36 +167,8 @@ jobs:
         run: npm run typecheck
       - name: Unit tests, and the ping example as a real component
         run: npm test
-      - name: Build the TypeScript examples with zbot
-        run: |
-          cargo build --release --locked -p zbot
-          for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
-            target/release/zbot build "examples/ts/$ex"
-          done
-      - name: Imports are only what a zaun-host provides
-        run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
-      - name: Size report
-        run: |
-          {
-            echo "| Example | Component |"
-            echo "|---|---|"
-            for f in examples/ts/*/target/bot.wasm; do
-              echo "| $(basename "$(dirname "$(dirname "$f")")") | $(( $(wc -c < "$f") / 1024 )) KiB |"
-            done
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: The npm package contents
         run: npm pack --dry-run -w @zaun/bot
-
-  docs:
-    name: Rustdoc
-    runs-on: ubuntu-24.04
-    env:
-      RUSTDOCFLAGS: -D warnings
-    steps:
-      - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo doc -p zbot --no-deps --locked
-      - run: cargo doc -p zaun-bot --target wasm32-wasip2 --no-deps --locked
 
   deny:
     name: Dependencies (cargo deny)
