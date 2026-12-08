@@ -19,6 +19,9 @@ export interface Me {
 
 /** A message as events deliver it, with whether it is in a DM with the bot. */
 export type EventMessage = Message & { readonly isDM: boolean };
+/** An edited message: the new version, and its text before the edit (`undefined` when the
+ * bot does not read the message whole). */
+export type EventMessageUpdate = EventMessage & { readonly before: string | undefined };
 
 /** Passed to every event listener. */
 export class EventContext {

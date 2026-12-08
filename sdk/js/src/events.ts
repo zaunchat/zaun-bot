@@ -2,7 +2,7 @@
 
 import type * as wit from 'zaun:bot/types@0.5.0';
 import type { Bot } from './bot.js';
-import type { EventContext, EventMessage, Me } from './context.js';
+import type { EventContext, EventMessage, EventMessageUpdate, Me } from './context.js';
 import type { Interaction } from './interactions/index.js';
 import { Member, member } from './member.js';
 import { message } from './message-object.js';
@@ -99,10 +99,6 @@ export interface BotEvents {
   /** A handler threw or rejected. */
   error: (error: Error) => Maybe<void>;
 }
-
-/** An edited message: the new version, and its text before the edit (`undefined` when the
- * bot does not read the message whole). */
-export type EventMessageUpdate = EventMessage & { readonly before: string | undefined };
 
 const msg = (e: wit.MessageEvent): EventMessage => Object.assign(message(e.message), { isDM: e.isDm });
 const edited = (e: wit.MessageUpdate): EventMessageUpdate => Object.assign(msg(e), { before: e.before });
