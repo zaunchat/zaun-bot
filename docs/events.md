@@ -164,6 +164,7 @@ Members and messages carry their own actions, in events, interactions (`ctx.memb
 | `message.reply(reply)` | `message.reply(payload)` | answers in the same channel |
 | `message.react(emoji)` / `unreact(emoji)` | `message.react(emoji)` / `unreact(emoji)` | reactions |
 | `message.edit(reply)` / `delete()` | `message.edit(payload)` / `delete()` | the bot's own messages (or any, with `MANAGE_MESSAGES`, for delete) |
+| `message.pin()` / `unpin()` | `message.pin()` / `unpin()` | pins and unpins it (`PIN_MESSAGES`, `zaun:bot@0.6.0`) |
 
 TypeScript members and messages keep every field of the WIT record (`memberId`,
 `content`, ...) and add discord.js's `id`, `joinedTimestamp` and `createdTimestamp`. From `zaun:bot@0.5.0` a
@@ -213,4 +214,42 @@ let _ = ctx.purge(20, |m| m.author_id == me);
 
 ```ts
 bot.messages.purge(channelId, 50, (m) => m.authorId === spammer);
+```
+
+## Pins
+
+Pinning (`zaun:bot@0.6.0`). Each is a command on the bot's member, checked as for any member.
+
+| Rust | TypeScript | Does |
+|---|---|---|
+| `messages::pin(channel, id)`, `message.pin()` | `messages.pin(channel, id)`, `message.pin()` | pins a message (`VIEW_CHANNEL` + `PIN_MESSAGES` in the channel) |
+| `messages::unpin(channel, id)`, `message.unpin()` | `messages.unpin(channel, id)`, `message.unpin()` | unpins it (the same bits) |
+| `messages::pins(channel, before, limit)` | `messages.pins(channel, { before?, limit? })` | the channel's pins, newest first, 1–50 a page (`VIEW_CHANNEL` + `READ_MESSAGE_HISTORY`) |
+
+- At most **250 pins per channel**: the 251st is `CONFLICT` with detail `limit_reached`. A
+  system message (such as the host's "pinned a message" notice) cannot be pinned (`CONFLICT`,
+  `invalid_state`).
+- The message must be a live message of that channel the bot may read under the history
+  rules, else `NOT_FOUND`. A timed-out bot is refused (`TIMED_OUT`). Pinning a pinned message,
+  or unpinning one that is not pinned, changes nothing and succeeds.
+- Pinning posts a system message in the channel for the bot ("pinned a message"); unpinning
+  posts none. Both are in the audit log (`message.pin`, `message.unpin`) and count against the
+  `messages` rate limit.
+- `pins` returns `pinned-message { pinned-at, pinned-by, message }`. `pinned-at` is distinct
+  within a channel: pass the last one's as `before` for the next page; an empty page is the end.
+  Without `message_content` the messages' content is empty, as in `history`.
+- `PIN_MESSAGES` is not `MANAGE_MESSAGES`: ask for it in the manifest's `permissions`.
+- Bots hear pin changes (`channel.pins_updated`, in the `channels` group) as an `other` event
+  for now; the WIT has no typed case for it yet.
+
+```rust
+// A "Pin" message command (right-click a message → Apps → Pin).
+fn on_command(&mut self, ctx: Context, cmd: CommandData) {
+    if let Some(id) = &cmd.target_id {
+        let _ = match zaun_bot::messages::pin(&ctx.channel_id, id) {
+            Ok(()) => ctx.reply_ephemeral("Pinned."),
+            Err(e) => ctx.reply_ephemeral(format!("Could not pin: {}", e.code)),
+        };
+    }
+}
 ```

@@ -44,8 +44,11 @@ secret = true                      # never shown; cannot have a default
 `CREATE_INVITE`, `MANAGE_INVITES`, `KICK_MEMBERS`, `BAN_MEMBERS`, `TIMEOUT_MEMBERS`,
 `ADMINISTRATOR`, `CHANGE_NICKNAME`, `MANAGE_NICKNAMES`, `APPROVE_MEMBERS`, `SEND_MESSAGES`,
 `READ_MESSAGE_HISTORY`, `MANAGE_MESSAGES`, `ATTACH_FILES`, `EMBED_LINKS`, `ADD_REACTIONS`,
-`MENTION_EVERYONE`, `BYPASS_SLOWMODE`, `USE_APPLICATION_COMMANDS`, `MANAGE_REPORTS`,
-`MANAGE_SAFETY`.
+`MENTION_EVERYONE`, `BYPASS_SLOWMODE`, `USE_APPLICATION_COMMANDS`, `PIN_MESSAGES`,
+`MANAGE_REPORTS`, `MANAGE_SAFETY`.
+
+`PIN_MESSAGES` (pin and unpin, `zaun:bot@0.6.0`) is its own bit, as on Discord: holding
+`MANAGE_MESSAGES` does not let a bot pin.
 
 Ask for the least you need. Owners see the request in plain words (`zbot inspect` shows the same
 text), and a request for `ADMINISTRATOR` or `message_content` is a good reason to refuse a bot.
