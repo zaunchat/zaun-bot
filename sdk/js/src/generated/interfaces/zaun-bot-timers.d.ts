@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/timers@0.5.0' {
+declare module 'zaun:bot/timers@0.6.0' {
   /**
    * Fires once after `ms`.
    *
@@ -13,5 +13,5 @@ declare module 'zaun:bot/timers@0.5.0' {
    */
   export function every(ms: bigint, tag: string): bigint;
   export function cancel(id: bigint): void;
-  export type HostError = import('zaun:bot/types@0.5.0').HostError;
+  export type HostError = import('zaun:bot/types@0.6.0').HostError;
 }

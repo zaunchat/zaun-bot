@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.5.0' {
+declare module 'zaun:bot/types@0.6.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -570,6 +570,24 @@ declare module 'zaun:bot/types@0.5.0' {
     mentions: Mentions,
     attachments: Array<Attachment>,
     interaction?: InteractionMetadata,
+  }
+  /**
+   * A pinned message (`channel.pins`, specification §8.5).
+   */
+  export interface PinnedMessage {
+    /**
+     * When it was pinned (ms). Distinct within the channel: the next page of
+     * `messages.pins` is `before` the last one's.
+     */
+    pinnedAt: Timestamp,
+    /**
+     * The member who pinned it.
+     */
+    pinnedBy: Id,
+    /**
+     * The message, as `messages.history` would return it to the bot now.
+     */
+    message: Message,
   }
   /**
    * ---- application commands (§8.14) -------------------------------------------------

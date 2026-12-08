@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/messages@0.5.0' {
+declare module 'zaun:bot/messages@0.6.0' {
   /**
    * `message.send`. Returns the new message id.
    *
@@ -46,6 +46,32 @@ declare module 'zaun:bot/messages@0.5.0' {
    */
   export function bulkDelete(channelId: Id, messageIds: Array<Id>): Array<Id>;
   /**
+   * `message.pin` (`VIEW_CHANNEL` + `PIN_MESSAGES` in the channel): pins a live message of
+   * `channel-id` that the bot may read under the `message.history` rules (`NOT_FOUND`
+   * otherwise). At most 250 pins per channel (`CONFLICT`, detail `limit_reached`); a system
+   * message cannot be pinned (`CONFLICT`, detail `invalid_state`). Pinning a pinned message
+   * changes nothing. The host posts the "pinned a message" notice for the bot.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function pin(channelId: Id, messageId: Id): void;
+  /**
+   * `message.unpin`, as `pin`. Unpinning a message that is not pinned changes nothing.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function unpin(channelId: Id, messageId: Id): void;
+  /**
+   * `channel.pins` (`VIEW_CHANNEL` + `READ_MESSAGE_HISTORY`): up to `limit` (1-50) pins of
+   * `channel-id`, newest pin first, pinned before `before` (a `pinned-at`). The next page is
+   * `before` the last one's `pinned-at`; an empty page is the end. Messages the bot may no
+   * longer read are left out, and without `message_content` their content is empty as in
+   * `history`.
+   *
+   * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
+   */
+  export function pins(channelId: Id, before: Timestamp | undefined, limit: number): Array<PinnedMessage>;
+  /**
    * Uploads a file for the bot's next message (capability `attachments`). Returns the
    * attachment id to put in `message-body.attachments`.
    *
@@ -59,8 +85,10 @@ declare module 'zaun:bot/messages@0.5.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function dm(memberId: Id, body: MessageBody): [Id, Id];
-  export type Id = import('zaun:bot/types@0.5.0').Id;
-  export type HostError = import('zaun:bot/types@0.5.0').HostError;
-  export type Message = import('zaun:bot/types@0.5.0').Message;
-  export type MessageBody = import('zaun:bot/types@0.5.0').MessageBody;
+  export type Id = import('zaun:bot/types@0.6.0').Id;
+  export type HostError = import('zaun:bot/types@0.6.0').HostError;
+  export type Message = import('zaun:bot/types@0.6.0').Message;
+  export type MessageBody = import('zaun:bot/types@0.6.0').MessageBody;
+  export type PinnedMessage = import('zaun:bot/types@0.6.0').PinnedMessage;
+  export type Timestamp = import('zaun:bot/types@0.6.0').Timestamp;
 }

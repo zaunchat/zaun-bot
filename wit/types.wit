@@ -1,4 +1,4 @@
-package zaun:bot@0.5.0;
+package zaun:bot@0.6.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
@@ -311,6 +311,17 @@ interface types {
         mentions: mentions,
         attachments: list<attachment>,
         interaction: option<interaction-metadata>,
+    }
+
+    /// A pinned message (`channel.pins`, specification §8.5).
+    record pinned-message {
+        /// When it was pinned (ms). Distinct within the channel: the next page of
+        /// `messages.pins` is `before` the last one's.
+        pinned-at: timestamp,
+        /// The member who pinned it.
+        pinned-by: id,
+        /// The message, as `messages.history` would return it to the bot now.
+        message: message,
     }
 
     // ---- application commands (§8.14) -------------------------------------------------

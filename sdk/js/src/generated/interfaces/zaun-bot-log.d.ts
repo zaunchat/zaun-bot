@@ -1,4 +1,4 @@
-declare module 'zaun:bot/log@0.5.0' {
+declare module 'zaun:bot/log@0.6.0' {
   export function write(level: Level, message: string): void;
   /**
    * # Variants

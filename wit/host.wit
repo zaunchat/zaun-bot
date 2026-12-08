@@ -1,9 +1,9 @@
-package zaun:bot@0.5.0;
+package zaun:bot@0.6.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
 interface messages {
-    use types.{id, host-error, message, message-body};
+    use types.{id, host-error, message, message-body, pinned-message, timestamp};
 
     /// `message.send`. Returns the new message id.
     send: func(channel-id: id, body: message-body, reply-to: option<id>) -> result<id, host-error>;
@@ -21,6 +21,20 @@ interface messages {
     /// and above each author in the hierarchy; one `messages-bulk-deleted` event). Ids that
     /// name no live message of the channel are skipped. Returns the ids deleted.
     bulk-delete: func(channel-id: id, message-ids: list<id>) -> result<list<id>, host-error>;
+    /// `message.pin` (`VIEW_CHANNEL` + `PIN_MESSAGES` in the channel): pins a live message of
+    /// `channel-id` that the bot may read under the `message.history` rules (`NOT_FOUND`
+    /// otherwise). At most 250 pins per channel (`CONFLICT`, detail `limit_reached`); a system
+    /// message cannot be pinned (`CONFLICT`, detail `invalid_state`). Pinning a pinned message
+    /// changes nothing. The host posts the "pinned a message" notice for the bot.
+    pin: func(channel-id: id, message-id: id) -> result<_, host-error>;
+    /// `message.unpin`, as `pin`. Unpinning a message that is not pinned changes nothing.
+    unpin: func(channel-id: id, message-id: id) -> result<_, host-error>;
+    /// `channel.pins` (`VIEW_CHANNEL` + `READ_MESSAGE_HISTORY`): up to `limit` (1-50) pins of
+    /// `channel-id`, newest pin first, pinned before `before` (a `pinned-at`). The next page is
+    /// `before` the last one's `pinned-at`; an empty page is the end. Messages the bot may no
+    /// longer read are left out, and without `message_content` their content is empty as in
+    /// `history`.
+    pins: func(channel-id: id, before: option<timestamp>, limit: u32) -> result<list<pinned-message>, host-error>;
     /// Uploads a file for the bot's next message (capability `attachments`). Returns the
     /// attachment id to put in `message-body.attachments`.
     upload: func(channel-id: id, name: string, mime: string, bytes: list<u8>) -> result<id, host-error>;

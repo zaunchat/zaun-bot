@@ -1,6 +1,6 @@
 /** Turns a WIT interaction into the matching class. */
 
-import type * as wit from 'zaun:bot/types@0.5.0';
+import type * as wit from 'zaun:bot/types@0.6.0';
 import {
   AutocompleteInteraction, ChatInputCommandInteraction, MessageContextMenuCommandInteraction,
   UserContextMenuCommandInteraction,

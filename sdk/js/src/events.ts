@@ -1,6 +1,6 @@
 /** The events a `Bot` emits (discord.js-style names), and how WIT events become them. */
 
-import type * as wit from 'zaun:bot/types@0.5.0';
+import type * as wit from 'zaun:bot/types@0.6.0';
 import type { Bot } from './bot.js';
 import type { EventContext, EventMessage, EventMessageUpdate, Me } from './context.js';
 import type { Interaction } from './interactions/index.js';
