@@ -1,6 +1,6 @@
 {
   "name": "@zaun/bot",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "TypeScript SDK for Zaun bots: sandboxed WebAssembly components that run inside your own zaun-host",
   "license": "MIT OR Apache-2.0",
   "type": "module",

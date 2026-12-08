@@ -49,7 +49,7 @@ const TS_PACKAGE: &str = r#"{
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@zaun/bot": "0.4.1"
+    "@zaun/bot": "0.5.0"
   },
   "devDependencies": {
     "@bytecodealliance/componentize-js": "0.25.0",
