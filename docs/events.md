@@ -33,6 +33,14 @@ members = true   # needed for the members group
 | `voice` | `voice.joined`, `voice.updated`, `voice.left` | — | `on_voice_state_update` |
 | `invites` | `invite.created`, `invite.used` | capability `members`, and only to a bot holding `MANAGE_INVITES` | `on_invite_create`, `on_invite_use` |
 
+**Member names.** `member.joined` carries the name a member joined with, and `member.updated`
+(`on_member_update`, `memberUpdate`) comes whenever a display name changes: the member renamed
+itself, a moderator with `MANAGE_NICKNAMES` renamed it, or the host renamed a bot after an
+update. A custom status change sends `member.updated` too, with the same name (the member
+record carries no status), so a bot that acts on names compares with the name it last saw. The
+host batches member events per community: the first after a quiet interval goes at once, later
+ones wait for the next batch, at most 3 s. The `word-filter` example checks names this way.
+
 Anything without a typed handler (for example `channel.reordered`) arrives in `on_raw` with
 its wire type and JSON body. A bot only ever sees events for channels it can view.
 

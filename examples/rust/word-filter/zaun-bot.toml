@@ -1,13 +1,18 @@
 app_id = "org.zaun.examples.word-filter"
 version = "0.1.0"
 name = "Word Filter"
-description = "Blocks posts with blocked words and reports posts with flagged words, before anyone sees them. Moderators are let through."
-permissions = ["VIEW_CHANNEL"]
+description = "Blocks posts with blocked words and reports posts with flagged words, before anyone sees them. Moderators are let through. Checks display names too."
+# SEND_MESSAGES for the name log channel; KICK_MEMBERS and TIMEOUT_MEMBERS for `name_action`.
+permissions = ["VIEW_CHANNEL", "SEND_MESSAGES", "KICK_MEMBERS", "TIMEOUT_MEMBERS"]
+# member.joined and member.updated (a name set at join, then every change of it).
+events = ["members"]
 
 [capabilities]
 # Read every post and edit in the channels it can see before it is published, and block or
 # report it. The owner sees this grant at install and approves it.
 review = true
+# The members group of events.
+members = true
 
 [config.blocked_words]
 description = "Comma-separated words that block a post (case-insensitive)."
@@ -16,3 +21,14 @@ default = "badword,another badword"
 [config.flagged_words]
 description = "Comma-separated words that publish a post but report it to moderators."
 default = "spam,scam"
+
+[config.name_action]
+description = "What a member whose display name has a blocked word gets: report, timeout or kick. A flagged word in a name is only reported."
+default = "report"
+
+[config.name_timeout_minutes]
+description = "How long name_action = timeout lasts, in minutes."
+default = "10"
+
+[config.name_log_channel]
+description = "The id of a channel to report names in (unset: the bot's log only)."

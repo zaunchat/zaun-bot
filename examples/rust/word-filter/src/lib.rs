@@ -5,6 +5,13 @@
 //! Members holding `MANAGE_MESSAGES` in the channel are let through. The host reviews
 //! everyone, moderators and the owner included; skipping them is this bot's choice, made from
 //! the author's permissions the item carries.
+//!
+//! Display names too (`names.rs`): on `on_member_join` and `on_member_update`, a name with a
+//! blocked word gets `name_action` (`kick`, `timeout` or `report`), and a flagged one is
+//! reported; reports go to the bot's log and to `name_log_channel` when set.
+
+mod act;
+mod names;
 
 use zaun_bot::prelude::*;
 use zaun_bot::review::permissions::MANAGE_MESSAGES;
@@ -13,6 +20,7 @@ use zaun_bot::review::permissions::MANAGE_MESSAGES;
 struct WordFilter {
     blocked: Vec<String>,
     flagged: Vec<String>,
+    names: names::Names,
 }
 
 /// `"a, B ,c"` → `["a", "b", "c"]`.
@@ -27,6 +35,7 @@ impl WordFilter {
     fn configure(&mut self, config: &Config) {
         self.blocked = words(config.get_or("blocked_words", ""));
         self.flagged = words(config.get_or("flagged_words", ""));
+        self.names.configure(config);
     }
 
     /// The first word of `list` in `text`.
@@ -60,6 +69,17 @@ impl Bot for WordFilter {
 
     fn on_config(&mut self, config: &Config) {
         self.configure(config);
+    }
+
+    fn on_member_join(&mut self, ctx: EventContext, member: Member) {
+        self.names.joined(&member);
+        self.names
+            .check(&ctx, &member, &self.blocked, &self.flagged);
+    }
+
+    fn on_member_update(&mut self, ctx: EventContext, member: Member) {
+        self.names
+            .check(&ctx, &member, &self.blocked, &self.flagged);
     }
 
     fn on_review(&mut self, item: ReviewItem) -> Verdict {
