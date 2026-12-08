@@ -8,10 +8,14 @@
 # not here.
 name: CI
 
+# Prose nothing builds, tests or packages is skipped. README.md is not: it is the crate's readme
+# and goes into the release archives.
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", AGENTS.md, CLAUDE.md, CONTRIBUTING.md]
   pull_request:
+    paths-ignore: ["docs/**", AGENTS.md, CLAUDE.md, CONTRIBUTING.md]
   workflow_dispatch:
 
 permissions:
