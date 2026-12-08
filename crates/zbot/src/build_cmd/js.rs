@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::status;
+use super::{Output, status};
 
 /// jco features turned off so the component needs no `wasi:http` (ADR-0019).
 const JCO_DISABLE: [&str; 4] = ["--disable", "http", "--disable", "fetch-event"];
@@ -55,20 +55,23 @@ fn npx(dir: &Path, tool: &str) -> Command {
 }
 
 /// esbuild, then jco componentize.
-pub fn build(dir: &Path) -> Result<(), String> {
+pub fn build(dir: &Path, output: Output) -> Result<(), String> {
     let entry = entry(dir)?;
     let wit = wit(dir)?;
     std::fs::create_dir_all(dir.join("target")).map_err(|e| e.to_string())?;
-    status(npx(dir, "esbuild").args([
-        entry,
-        "--bundle",
-        "--format=esm",
-        "--platform=neutral",
-        "--target=es2022",
-        "--external:zaun:bot/*",
-        "--outfile=target/bot.js",
-        "--log-level=warning",
-    ]))?;
+    status(
+        npx(dir, "esbuild").args([
+            entry,
+            "--bundle",
+            "--format=esm",
+            "--platform=neutral",
+            "--target=es2022",
+            "--external:zaun:bot/*",
+            "--outfile=target/bot.js",
+            "--log-level=warning",
+        ]),
+        output,
+    )?;
     status(
         npx(dir, "jco")
             .args(["componentize", "target/bot.js", "--wit"])
@@ -76,5 +79,6 @@ pub fn build(dir: &Path) -> Result<(), String> {
             .args(["--world-name", "bot"])
             .args(JCO_DISABLE)
             .args(["-o", "target/bot.wasm"]),
+        output,
     )
 }

@@ -71,25 +71,28 @@ pub fn pack(
         Some(path) => path,
         None => crate::build_cmd::output(dir)?,
     };
-    let wasm = std::fs::read(&component).map_err(|e| format!("{}: {e}", component.display()))?;
+    let out = out.unwrap_or_else(|| PathBuf::from(format!("{}-{}.zbot", m.app_id, m.version)));
+    let size = write_unsigned(&m, &component, &out)?;
+    println!("wrote {} (unsigned, {} KiB)", out.display(), size / 1024);
+    Ok(())
+}
+
+/// Writes the unsigned package of manifest `m` and the component at `component` to `out`;
+/// the component's size.
+pub fn write_unsigned(m: &Manifest, component: &Path, out: &Path) -> Result<usize, String> {
+    let wasm = std::fs::read(component).map_err(|e| format!("{}: {e}", component.display()))?;
     if wasm.len() > MAX_COMPONENT {
         return Err("the component is larger than 64 MiB".to_owned());
     }
-    let json = serde_json::to_vec(&m).map_err(|e| e.to_string())?;
+    let json = serde_json::to_vec(m).map_err(|e| e.to_string())?;
     let mut file = MAGIC.to_vec();
     file.push(0x01);
-    put_bytes(&mut file, &header(&m, &[0; PUBLIC_KEY_LEN], &json, &wasm)?)?;
+    put_bytes(&mut file, &header(m, &[0; PUBLIC_KEY_LEN], &json, &wasm)?)?;
     file.extend_from_slice(&[0; SIGNATURE_LEN]);
     put_bytes(&mut file, &json)?;
     put_bytes(&mut file, &wasm)?;
-    let out = out.unwrap_or_else(|| PathBuf::from(format!("{}-{}.zbot", m.app_id, m.version)));
-    std::fs::write(&out, file).map_err(|e| format!("{}: {e}", out.display()))?;
-    println!(
-        "wrote {} (unsigned, {} KiB)",
-        out.display(),
-        wasm.len() / 1024
-    );
-    Ok(())
+    std::fs::write(out, file).map_err(|e| format!("{}: {e}", out.display()))?;
+    Ok(wasm.len())
 }
 
 pub struct Reader<'a>(pub &'a [u8]);
