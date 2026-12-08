@@ -65,10 +65,15 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }})
+    # macOS on main only: macOS arm64 runners are capacity-limited and a pull request's job can
+    # wait 15 min for one and then be dropped. The release builds zbot for macOS too.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+        os: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+            && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]'
+            || '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     env:
       RUST_BACKTRACE: "1"
