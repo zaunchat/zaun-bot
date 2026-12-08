@@ -16,7 +16,7 @@ encoding of `BotPackage`:
 | 3 | app_id | from the manifest |
 | 4 | version | from the manifest |
 | 5 | publisher_key | composite ML-DSA-65 + Ed25519 public key (1 985 bytes) |
-| 6 | world | `zaun:bot/bot@0.5.0` |
+| 6 | world | `zaun:bot/bot@0.6.0` |
 | 7 | manifest_sha3 | SHA3-256 of the manifest bytes |
 | 8 | component_sha3 | SHA3-256 of the component bytes |
 | 9 | created_at | ms |

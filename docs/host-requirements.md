@@ -47,6 +47,15 @@ implementation unchanged, and a 0.3.0 bot simply has no `on-review`.
 variant changed, so a host converts both for older bots to their own world's shapes: members
 without the status fields, `message-updated` without `before`, and the new events as `other` (their wire type and JSON).
 
+`zaun:bot@0.6.0` adds `messages.pin`, `unpin` and `pins` (the protocol's `message.pin`,
+`message.unpin` and `channel.pins`, specification §8.5) and the record `pinned-message`. No
+0.5.0 type changed, so a host links the 0.5.0 imports under their `@0.5.0` names to the same
+implementation, and calls a 0.5.0 bot's exports with the 0.6.0 types unchanged. `pin` and
+`unpin` are ordinary commands on the bot's connection (`VIEW_CHANNEL` + `PIN_MESSAGES`, ≤ 250
+pins per channel); `pins` is `channel.pins` with `limit` 1–50, its `messages` as
+`message.history` returns them (stripped without `message_content`). `channel.pins_updated`
+still reaches every bot as `other`. A host without 0.6.0 refuses the package at install.
+
 ## 1. `local_network`: servers next to the host
 
 Manifest: `capabilities.local_network: ["127.0.0.1:8787", ...]` (≤ 8 entries). Each entry is
