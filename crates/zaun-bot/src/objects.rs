@@ -1,5 +1,6 @@
 //! Methods on the members and messages handlers receive, so a handler acts on what it holds:
-//! `ctx.member.send("Here are your details")`, `message.reply("pong")`, `member.kick(None)`.
+//! `ctx.member.send("Here are your details")`, `message.reply("pong")`, `member.kick(None)`,
+//! `member.ban(None, None)`.
 //! Every call is an ordinary command on the bot's member, checked by the host.
 
 use crate::types::{HostError, Id, Member, Message, MessageBody, Timestamp};
@@ -25,6 +26,28 @@ impl Member {
     /// The host's refusal.
     pub fn kick(&self, reason: Option<&str>) -> Result<(), HostError> {
         community::kick(&self.member_id, reason)
+    }
+
+    /// Renames the member (`MANAGE_NICKNAMES`, and above them in the hierarchy): 1-32
+    /// characters.
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn set_display_name(&self, display_name: &str) -> Result<(), HostError> {
+        community::set_display_name(&self.member_id, display_name)
+    }
+
+    /// Bans the member (`BAN_MEMBERS`), deleting their messages of the last
+    /// `delete_message_seconds` (at most seven days); see [`crate::moderation::ban`].
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn ban(
+        &self,
+        reason: Option<&str>,
+        delete_message_seconds: Option<u32>,
+    ) -> Result<(), HostError> {
+        community::ban(&self.member_id, reason, delete_message_seconds)
     }
 
     /// Times the member out until `until` (ms since the epoch); `None` clears it
