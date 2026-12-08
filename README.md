@@ -183,7 +183,7 @@ docs/                 guides and references
 
 ## Roadmap
 
-- [x] WIT world `zaun:bot@0.4.0`
+- [x] WIT world `zaun:bot@0.5.0`
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
@@ -197,6 +197,8 @@ docs/                 guides and references
 - [x] WIT 0.3.0: a channel's `retention`
 - [x] WIT 0.4.0: `on-review`, reviewing posts and edits before anyone sees them (`review`
       capability)
+- [x] WIT 0.5.0: bans, bulk deletion and purge, the audit log; ban, voice-state and invite
+      events; the text before an edit
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
       encoder)
 - [ ] Go and Python (experimental)

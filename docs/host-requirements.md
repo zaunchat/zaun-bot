@@ -39,6 +39,14 @@ same rules apply: a host links 0.1.0, 0.2.0 and 0.3.0 side by side (a third dire
 export (section 11). No 0.3.0 type changed, so the 0.3.0 imports forward to the 0.4.0
 implementation unchanged, and a 0.3.0 bot simply has no `on-review`.
 
+`zaun:bot@0.5.0` adds `messages.bulk-delete`, `community.ban` / `unban` /
+`set-display-name`, `status-text` and `status-emoji` on `member`, the `audit` interface
+(`audit.list`) and the events `member-banned`, `member-unbanned`, `voice-state-updated`,
+`invite-created` and `invite-used`, and changes `message-updated` to carry `message-update`
+(the message, `is-dm` and the text `before` the edit). The `member` record and the `event`
+variant changed, so a host converts both for older bots to their own world's shapes: members
+without the status fields, `message-updated` without `before`, and none of the new events.
+
 ## 1. `local_network`: servers next to the host
 
 Manifest: `capabilities.local_network: ["127.0.0.1:8787", ...]` (≤ 8 entries). Each entry is

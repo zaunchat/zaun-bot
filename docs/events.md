@@ -1,8 +1,8 @@
 # Events
 
 Beyond its own commands and components, a bot can follow what happens in the community:
-messages, reactions, members joining, channels and roles changing, typing, presence, and its
-direct messages. It gets only what its manifest asks for, and some groups need a capability the
+messages, reactions, members joining or being banned, channels and roles changing, typing,
+presence, voice channels, invitations, and its direct messages. It gets only what its manifest asks for, and some groups need a capability the
 owner grants.
 
 ## Asking for events
@@ -22,7 +22,7 @@ members = true   # needed for the members group
 |---|---|---|---|
 | `messages` | `message.created`, `message.updated`, `message.deleted`, `messages.bulk_deleted` | — (with `message_content`, the two deletions always arrive) | `on_message_create`, `on_message_update`, `on_message_delete`, `on_message_delete_bulk` |
 | `reactions` | `reaction.added`, `reaction.removed` | — | `on_reaction_add`, `on_reaction_remove` |
-| `members` | `member.joined`, `member.updated`, `member.left`, `member.removed`, `member.roles_updated`, `member.timed_out` | capability `members` | `on_member_join`, `on_member_update`, `on_member_leave`, `on_removed`, `on_member_roles_update`, `on_member_timeout` |
+| `members` | `member.joined`, `member.updated`, `member.left`, `member.removed`, `member.roles_updated`, `member.timed_out`, `member.banned`, `member.unbanned` | capability `members`; the two ban events only to a bot holding `BAN_MEMBERS` or `VIEW_AUDIT_LOG` | `on_member_join`, `on_member_update`, `on_member_leave`, `on_removed`, `on_member_roles_update`, `on_member_timeout`, `on_member_ban`, `on_member_unban` |
 | `channels` | `channel.created`, `channel.updated`, `channel.deleted`, `channel.reordered` | — | `on_channel_create`, `on_channel_update`, `on_channel_delete` |
 | `roles` | `role.created`, `role.updated`, `role.deleted`, `role.reordered` | — | `on_role_create`, `on_role_update`, `on_role_delete` |
 | `typing` | `signal.typing` | — | `on_typing_start` |
@@ -30,9 +30,25 @@ members = true   # needed for the members group
 | `community` | `community.updated` | — | `on_community_update` |
 | `commands` | `command.updated` | — | `on_commands_update` |
 | `dms` | `dm.created`, `dm.closed` | capability `dms` | `on_dm_open`, `on_dm_close` |
+| `voice` | `voice.joined`, `voice.updated`, `voice.left` | — | `on_voice_state_update` |
+| `invites` | `invite.created`, `invite.used` | capability `members`, and only to a bot holding `MANAGE_INVITES` | `on_invite_create`, `on_invite_use` |
 
 Anything without a typed handler (for example `channel.reordered`) arrives in `on_raw` with
 its wire type and JSON body. A bot only ever sees events for channels it can view.
+
+From `zaun:bot@0.5.0`:
+
+- **Edits carry the old text.** `on_message_update(ctx, before, message, is_dm)` (TypeScript:
+  `messageUpdate`, with `message.before`) gets the text before the edit, kept by the host,
+  only when the bot reads the message whole (capability `message_content`, or the bot's own
+  message, one that mentions it, or a DM); `None` / `undefined` otherwise.
+- **Bans.** A banned member also leaves (`on_member_leave`); `member.banned` adds who banned
+  them (`by`, `None` when the host did) and the reason.
+- **Voice.** The three `voice.*` types are one handler, with the member's voice channel
+  (`None` once they left; a move is a leave, then a join) and their mute and deafen flags.
+  They concern any member in a voice channel the bot can see; the bot's own stay and player
+  are [`on_voice_event`](voice-and-music.md).
+- **Invitations** never carry the invitation's link.
 
 **Message content.** Without the `message_content` capability, message events of other
 members arrive with empty content, no embeds and no attachments, except messages that mention
@@ -115,6 +131,9 @@ export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onT
 | `on_member_join` / `_update` / `_leave` | `memberAdd` / `memberUpdate` / `memberRemove` |
 | `on_removed` | `removed` (this bot was kicked or banned) |
 | `on_member_roles_update` / `on_member_timeout` | `memberRolesUpdate` / `memberTimeout` |
+| `on_member_ban` / `on_member_unban` | `memberBan` / `memberUnban` |
+| `on_voice_state_update` | `voiceStateUpdate` |
+| `on_invite_create` / `on_invite_use` | `inviteCreate` / `inviteUse` |
 | `on_channel_*` / `on_role_*` | `channelCreate` / `channelUpdate` / `channelDelete`, `roleCreate` / `roleUpdate` / `roleDelete` |
 | `on_typing_start`, `on_presence_update` | `typingStart`, `presenceUpdate` |
 | `on_community_update`, `on_commands_update` | `communityUpdate`, `commandsUpdate` |
@@ -130,6 +149,8 @@ Members and messages carry their own actions, in events, interactions (`ctx.memb
 | `member.send(reply)` | `member.send(payload)` | a direct message (capability `dms`) |
 | `member.kick(reason)` | `member.kick(reason?)` | removes them (`KICK_MEMBERS`) |
 | `member.timeout(until, reason)` | `member.timeout(until \| null, reason?)` | times them out (`TIMEOUT_MEMBERS`) |
+| `member.ban(reason, delete_message_seconds)` | `member.ban({ reason?, deleteMessageSeconds? })` | bans them (`BAN_MEMBERS`) |
+| `member.set_display_name(name)` | `member.setDisplayName(name)` | renames them, 1–32 characters (`MANAGE_NICKNAMES`) |
 | `member.add_role(id)` / `remove_role(id)` / `has_role(id)` | `member.roles.add(id)` / `remove(id)` / `has(id)` | roles (`MANAGE_ROLES`) |
 | `member.is_bot()` | `member.bot` | whether it is a bot |
 | `message.reply(reply)` | `message.reply(payload)` | answers in the same channel |
@@ -137,7 +158,9 @@ Members and messages carry their own actions, in events, interactions (`ctx.memb
 | `message.edit(reply)` / `delete()` | `message.edit(payload)` / `delete()` | the bot's own messages (or any, with `MANAGE_MESSAGES`, for delete) |
 
 TypeScript members and messages keep every field of the WIT record (`memberId`,
-`content`, ...) and add discord.js's `id`, `joinedTimestamp` and `createdTimestamp`.
+`content`, ...) and add discord.js's `id`, `joinedTimestamp` and `createdTimestamp`. From `zaun:bot@0.5.0` a
+member also carries its custom status (`status_text`, `status_emoji`; `statusText`,
+`statusEmoji`).
 
 The context offers the same by id, for when you hold only an id:
 
@@ -157,3 +180,29 @@ To see events before the typed handlers, override `on_event(ctx, event)`; call
 Handlers run one at a time, so keep them short; long work blocks the bot's next events and
 interactions. Every call is an ordinary command on the bot's member, checked by the host's
 permission engine.
+
+## Moderation
+
+Bans, bulk deletion and the audit log (`zaun:bot@0.5.0`). Each is a command on the bot's
+member: the host checks the permission and that the bot ranks above the member it acts on.
+
+| Rust | TypeScript | Does |
+|---|---|---|
+| `moderation::ban(id, reason, delete_message_seconds)` | `community.ban(id, { reason?, deleteMessageSeconds? })` | bans (`BAN_MEMBERS`); deletes their messages of the last ≤ 604 800 s |
+| `moderation::unban(id, reason)` | `community.unban(id, reason?)` | lifts a ban; only above whoever banned, so a bot cannot lift its own bans |
+| `moderation::bulk_delete(channel, &ids)` | `messages.bulkDelete(channel, ids)` | deletes many messages (`MANAGE_MESSAGES`), 100 per host call; returns the ids deleted |
+| `moderation::purge(channel, n, filter)`, `ctx.purge(n, filter)` | `messages.purge(channel, n, filter?)` | the `n` newest messages `filter` keeps: reads history 100 at a time and bulk-deletes the matches |
+| `audit::list(before, limit, action, actor)` | `audit.list({ before?, limit?, action?, actor? })` | audit-log entries, newest first (`VIEW_AUDIT_LOG`); never message content |
+
+The raw calls are `community::ban` / `unban` / `set_display_name` and
+`messages::bulk_delete` in Rust; `community.setDisplayName(id, name)` in TypeScript.
+
+```rust
+// `/purge count:20` in a slash command: the invoker's last 20 messages here.
+let me = ctx.member.member_id.clone();
+let _ = ctx.purge(20, |m| m.author_id == me);
+```
+
+```ts
+bot.messages.purge(channelId, 50, (m) => m.authorId === spammer);
+```

@@ -52,6 +52,9 @@ Most discord.js interaction code ports by changing the import and the entry poin
 | `userMention(id)`, `roleMention(id)`, `${member}` | same names; `` `${member}` `` is `<@member_id>` |
 | `message.mentions.users.has(id)`, `message.mentions.has(member)` | `message.mentions.hasMember(id)`, `message.mentions.includes(memberId, roleIds)`, `ctx.mentionsMe(message)` |
 | `client.on('messageCreate')`, `guildMemberAdd`, `guildMemberRemove` | `messageCreate`, `memberAdd`, `memberRemove` (subscribe in the manifest's `events`) |
+| `messageUpdate(old, new)`, `guildBanAdd`, `guildBanRemove`, `voiceStateUpdate`, `inviteCreate` | `messageUpdate` (`message.before` is the old text), `memberBan`, `memberUnban`, `voiceStateUpdate`, `inviteCreate` / `inviteUse` |
+| `guild.members.ban(id, { reason, deleteMessageSeconds })`, `member.ban(..)`, `guild.bans.remove(id)` | `bot.community.ban(id, { reason, deleteMessageSeconds })`, `member.ban(..)`, `bot.community.unban(id, reason)` |
+| `channel.bulkDelete(ids)`, `guild.fetchAuditLogs({ type, user, before, limit })` | `bot.messages.bulkDelete(channelId, ids)` (and `purge`), `bot.audit.list({ action, actor, before, limit })` |
 | `setTimeout` | `bot.timers.after(ms, tag)` + `bot.on('timer')` |
 | `fetch` | `bot.http.fetch(url)` to granted hosts |
 | a database | `bot.storage.getJSON/setJSON` (granted bytes) |
