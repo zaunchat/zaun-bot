@@ -8,9 +8,22 @@
 # last commit CI passed on, so a run cancelled by a newer push never leaves its changes
 # unchecked.
 #
-# Compiled crates are shared between jobs and runs through sccache on Cloudflare R2
-# (zaunchat/.github's rust-cache-r2; without its secrets the jobs build without a cache). Only
-# this workflow uses it: its builds are checked and thrown away. Release builds from nothing.
+# Caches, all on Cloudflare R2 (zaunchat/.github's actions; without their secrets the jobs build
+# without them). Only this workflow uses them: its builds are checked and thrown away, and
+# Release builds from nothing.
+# - sccache (rust-cache-r2): compiled crates, shared between jobs, runs and repositories.
+# - Each job's target directory with only the dependencies in it (r2-output-cache), under an
+#   exact key: Cargo.lock, the manifests, the toolchain and this file. sccache can't keep
+#   proc-macros, build scripts or binaries, and fetching ~150 crates one by one took longer
+#   than the job's own work; with the directory restored, only the workspace's crates build.
+# - The example components and the zbot binary they're packed with, under a hash of exactly
+#   the files they're built from (and this file): a run whose inputs were built before checks
+#   the same bytes again (validate, imports, pack, inspect) without building them.
+# Every object is deleted 7 days after it was written.
+#
+# Dependencies (cargo deny) run when Cargo.lock, a manifest, deny.toml or this file changes,
+# and every day at 05:17 UTC for new advisories and yanked crates (that run checks nothing else
+# and releases nothing).
 name: CI
 
 on:
@@ -18,12 +31,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The daily run and a run by hand never cancel a push's run (Release waits for it).
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -43,6 +59,7 @@ jobs:
       rust: ${{ steps.areas.outputs.rust }}
       ts: ${{ steps.areas.outputs.ts }}
       shell: ${{ steps.areas.outputs.shell }}
+      deps: ${{ steps.areas.outputs.deps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,12 +75,20 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          all() {
-            echo "$1: every check runs."
-            { echo "rust=true"; echo "ts=true"; echo "shell=true"; } >> "$GITHUB_OUTPUT"
+          out() {
+            echo "rust=$1 ts=$2 shell=$3 deps=$4"
+            { echo "rust=$1"; echo "ts=$2"; echo "shell=$3"; echo "deps=$4"; } >> "$GITHUB_OUTPUT"
             exit 0
           }
+          all() {
+            echo "$1: every check runs."
+            out true true true true
+          }
           case "$EVENT" in
+            schedule)
+              echo "The daily run: only the dependencies, for new advisories and yanked crates."
+              out false false false true
+              ;;
             # The merge commit's first parent is the base branch.
             pull_request) base="$(git rev-parse HEAD^1)" ;;
             push)
@@ -79,19 +104,23 @@ jobs:
           mapfile -t files < <(git diff --name-only --no-renames "$base" HEAD)
           echo "${#files[@]} files changed since ${base:0:7}:"
           printf '  %s\n' "${files[@]}"
-          # Anything not listed here runs every check: Rust, Cargo and the WIT feed everything,
-          # and README.md is the SDK crate's readme and goes into the release archives.
-          ts=false shell=false
+          # Anything not listed here runs every check but the dependencies: Rust, Cargo and the
+          # WIT feed everything, and README.md is the SDK crate's readme and goes into the
+          # release archives. The dependencies are checked when the lockfile, a manifest or
+          # deny.toml changes (and daily).
+          rust=false ts=false shell=false deps=false
           for f in "${files[@]}"; do
             case "$f" in
+              .github/workflows/ci.yml) all "$f changed" ;;
+              Cargo.lock | Cargo.toml | */Cargo.toml | deny.toml) deps=true ;;&
+              deny.toml) ;;
               docs/* | AGENTS.md | CLAUDE.md | CONTRIBUTING.md) ;;
               sdk/js/* | examples/ts/* | package.json | package-lock.json) ts=true ;;
               scripts/*.sh) shell=true ;;
-              *) all "$f changed" ;;
+              *) rust=true ts=true shell=true ;;
             esac
           done
-          echo "rust=false ts=$ts shell=$shell"
-          { echo "rust=false"; echo "ts=$ts"; echo "shell=$shell"; } >> "$GITHUB_OUTPUT"
+          out "$rust" "$ts" "$shell" "$deps"
 
   fmt:
     name: Format
@@ -123,6 +152,18 @@ jobs:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - id: target
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
+          path: |
+            target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - name: Clippy, zbot (native)
         run: cargo clippy -p zbot --all-targets --locked -- -D warnings
       - name: Clippy, SDK and examples (wasm32-wasip2)
@@ -142,6 +183,28 @@ jobs:
       - name: The SDK crate publishes on its own (WIT included)
         if: ${{ !cancelled() }}
         run: cargo publish --dry-run -p zaun-bot --target wasm32-wasip2 --locked
+      # Only the dependencies are kept: the workspace's crates are built again in every run.
+      - name: Keep the dependencies only
+        if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
+        run: |
+          # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
+          cargo clean -p zbot -p zaun-bot $EXAMPLES
+          # shellcheck disable=SC2086
+          cargo clean -p zaun-bot $EXAMPLES --target wasm32-wasip2
+          rm -rf target/doc target/wasm32-wasip2/doc target/package
+      - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
+          path: |
+            target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
 
   test:
     name: Test (${{ matrix.os }})
@@ -166,11 +229,46 @@ jobs:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - id: target
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
+          path: |
+            target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - run: cargo test -p zbot --locked
+      - name: Keep the dependencies only
+        if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
+        run: cargo clean -p zbot
+      - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
+          path: |
+            target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
 
   # The Rust and TypeScript examples built and packed as components, with one zbot build. zbot
   # is built in the dev profile: it only packs and builds here, and the release profile's LTO
   # took half a minute (the release builds and ships it that way).
+  #
+  # Each of the three builds (the Rust examples, zbot, the TypeScript examples) is skipped when
+  # R2 holds its outputs for exactly these inputs; the checks after it always run. The keys:
+  # - Rust examples: the SDK, the WIT, the examples, Cargo's files, the toolchain, this file.
+  # - zbot: its crate, Cargo's files, the toolchain, this file.
+  # - TypeScript examples (built by zbot with esbuild and jco from package-lock.json): zbot's
+  #   inputs, the WIT, the JS SDK, the examples, npm's files, Node's version, this file.
   components:
     name: Example components
     needs: changes
@@ -183,22 +281,84 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - id: node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: zaunchat/.github/actions/rust-cache-r2@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: wasm-tools@1.263.0
+      - name: Cache keys
+        id: keys
+        env:
+          RUNNER: ${{ runner.os }}-${{ runner.arch }}
+          NODE: ${{ steps.node.outputs.node-version }}
+          EXAMPLE_INPUTS: >-
+            ${{ hashFiles('crates/zaun-bot/**', 'wit/**', 'examples/rust/**', 'Cargo.toml',
+            'Cargo.lock', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
+          ZBOT_INPUTS: >-
+            ${{ hashFiles('crates/zbot/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
+            '.github/workflows/ci.yml') }}
+          DEPENDENCY_INPUTS: >-
+            ${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml',
+            '.github/workflows/ci.yml') }}
+          TS_INPUTS: >-
+            ${{ hashFiles('crates/zbot/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
+            'wit/**', 'sdk/js/**', 'examples/ts/**', 'package.json', 'package-lock.json',
+            '.github/workflows/ci.yml') }}
+        run: |
+          {
+            echo "examples=examples-$EXAMPLE_INPUTS"
+            echo "zbot=zbot-debug-$RUNNER-$ZBOT_INPUTS"
+            echo "zbot-target=zbot-target-$RUNNER-$DEPENDENCY_INPUTS"
+            echo "ts=ts-examples-$RUNNER-node-$NODE-$TS_INPUTS"
+          } | tee -a "$GITHUB_OUTPUT"
+      - id: examples
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: ${{ steps.keys.outputs.examples }}
+          path: target/wasm32-wasip2/release/example_*.wasm
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - id: zbot
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: ${{ steps.keys.outputs.zbot }}
+          path: target/debug/zbot
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - id: ts
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: ${{ steps.keys.outputs.ts }}
+          path: examples/ts/*/target/bot.wasm
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - if: steps.examples.outputs.hit != 'true' || steps.zbot.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/rust-cache-r2@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
         with:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
-        with:
-          tool: wasm-tools@1.263.0
+
       - name: Build the examples
+        if: steps.examples.outputs.hit != 'true'
         run: |
           # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
           cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
+      - if: steps.examples.outputs.enabled == 'true' && steps.examples.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: ${{ steps.keys.outputs.examples }}
+          path: target/wasm32-wasip2/release/example_*.wasm
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - name: Validate them as components
         run: |
           for wasm in target/wasm32-wasip2/release/*.wasm; do
@@ -207,23 +367,60 @@ jobs:
           done
       - name: Imports are only what a zaun-host provides
         run: scripts/check-imports.sh target/wasm32-wasip2/release/*.wasm
+
+      # zbot: its dependencies from their own cache (zbot's crate is built again).
+      - id: zbot-target
+        if: steps.zbot.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          key: ${{ steps.keys.outputs.zbot-target }}
+          path: |
+            target/debug
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
+      - name: Build zbot
+        if: steps.zbot.outputs.hit != 'true'
+        run: cargo build -p zbot --locked
+      - if: steps.zbot.outputs.enabled == 'true' && steps.zbot.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: ${{ steps.keys.outputs.zbot }}
+          path: target/debug/zbot
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - name: Pack and inspect with zbot
         run: |
-          cargo build -p zbot --locked
           mkdir -p dist
           for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
             target/debug/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
             target/debug/zbot inspect "dist/$ex.zbot"
           done
+
       # One after the other: jco componentize already uses several cores, and side by side the
       # six took longer on a 4-core runner.
       - name: Build the TypeScript examples with zbot
+        if: steps.ts.outputs.hit != 'true'
         run: |
           npm ci
           npm run build
           for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
             target/debug/zbot build "examples/ts/$ex"
           done
+      - if: steps.ts.outputs.enabled == 'true' && steps.ts.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: ${{ steps.keys.outputs.ts }}
+          path: examples/ts/*/target/bot.wasm
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - name: The TypeScript examples import only what a zaun-host provides
         run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
       - name: TypeScript size report
@@ -240,6 +437,24 @@ jobs:
           name: example-bots
           path: dist/*.zbot
           if-no-files-found: error
+
+      # zbot's dependencies only, after everything else used them.
+      - name: Keep zbot's dependencies only
+        if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
+        run: cargo clean -p zbot
+      - if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
+        uses: zaunchat/.github/actions/r2-output-cache@3ff42ab900ab84d812594f50d99c8059f21ae112 # master
+        with:
+          mode: save
+          key: ${{ steps.keys.outputs.zbot-target }}
+          path: |
+            target/debug
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
 
   wit:
     name: WIT
@@ -286,19 +501,25 @@ jobs:
       - name: The npm package contents
         run: npm pack --dry-run -w @zaun/bot
 
+  # cargo-deny's release binary (the action built a Docker image every run). Cargo comes from
+  # the runner's stable toolchain: cargo-deny only reads `cargo metadata`, so the pinned
+  # toolchain isn't installed for it.
   deny:
     name: Dependencies (cargo deny)
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          command: check advisories bans licenses sources
+          tool: cargo-deny@0.22.2
+      - run: cargo deny --all-features --log-level warn check advisories bans licenses sources
 
   shell:
     name: Shell scripts
