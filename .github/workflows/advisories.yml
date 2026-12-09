@@ -1,0 +1,30 @@
+# New security advisories and yanked crates, checked every day against Cargo.lock as it is on
+# main. CI checks the dependencies (licences, bans, sources and advisories) when Cargo.lock, a
+# manifest or deny.toml changes; this catches what was published after. A separate workflow,
+# so its runs never start Release (which follows CI's runs).
+name: Advisories
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: Advisories and yanked crates (cargo deny)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # cargo-deny only reads `cargo metadata`: the runner's stable Cargo will do.
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-deny@0.22.2
+      - run: cargo deny --all-features --log-level warn check advisories

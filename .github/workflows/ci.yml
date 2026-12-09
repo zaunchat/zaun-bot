@@ -21,9 +21,8 @@
 #   the same bytes again (validate, imports, pack, inspect) without building them.
 # Every object is deleted 7 days after it was written.
 #
-# Dependencies (cargo deny) run when Cargo.lock, a manifest, deny.toml or this file changes,
-# and every day at 05:17 UTC for new advisories and yanked crates (that run checks nothing else
-# and releases nothing).
+# Dependencies (cargo deny) run when Cargo.lock, a manifest, deny.toml or this file changes;
+# advisories.yml checks for new advisories and yanked crates every day.
 name: CI
 
 on:
@@ -31,14 +30,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "17 5 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  # The daily run and a run by hand never cancel a push's run (Release waits for it).
+  # A run by hand never cancels a push's run (Release waits for it).
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -89,10 +86,6 @@ jobs:
             out true true true true
           }
           case "$EVENT" in
-            schedule)
-              echo "The daily run: only the dependencies, for new advisories and yanked crates."
-              out false false false true
-              ;;
             # The merge commit's first parent is the base branch.
             pull_request) base="$(git rev-parse HEAD^1)" ;;
             push)
@@ -111,7 +104,7 @@ jobs:
           # Anything not listed here runs every check but the dependencies: Rust, Cargo and the
           # WIT feed everything, and README.md is the SDK crate's readme and goes into the
           # release archives. The dependencies are checked when the lockfile, a manifest or
-          # deny.toml changes (and daily).
+          # deny.toml changes (and daily, by advisories.yml).
           rust=false ts=false shell=false deps=false
           for f in "${files[@]}"; do
             case "$f" in
