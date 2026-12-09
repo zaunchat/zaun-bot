@@ -19,10 +19,11 @@ community. It is a small, signed WebAssembly component that runs **inside your o
   modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know;
   Discord.js-style events (`on_message_create`, `on_member_join`, …) and direct messages.
 
-> Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and
-> `zbot build`/`pack`/`inspect`/`dev` work today, and so does the host side (`zaun-bot-runtime` in
-> [zaun-community](https://github.com/zaunchat/zaun-community)). Package signing is in
-> progress. See [the roadmap](#roadmap).
+> Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and every
+> `zbot` command work today, and so does the host side (`zaun-bot-runtime` in
+> [zaun-community](https://github.com/zaunchat/zaun-community)). Packages are signed with
+> publisher keys. Bot registries are new: `zbot release` and `zbot submit` are ready, and the
+> registries themselves are being set up. See [the roadmap](#roadmap).
 
 ## Install `zbot`
 
@@ -36,7 +37,36 @@ cargo install --git https://github.com/zaunchat/zaun-bot zbot
 
 Each release also carries the example bots as `.zbot` packages and the WIT package.
 
+| Command | What it does |
+|---|---|
+| `zbot new` / `zbot build` | create a bot project, compile it to a component |
+| `zbot check` | check the manifest with the host's rules |
+| `zbot pack` / `zbot inspect` | pack and sign a `.zbot` package; show what it asks for |
+| `zbot keygen` / `zbot sign` / `zbot verify` | make a publisher key; sign a package; run a registry's package checks |
+| `zbot release` / `zbot submit` | prepare a signed release; add it to a registry |
+
+See the [zbot reference](docs/zbot-cli.md).
+
+## Publish your bot
+
+Sign it with your own publisher key, upload it to a GitHub release, and submit it to a bot
+registry with a pull request:
+
+```sh
+zbot keygen                    # once; back the key up
+zbot release --source-repo OWNER/NAME --source-rev "$(git rev-parse HEAD)" \
+  --repo-id "$(gh api repos/OWNER/NAME --jq .id)"
+# upload dist/<app_id>-<version>.zbot to a GitHub release, then, in your fork of the registry:
+zbot submit --registry . --package <file> --url <release download URL> --publisher <handle>
+```
+
+A registry publishes a signed catalog, and hosts and the Zaun app check it before they install
+a listed bot. Read [Publishing to a registry](docs/publishing.md) for every step.
+
 ## 60-second quickstart (TypeScript)
+
+> Not available outside this repository yet: `@zaun/bot` is not published to npm, so
+> `npm install` in a new project fails. Use the Rust quickstart below to publish a bot.
 
 ```sh
 zbot new hello --lang ts && cd hello
@@ -177,6 +207,7 @@ docs/                 guides and references
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
+[Publishing to a registry](docs/publishing.md) · [zbot reference](docs/zbot-cli.md) ·
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md) ·
 [Reviewing posts](docs/review.md) ·
@@ -189,7 +220,8 @@ docs/                 guides and references
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
 - [x] TypeScript SDK `@zaun/bot` (discord.js-style)
-- [ ] `zbot keygen` / `sign` with composite ML-DSA-65 + Ed25519 publisher keys
+- [x] `zbot keygen` / `sign` / `verify` / `check` with composite ML-DSA-65 + Ed25519 publisher keys
+- [x] `zbot release` / `submit` for bot registries
 - [x] `zbot dev`: run a bot in a throwaway local community with a console, reloading on save
 - [x] Voice channels and music (`voice` capability, ADR-0020)
 - [x] Typed events and direct messages (`dms` capability)

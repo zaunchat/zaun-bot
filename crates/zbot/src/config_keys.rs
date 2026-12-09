@@ -22,38 +22,6 @@ pub struct ConfigKey {
 /// The `[config]` table, in key order.
 pub type ConfigTable = BTreeMap<String, ConfigKey>;
 
-/// At most 32 keys: `[a-z0-9_]`, 1-64 bytes, starting with a letter; descriptions 1-200
-/// characters; defaults at most 4 KiB; no default on a secret.
-pub fn check(table: &ConfigTable) -> Result<(), String> {
-    if table.len() > 32 {
-        return Err("at most 32 config keys".to_owned());
-    }
-    for (key, k) in table {
-        let ok = (1..=64).contains(&key.len())
-            && key.starts_with(|c: char| c.is_ascii_lowercase())
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-        if !ok {
-            return Err(format!(
-                "config key `{key}` must be 1-64 of a-z, 0-9 and _, starting with a letter"
-            ));
-        }
-        if !(1..=200).contains(&k.description.chars().count()) {
-            return Err(format!("config.{key}.description must be 1-200 characters"));
-        }
-        if k.default.as_ref().is_some_and(|d| d.len() > 4096) {
-            return Err(format!("config.{key}.default must be at most 4 KiB"));
-        }
-        if k.secret && k.default.is_some() {
-            return Err(format!(
-                "config.{key} is secret, so it cannot have a default: the manifest is public"
-            ));
-        }
-    }
-    Ok(())
-}
-
 /// The table in plain words, one line per key, for `zbot inspect`.
 #[must_use]
 pub fn describe(table: &ConfigTable) -> Vec<String> {
@@ -74,7 +42,7 @@ pub fn describe(table: &ConfigTable) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ConfigKey, ConfigTable, check, describe};
+    use super::{ConfigKey, ConfigTable, describe};
 
     fn key(default: Option<&str>, secret: bool) -> ConfigKey {
         ConfigKey {
@@ -92,7 +60,6 @@ mod tests {
             key(Some("http://127.0.0.1:8787"), false),
         );
         t.insert("api_token".into(), key(None, true));
-        assert!(check(&t).is_ok());
         assert_eq!(
             describe(&t),
             [
@@ -100,13 +67,5 @@ mod tests {
                 "media_server: Where the media server listens (default `http://127.0.0.1:8787`)"
             ]
         );
-        t.insert("leaky".into(), key(Some("hunter2"), true));
-        assert!(check(&t).is_err_and(|e| e.contains("secret")));
-        let mut t = ConfigTable::new();
-        for bad in ["Media", "1st", "", "media-server"] {
-            t.clear();
-            t.insert(bad.into(), key(None, false));
-            assert!(check(&t).is_err(), "{bad}");
-        }
     }
 }

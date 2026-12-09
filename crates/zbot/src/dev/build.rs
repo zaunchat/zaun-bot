@@ -4,7 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::build_cmd::{self, Output};
-use crate::{manifest, package};
+use crate::files::write_atomic;
+use crate::package;
 
 /// Where this run's package goes.
 pub fn package_path() -> PathBuf {
@@ -13,8 +14,8 @@ pub fn package_path() -> PathBuf {
 
 /// Builds the bot in `dir` and packs it unsigned to `out`; the build's output when it fails.
 pub fn build(dir: &Path, out: &Path) -> Result<(), String> {
-    let m = manifest::load(dir)?;
     let component = build_cmd::compile(dir, Output::Captured)?;
-    package::write_unsigned(&m, &component, out)?;
+    let built = package::build(dir, Some(component), None).map_err(|f| f.to_string())?;
+    write_atomic(out, &built.bytes).map_err(|f| f.to_string())?;
     Ok(())
 }

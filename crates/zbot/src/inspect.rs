@@ -2,102 +2,68 @@
 
 use std::path::Path;
 
-use crate::manifest::{self, Manifest};
-use crate::package::{self, PUBLIC_KEY_LEN, Reader};
+use zaun_community_protocol::signed::{parse_package, verify_package};
+use zaun_registry::signing::package_diagnostic;
+use zaun_registry::spec::limits::PACKAGE_BYTES_MAX;
+use zaun_registry::spec::{KeyId, to_hex};
+use zaun_registry::{Diagnostic, ErrorCode};
+
+use crate::files::read_capped;
+use crate::hostcheck;
+use crate::manifest::Manifest;
+use crate::output::{Failure, Outcome, Report};
 use crate::perms;
 
-/// The signed header's fields.
-struct Header {
-    app_id: String,
-    version: String,
-    publisher_key: Vec<u8>,
-    world: String,
-    manifest_sha3: [u8; 32],
-    component_sha3: [u8; 32],
-    created_at: u64,
-}
-
-fn text(r: &mut Reader<'_>) -> Result<String, String> {
-    String::from_utf8(r.bytes(256)?.to_vec()).map_err(|_| "header text is not UTF-8".to_owned())
-}
-
-fn array<const N: usize>(r: &mut Reader<'_>) -> Result<[u8; N], String> {
-    r.take(N)?
-        .try_into()
-        .map_err(|_| "truncated header".to_owned())
-}
-
-fn header(bytes: &[u8]) -> Result<Header, String> {
-    let mut r = Reader(bytes);
-    if r.take(1)? != [0x01] || text(&mut r)? != "zaun-bot/v1" {
-        return Err("unknown header format".to_owned());
-    }
-    let h = Header {
-        app_id: text(&mut r)?,
-        version: text(&mut r)?,
-        publisher_key: r.take(PUBLIC_KEY_LEN)?.to_vec(),
-        world: text(&mut r)?,
-        manifest_sha3: array(&mut r)?,
-        component_sha3: array(&mut r)?,
-        created_at: u64::from_be_bytes(array(&mut r)?),
-    };
-    if !r.0.is_empty() {
-        return Err("trailing bytes in the header".to_owned());
-    }
-    Ok(h)
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-/// `zbot inspect`.
-pub fn run(path: &Path) -> Result<(), String> {
-    let file = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let pkg = package::read(&file)?;
-    let h = header(&pkg.header)?;
-    if package::sha3(&pkg.manifest) != h.manifest_sha3
-        || package::sha3(&pkg.component) != h.component_sha3
-    {
-        return Err("hash mismatch: the package was modified after it was built".to_owned());
-    }
-    let m: Manifest =
-        serde_json::from_slice(&pkg.manifest).map_err(|e| format!("manifest: {e}"))?;
-    manifest::check(&m)?;
-    if m.app_id != h.app_id || m.version != h.version {
-        return Err("the manifest does not match the signed header".to_owned());
-    }
-    let unsigned = pkg.signature.iter().all(|b| *b == 0);
-    println!("{} {} ({})", m.name, m.version, m.app_id);
+/// `zbot inspect`. Unsigned development packages are shown too, and said to be unsigned.
+pub fn run(path: &Path) -> Outcome {
+    let at = path.display().to_string();
+    let file = read_capped(path, PACKAGE_BYTES_MAX)?;
+    let pkg = parse_package(&file)
+        .and_then(|p| verify_package(p, true))
+        .map_err(|e| package_diagnostic(&e).in_file(&at))?;
+    hostcheck::manifest(&pkg.manifest).map_err(|d| d.in_file(&at))?;
+    let m: Manifest = serde_json::from_slice(&pkg.manifest).map_err(|e| {
+        Diagnostic::error(ErrorCode::Manifest, format!("manifest: {e}")).in_file(&at)
+    })?;
+    let h = &pkg.header;
+    let mut r = Report::default();
+    r.line(format!("{} {} ({})", m.name, m.version, m.app_id));
     if let Some(d) = &m.description {
-        println!("  {d}");
+        r.line(format!("  {d}"));
     }
-    println!("  world      {}", h.world);
-    println!(
+    r.line(format!("  world      {}", h.world));
+    r.line(format!(
         "  component  {} KiB, sha3-256 {}",
         pkg.component.len() / 1024,
-        hex(&h.component_sha3)
-    );
-    println!("  built at   {} ms", h.created_at);
-    if unsigned {
-        println!("  signature  NONE (development package; hosts refuse it unless allow_unsigned)");
-    } else {
-        println!(
-            "  publisher  key sha3 {} (signature not verified by zbot yet)",
-            hex(&package::sha3(&h.publisher_key))
-        );
+        to_hex(&h.component_sha3)
+    ));
+    let day = crate::clock::date_of(h.created_at / 86_400_000)
+        .map_or_else(|_| format!("{} ms", h.created_at), |d| format!("{d} (UTC)"));
+    r.line(format!("  built at   {day}"));
+    match pkg.publisher {
+        None => {
+            r.line("  signature  NONE (development package; hosts refuse it unless allow_unsigned)")
+        }
+        Some(id) => r.line(format!(
+            "  signature  valid, by publisher key {}",
+            KeyId(id)
+        )),
     }
-    println!("\nIf granted everything it asks for, this bot can:");
-    for line in wants(&m)? {
-        println!("  - {line}");
+    r.line("");
+    r.line("If granted everything it asks for, this bot can:");
+    for line in wants(&m)
+        .map_err(|e| Failure::from(Diagnostic::error(ErrorCode::Manifest, e).in_file(&at)))?
+    {
+        r.line(format!("  - {line}"));
     }
     if !m.config.is_empty() {
-        println!("\nSettings the owner sets (zaun-host bot config):");
+        r.line("");
+        r.line("Settings the owner sets (zaun-host bot config):");
         for line in crate::config_keys::describe(&m.config) {
-            println!("  - {line}");
+            r.line(format!("  - {line}"));
         }
     }
-    Ok(())
+    Ok(r)
 }
 
 /// The manifest's request in plain words.

@@ -15,9 +15,18 @@ pub enum Output {
     Captured,
 }
 
+/// `cmd` without the signing key variables: a build tool never sees a key.
+pub(crate) fn keyless(cmd: &mut Command) -> &mut Command {
+    cmd.env_remove(zaun_registry::keys::ZBOT_SIGNING_KEY)
+        .env_remove(zaun_registry::keys::ZREG_SIGNING_KEY)
+}
+
 pub(crate) fn status(cmd: &mut Command, output: Output) -> Result<(), String> {
+    keyless(cmd);
     let program = cmd.get_program().to_string_lossy().into_owned();
-    let spawn_err = |e: std::io::Error| format!("cannot run {program}: {e}");
+    let spawn_err = |e: std::io::Error| {
+        format!("cannot run {program}: {e}; install it, or check that it is on PATH")
+    };
     if output == Output::Shown {
         let st = cmd.status().map_err(spawn_err)?;
         return if st.success() {
@@ -42,7 +51,7 @@ pub(crate) fn status(cmd: &mut Command, output: Output) -> Result<(), String> {
 /// Builds the bot in `dir` and returns the component path.
 pub fn run(dir: &Path) -> Result<PathBuf, String> {
     let out = compile(dir, Output::Shown)?;
-    println!("built {}", out.display());
+    crate::stdio::out(&format!("built {}", out.display()));
     Ok(out)
 }
 
@@ -84,11 +93,15 @@ pub fn output(dir: &Path) -> Result<PathBuf, String> {
 
 /// Cargo's target directory for `dir` (a workspace member builds into the workspace's).
 fn target_dir(dir: &Path) -> Result<PathBuf, String> {
-    let out = Command::new("cargo")
+    let out = keyless(&mut Command::new("cargo"))
         .args(["metadata", "--format-version", "1", "--no-deps"])
         .current_dir(dir)
         .output()
-        .map_err(|e| format!("cannot run cargo: {e}"))?;
+        .map_err(|e| {
+            format!(
+                "cannot run cargo: {e}; install Rust (https://rustup.rs), or pass --component PATH"
+            )
+        })?;
     let meta: serde_json::Value =
         serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     meta["target_directory"]

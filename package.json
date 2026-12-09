@@ -6,5 +6,9 @@
     "build": "npm run build -w @zaun/bot",
     "test": "npm test -w @zaun/bot",
     "typecheck": "npm run build -w @zaun/bot && npm run typecheck --workspaces --if-present"
+  },
+  "overrides": {
+    "tar": "8.1.2",
+    "minimatch": "11.0.10"
   }
 }

@@ -1,5 +1,10 @@
 # Getting started (TypeScript)
 
+> **Not available yet.** `@zaun/bot` is not published to npm, so `npm install` in a new
+> project fails, and a TypeScript bot cannot be built, released or published with the steps
+> below. Use the Rust SDK until the package is published. Inside the zaun-bot repository,
+> the examples build against `sdk/js` directly.
+
 `@zaun/bot` is the TypeScript SDK. Its API follows discord.js: builders such as
 `SlashCommandBuilder`, `ButtonBuilder` and `ModalBuilder`, and interactions with `reply`,
 `deferReply`, `showModal` and `followUp`. Your bot is bundled with esbuild and compiled with
@@ -100,6 +105,10 @@ A TypeScript bot's component is about 24 MB, because the JavaScript engine (Star
 inside it. A host compiles it once (about 10–15 s) and caches the result; warm calls take tens of
 microseconds. jco is run with `--disable http --disable fetch-event`, because a Zaun host gives
 bots no `wasi:http` (network goes through `bot.http`).
+
+Unsigned packages are for development: a host loads them only with `allow_unsigned = true`.
+Sign with a publisher key for anything you share: `zbot keygen` once, then `zbot pack` signs.
+To list the bot in a registry, see [Publishing to a registry](publishing.md).
 
 ## 4b. Try it locally: `zbot dev`
 

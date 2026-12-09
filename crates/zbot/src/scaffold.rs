@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::Lang;
+use crate::stdio;
 
 const RUST_LIB: &str = r#"use zaun_bot::prelude::*;
 
@@ -39,7 +40,8 @@ bot.command(
 export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
 "#;
 
-/// Exact versions, as tested with this `zbot`.
+/// Exact versions, as tested with this `zbot`. The overrides lift tar and minimatch, which
+/// componentize-js and jco pull in, past their security advisories.
 const TS_PACKAGE: &str = r#"{
   "name": "NAME",
   "private": true,
@@ -56,6 +58,10 @@ const TS_PACKAGE: &str = r#"{
     "@bytecodealliance/jco": "1.43.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
+  },
+  "overrides": {
+    "tar": "^8.1.2",
+    "minimatch": "^11.0.10"
   }
 }
 "#;
@@ -73,17 +79,37 @@ const TS_CONFIG: &str = r#"{
 }
 "#;
 
-fn manifest(name: &str) -> String {
+/// The app id `zbot new` writes without `--app-id`: a placeholder under an example domain,
+/// which `zbot check` and `zbot release` warn about until it is changed.
+fn default_app_id(name: &str) -> String {
     format!(
-        "app_id = \"com.example.{id}\"\nversion = \"0.1.0\"\nname = \"{name}\"\n\
+        "com.example.{}",
+        name.to_ascii_lowercase()
+            .replace(|c: char| !c.is_ascii_alphanumeric(), "-")
+    )
+}
+
+fn manifest(name: &str, app_id: &str) -> String {
+    format!(
+        "# Before you publish, set app_id to io.github.<your GitHub login>.<name>, or to a\n\
+         # domain you own: a registry refuses com.example.\napp_id = \"{app_id}\"\nversion = \"0.1.0\"\nname = \"{name}\"\n\
          description = \"A new Zaun bot.\"\npermissions = [\"VIEW_CHANNEL\", \"SEND_MESSAGES\"]\n\n\
          [capabilities]\n# message_content = true   # read every message (privileged)\n\
          # review = true   # hold each post until on_review allows it (privileged)\n\
          # network = [\"api.example.com\"]   # the host's address is visible to these servers\n",
-        id = name
-            .to_ascii_lowercase()
-            .replace(|c: char| !c.is_ascii_alphanumeric(), "-"),
     )
+}
+
+/// `name` quoted for a POSIX shell when it needs it.
+fn shell_word(name: &str) -> String {
+    if name
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"-_./".contains(&b))
+    {
+        name.to_owned()
+    } else {
+        format!("'{}'", name.replace('\'', "'\\''"))
+    }
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
@@ -94,34 +120,47 @@ fn write(path: &Path, text: &str) -> Result<(), String> {
 }
 
 /// `zbot new`.
-pub fn run(name: &str, lang: Lang) -> Result<(), String> {
+pub fn run(name: &str, lang: Lang, app_id: Option<&str>) -> Result<(), String> {
     let dir = Path::new(name);
     if dir.exists() {
         return Err(format!("{name} already exists"));
     }
-    write(&dir.join("zaun-bot.toml"), &manifest(name))?;
+    let app_id = app_id.map_or_else(|| default_app_id(name), str::to_owned);
+    write(&dir.join("zaun-bot.toml"), &manifest(name, &app_id))?;
+    let cd = shell_word(name);
+    let next = format!(
+        "Next: `cd {cd} && zbot build`, then `zbot keygen` once, and `zbot release` to pack, sign and check it (docs/publishing.md)."
+    );
     match lang {
         Lang::Rust => {
             let cargo = format!(
                 "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n\
                  [lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\n\
                  zaun-bot = {{ git = \"https://github.com/zaunchat/zaun-bot\" }}\n\n\
-                 [profile.release]\nopt-level = \"s\"\nlto = true\nstrip = true\n"
+                 [profile.release]\nopt-level = \"s\"\nlto = true\nstrip = true\n\n\
+                 # Its own workspace, so it builds inside another Cargo workspace too.\n[workspace]\n"
             );
             write(&dir.join("Cargo.toml"), &cargo)?;
             write(&dir.join("src/lib.rs"), RUST_LIB)?;
+            write(&dir.join(".gitignore"), "target/\ndist/\n*.zbot\n*.key\n")?;
         }
         Lang::Ts => {
             write(&dir.join("package.json"), &TS_PACKAGE.replace("NAME", name))?;
             write(&dir.join("tsconfig.json"), TS_CONFIG)?;
             write(&dir.join("src/index.ts"), TS_BOT)?;
-            write(&dir.join(".gitignore"), "node_modules/\ntarget/\n*.zbot\n")?;
-            println!(
-                "created {name}: `cd {name} && npm install && zbot build && zbot pack --unsigned`"
+            write(
+                &dir.join(".gitignore"),
+                "node_modules/\ntarget/\ndist/\n*.zbot\n*.key\n",
+            )?;
+            stdio::out(&format!("created {name}"));
+            stdio::out(
+                "The TypeScript SDK (@zaun/bot) is not published to npm yet, so `npm install` cannot fetch it; see docs/getting-started-ts.md.",
             );
+            stdio::out(&next);
             return Ok(());
         }
     }
-    println!("created {name}: `cd {name} && zbot build && zbot pack --unsigned`");
+    stdio::out(&format!("created {name} (app id {app_id})"));
+    stdio::out(&next);
     Ok(())
 }
