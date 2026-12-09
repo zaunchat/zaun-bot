@@ -215,13 +215,15 @@ jobs:
             target/debug/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
             target/debug/zbot inspect "dist/$ex.zbot"
           done
-      # Side by side: each is a few seconds of jco componentize on one core.
+      # One after the other: jco componentize already uses several cores, and side by side the
+      # six took longer on a 4-core runner.
       - name: Build the TypeScript examples with zbot
         run: |
           npm ci
           npm run build
-          printf '%s\n' ping poll-buttons feedback-modal music welcome-dm word-filter |
-            xargs -P "$(nproc)" -I '{}' target/debug/zbot build 'examples/ts/{}'
+          for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
+            target/debug/zbot build "examples/ts/$ex"
+          done
       - name: The TypeScript examples import only what a zaun-host provides
         run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
       - name: TypeScript size report
