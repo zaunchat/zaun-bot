@@ -1,25 +1,60 @@
-# A release from a `v*` tag: zbot for Linux (static musl), macOS and Windows with SHA-256 sums,
-# the example bots as components and unsigned `.zbot` packages, and the WIT package, as a
-# GitHub release with a build provenance attestation for every archive and package. The SDK crate goes to
-# crates.io only when the repository variable PUBLISH_CRATES is "true" (and the
-# CARGO_REGISTRY_TOKEN secret is set); the TypeScript SDK goes to npm only when PUBLISH_NPM is
-# "true" (and the NPM_TOKEN secret is set). Run it by hand to build everything without
-# releasing.
+# Releases of zaun-bot: zbot for Linux (static musl), macOS and Windows with SHA-256 sums, the
+# example bots as components and unsigned `.zbot` packages, and the WIT package, as a GitHub
+# release with a build provenance attestation for every archive and package, and notes written
+# by Workers AI (zaunchat/.github's release-notes; a plain list of the commits when no model
+# answers).
 #
-# No job uses a cache: a release builds from a clean runner, so a poisoned cache from another
+# - Dev: every push to main whose CI passes is a prerelease, `v<next patch>-dev.<run number>`,
+#   when anything but prose (`*.md`, docs/) changed since the last release. The version is
+#   written into the manifests for the build only, never committed. The newest 10 dev releases
+#   are kept.
+# - Stable: run this workflow by hand on main (the maintainer only, and only when CI passed on
+#   main's HEAD) with a bump or an exact version. It commits `release: zaun-bot <version>` and
+#   the tag, pushes both at once (nothing happens if main moved), then builds the tag.
+#   `dry-run` shows the version and the notes and pushes, builds and publishes nothing.
+#
+# Pushing a tag by hand releases nothing. The SDK crate goes to crates.io (stable only) when the
+# repository variable PUBLISH_CRATES is "true" (and the CARGO_REGISTRY_TOKEN secret is set); the
+# TypeScript SDK goes to npm (stable only, never a dev version) when PUBLISH_NPM is "true" (and
+# the NPM_TOKEN secret is set).
+#
+# No job saves a cache: a release builds from a clean runner, so a poisoned cache from another
 # workflow cannot reach a released file. Matrix values and other expressions reach scripts
 # through `env:` only.
 name: Release
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+    && format('Stable release ({0}){1}', inputs.version || inputs.bump, inputs.dry-run && ', dry run' || '')
+    || 'Dev release' }}
 
 on:
-  push:
-    tags: ["v*"]
+  # Only CI runs of pushes to main release (prepare's condition), so only code already on main
+  # is built here, never a pull request's.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the latest release's version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: An exact version instead (X.Y.Z, no `v`); overrides bump
+        type: string
+        default: ""
+      dry-run:
+        description: Show the version and the notes; push, build and publish nothing
+        type: boolean
+        default: false
 
 permissions: {}
 
+# One release at a time: a dev release waits for a stable one, and the other way round.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-zaun-bot
   cancel-in-progress: false
 
 defaults:
@@ -33,17 +68,63 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  version:
-    name: Tag matches the workspace version
-    if: startsWith(github.ref, 'refs/tags/v')
+  # Decides the channel, the version and the commit, and writes the notes. A stable release's
+  # commit and tag are made and pushed here, before anything is built, so every job below builds
+  # one commit, which main already holds.
+  prepare:
+    name: Version and notes
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+       && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write # a stable release's commit and tag
+      actions: read # CI's runs on main's HEAD
+    env:
+      CHANNEL: ${{ github.event_name == 'workflow_dispatch' && 'stable' || 'dev' }}
+      # workflow_run's github.sha is main's HEAD, not the commit CI passed on.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DRY_RUN: ${{ inputs.dry-run == true }}
+    outputs:
+      skip: ${{ steps.changed.outputs.skip == 'true' }}
+      channel: ${{ env.CHANNEL }}
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      previous: ${{ steps.v.outputs.previous }}
+      sha: ${{ steps.push.outputs.sha || env.SHA }}
     steps:
+      # A failing step, not a job condition, so a dispatch by anyone else is red, not skipped.
+      - name: Only the maintainer makes a stable release
+        if: github.event_name == 'workflow_dispatch' && github.actor != 'abdulrahman1s'
+        env:
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "::error::Only abdulrahman1s makes a stable release ($ACTOR started this run)."
+          exit 1
+
+      # Full history and tags: the version comes from the tags, the notes from the commits since
+      # the last one. Credentials only where a stable release pushes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run != true }}
+
+      - name: CI passed on main's HEAD
+        if: env.CHANNEL == 'stable'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state=$(gh run list --workflow ci.yml --commit "$SHA" --limit 1 --json status,conclusion \
+            --jq '.[0] // {status: "never run"} | if .status == "completed" then .conclusion else .status end')
+          if [[ "$state" != success ]]; then
+            echo "::error::The latest CI run on main's HEAD ($SHA) is '$state', not success: no stable release from a red main. (A docs-only commit starts no CI: run CI on main by hand first.)"
+            exit 1
+          fi
 
       # A [patch] table builds a dependency from a sibling checkout of a moving branch, which
       # nothing in this commit pins. Released files must come from Cargo.lock alone.
@@ -55,20 +136,169 @@ jobs:
             exit 1
           fi
 
+      # Prose (READMEs, docs/) alone makes no dev release. Compared with the latest release on
+      # main's history, dev or stable.
+      - name: Anything to release
+        id: changed
+        if: env.CHANNEL == 'dev'
+        run: |
+          set -euo pipefail
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA" 2>/dev/null || true)
+          if [[ -n "$last" ]] && git diff --quiet "$last" "$SHA" -- . ':(exclude)*.md' ':(exclude)docs/**'; then
+            echo "::notice::Nothing but prose changed since $last: no dev release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A stable release also writes the version (Cargo.toml, Cargo.lock, sdk/js/package.json);
+      # a dry run too, to show what the release commit would change.
+      - uses: zaunchat/.github/actions/release-version@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+        id: v
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          mode: ${{ env.CHANNEL }}
+          tag-prefix: v
+          files: |
+            Cargo.toml#workspace.package
+            sdk/js/package.json
+          bump: ${{ inputs.bump }}
+          version: ${{ inputs.version }}
+          apply: ${{ env.CHANNEL == 'stable' }}
+
+      - uses: zaunchat/.github/actions/release-notes@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+        id: notes
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          product: zaun-bot
+          version: ${{ steps.v.outputs.version }}
+          tag: ${{ steps.v.outputs.tag }}
+          previous: ${{ steps.v.outputs.previous }}
+          channel: ${{ env.CHANNEL }}
+          sha: ${{ env.SHA }}
+          context: >-
+            zaun-bot is the WIT interface for Zaun bots (sandboxed WebAssembly components that
+            run inside a zaun-host), their Rust and TypeScript SDKs, and zbot, the tool that
+            builds, packs, inspects and runs them. The release's assets: zbot for Linux (static
+            musl, x86_64 and aarch64), macOS (x86_64 and aarch64) and Windows (x86_64), each with
+            a .sha256 file; the example bots (Rust and TypeScript) as unsigned .zbot packages; and
+            the WIT package as a tarball. Each archive and package has a build provenance
+            attestation.
+          cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+
+      # The SDK's other pins: the TS examples, package-lock.json and `zbot new --ts`.
+      - name: The SDK's other pins
+        if: env.CHANNEL == 'stable'
+        run: node scripts/sync-sdk-version.mjs --scaffold
+
+      - name: Commit, tag and push
+        id: push
+        if: env.CHANNEL == 'stable' && env.DRY_RUN != 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -q -m "release: zaun-bot $VERSION"
+          git tag -a "$TAG" -m "zaun-bot $VERSION"
+          # Both or neither: if main moved since this run started, the push is refused whole.
+          git push --atomic origin HEAD:main "$TAG"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          name: release-notes
+          path: ${{ steps.notes.outputs.file }}
+          if-no-files-found: error
+
+      - name: Summary
+        if: steps.changed.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          PREVIOUS: ${{ steps.v.outputs.previous }}
+          NOTES: ${{ steps.notes.outputs.file }}
+          MODEL: ${{ steps.notes.outputs.model }}
+        run: |
+          set -euo pipefail
+          dry=""; [[ "$DRY_RUN" == true ]] && dry=", dry run"
+          {
+            echo "## zaun-bot $VERSION ($CHANNEL$dry)"
+            echo
+            echo "From \`${SHA:0:7}\`; the last stable release is ${PREVIOUS:-none}. Notes by ${MODEL:-the plain list (no model answered)}."
+            if [[ "$CHANNEL" == stable ]]; then
+              echo
+              if [[ "$DRY_RUN" == true ]]; then
+                echo "Dry run: nothing was pushed or built. The release commit would change:"
+                echo; echo '```'; git diff --stat; echo '```'
+              else
+                echo "Pushed \`release: zaun-bot $VERSION\` and its tag:"
+                echo; echo '```'; git show --stat --format= HEAD; echo '```'
+              fi
+            fi
+            echo
+            echo "### Notes"
+            echo
+            cat "$NOTES"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The release's version where the build reads it: the workspace and every pin of the SDK.
+  version:
+    name: The workspace version is the release's
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true' && inputs.dry-run != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: zaunchat/.github/actions/release-version@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+        if: needs.prepare.outputs.channel == 'dev'
+        with:
+          mode: set
+          files: |
+            Cargo.toml#workspace.package
+            sdk/js/package.json
+          version: ${{ env.VERSION }}
+          apply: "true"
+      - if: needs.prepare.outputs.channel == 'dev'
+        run: node scripts/sync-sdk-version.mjs
       - name: Compare
         run: |
           set -euo pipefail
-          version=$(cargo metadata --no-deps --format-version 1 \
+          crate=$(cargo metadata --locked --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "zaun-bot") | .version')
-          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
-            echo "::error::The tag is $GITHUB_REF_NAME but the workspace version is $version."
+          if [[ "$crate" != "$VERSION" ]]; then
+            echo "::error::The release is $VERSION but the workspace version is $crate."
+            exit 1
+          fi
+          sdk=$(jq -r .version sdk/js/package.json)
+          if [[ "$sdk" != "$VERSION" ]]; then
+            echo "::error::The release is $VERSION but @zaun/bot is $sdk."
+            exit 1
+          fi
+          if ! jq -e --arg v "$VERSION" '[.packages | to_entries[] | select(.key | startswith("examples/ts/"))
+              | .value.dependencies["@zaun/bot"]] | all(. == $v)' package-lock.json > /dev/null; then
+            echo "::error::package-lock.json pins the TypeScript examples to another @zaun/bot than $VERSION."
             exit 1
           fi
 
-  # No Rust cache here: these targets are built only on tags, and a tag's caches are visible to
-  # no other tag. Both macOS targets build in one job, as macOS runners are the scarce ones.
+  # No Rust cache here: these release builds share nothing with CI's. Both macOS targets build
+  # in one job, as macOS runners are the scarce ones.
   zbot:
     name: zbot (${{ matrix.name }})
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true' && inputs.dry-run != true
     strategy:
       fail-fast: false
       matrix:
@@ -83,10 +313,26 @@ jobs:
       contents: read
     env:
       TARGETS: ${{ matrix.targets }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
+      # Windows checks out with CRLF line endings, in which release-version finds no version.
+      - name: LF line endings for the version tool
+        if: needs.prepare.outputs.channel == 'dev' && runner.os == 'Windows'
+        run: perl -pi -e 's/\r$//' Cargo.toml Cargo.lock sdk/js/package.json
+      - uses: zaunchat/.github/actions/release-version@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+        if: needs.prepare.outputs.channel == 'dev'
+        with:
+          mode: set
+          files: |
+            Cargo.toml#workspace.package
+            sdk/js/package.json
+          version: ${{ env.VERSION }}
+          apply: "true"
       - name: musl tools
         if: contains(matrix.targets, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
@@ -103,10 +349,14 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           for target in $TARGETS; do
-            name="zbot-${GITHUB_REF_NAME}-$target"
+            name="zbot-${TAG}-$target"
             exe=zbot; [[ "$target" == *windows* ]] && exe=zbot.exe
             bin="target/$target/release/$exe"
-            "./$bin" --version || "./$bin" --help > /dev/null
+            said=$("./$bin" --version)
+            if [[ "$said" != "zbot $VERSION" ]]; then
+              echo "::error::$bin says '$said', not 'zbot $VERSION'."
+              exit 1
+            fi
             mkdir -p "dist/$name"
             cp "$bin" README.md crates/zbot/LICENSE "dist/$name/"
             if [[ "$exe" == zbot.exe ]]; then
@@ -126,16 +376,34 @@ jobs:
 
   examples:
     name: Example bots and WIT
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true' && inputs.dry-run != true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
+      - uses: zaunchat/.github/actions/release-version@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+        if: needs.prepare.outputs.channel == 'dev'
+        with:
+          mode: set
+          files: |
+            Cargo.toml#workspace.package
+            sdk/js/package.json
+          version: ${{ env.VERSION }}
+          apply: "true"
+      # So that `npm ci` links the workspace's own SDK, now at the dev version.
+      - if: needs.prepare.outputs.channel == 'dev'
+        run: node scripts/sync-sdk-version.mjs
       # Restores the cache CI's components job saves on main (the same builds, the same env);
-      # a tag saves nothing, since no later run could restore it.
+      # saves nothing.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: examples
@@ -158,12 +426,12 @@ jobs:
           cargo build --release --locked -p zbot
           mkdir -p dist
           for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
-            target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/example-$ex-${GITHUB_REF_NAME}.zbot"
+            target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/example-$ex-${TAG}.zbot"
             target/release/zbot build "examples/ts/$ex"
-            target/release/zbot pack "examples/ts/$ex" --unsigned -o "dist/example-ts-$ex-${GITHUB_REF_NAME}.zbot"
+            target/release/zbot pack "examples/ts/$ex" --unsigned -o "dist/example-ts-$ex-${TAG}.zbot"
           done
           scripts/check-imports.sh examples/ts/*/target/bot.wasm
-          tar -czf "dist/zaun-bot-wit-${GITHUB_REF_NAME}.tar.gz" wit
+          tar -czf "dist/zaun-bot-wit-${TAG}.tar.gz" wit
           (cd dist && sha256sum ./*.zbot ./*.tar.gz > examples-and-wit.sha256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -173,19 +441,27 @@ jobs:
 
   release:
     name: GitHub release
-    needs: [version, zbot, examples]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare, version, zbot, examples]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write # create the release
+      contents: write # create the release (and a dev release's tag)
       id-token: write # sign the provenance attestation
       attestations: write # store the attestation
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ${{ runner.temp }}/dist
+          pattern: zbot-*
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/dist
+          name: examples-and-wit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/notes
+          name: release-notes
 
       - name: Check the sums
         working-directory: ${{ runner.temp }}/dist
@@ -200,24 +476,51 @@ jobs:
             ${{ runner.temp }}/dist/*.zbot
 
       # With files given, `gh release create` makes a draft, uploads each file, then
-      # publishes, so an immutable release locks with every file in place.
+      # publishes, so an immutable release locks with every file in place. A dev release's tag
+      # is made here, on the commit CI passed; a stable one's was pushed with its commit.
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           set -euo pipefail
-          prerelease=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            prerelease=(--prerelease)
+          if [[ "$CHANNEL" == dev ]]; then
+            channel=(--target "$SHA" --prerelease --latest=false)
+          else
+            channel=(--verify-tag --latest)
           fi
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/* \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "zaun-bot $GITHUB_REF_NAME" "${prerelease[@]}"
+          gh release create "$TAG" "$RUNNER_TEMP"/dist/* \
+            --repo "$GITHUB_REPOSITORY" "${channel[@]}" \
+            --title "zaun-bot $TAG" --notes-file "$RUNNER_TEMP/notes/release-notes.md"
+
+  prune:
+    name: Keep the newest 10 dev releases
+    needs: [prepare, release]
+    if: needs.prepare.outputs.channel == 'dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # delete releases and their tags
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release list --limit 1000 --json tagName,createdAt --jq '
+            [.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-dev\\.[0-9]+$"))]
+            | sort_by(.createdAt) | reverse | .[10:][] | .tagName' |
+          while read -r tag; do
+            # The release goes first; a tag a ruleset protects may stay.
+            gh release delete "$tag" --yes --cleanup-tag || echo "::warning::$tag: the release or its tag was not deleted."
+          done
 
   crates-io:
     name: Publish the SDK to crates.io
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_CRATES == 'true'
+    needs: [prepare, release]
+    if: needs.prepare.outputs.channel == 'stable' && vars.PUBLISH_CRATES == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: crates-io
@@ -226,6 +529,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.tag }}
           persist-credentials: false
       # A token for now: crates.io trusted publishing can only be set up once the crate
       # exists there, so the first publish needs one.
@@ -233,10 +537,11 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
+  # Stable releases only: a dev version never reaches npm.
   npm:
     name: Publish the TypeScript SDK to npm
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_NPM == 'true'
+    needs: [prepare, release]
+    if: needs.prepare.outputs.channel == 'stable' && vars.PUBLISH_NPM == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: npm
@@ -246,6 +551,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
@@ -253,12 +559,14 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: npm ci
-      - name: The package version is the tag
+      - name: The package version is the release's
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
           version=$(node -p "require('./sdk/js/package.json').version")
-          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
-            echo "::error::The tag is $GITHUB_REF_NAME but @zaun/bot is $version."
+          if [[ "$version" != "$VERSION" ]]; then
+            echo "::error::The release is $VERSION but @zaun/bot is $version."
             exit 1
           fi
       - run: npm publish -w @zaun/bot --provenance --access public

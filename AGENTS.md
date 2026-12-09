@@ -95,15 +95,21 @@ must stay one.
   example components built, validated, import-checked, packed and inspected (uploaded as the
   `example-bots` artifact); the WIT parses; the SDK publishes dry-run; `jco types` generates
   TypeScript from the WIT; rustdoc with `-D warnings`; `cargo deny` (`deny.toml`); shellcheck.
-- `.github/workflows/release.yml`: push a tag `vX.Y.Z` equal to the workspace version. It
-  builds `zbot` for Linux (static musl, x86_64 and aarch64), macOS (x86_64, aarch64) and
-  Windows with SHA-256 sums, the example bots as unsigned `.zbot` packages, and the WIT as a
-  tarball, then makes a GitHub release (`-rc`/`-beta` tags are prereleases) with a build
-  provenance attestation for every archive and package. It refuses a tag while `Cargo.toml` has a `[patch]`
-  table, and no release job uses a cache. The SDK goes to
-  crates.io only when the repository variable `PUBLISH_CRATES` is `true` and the
-  `CARGO_REGISTRY_TOKEN` secret is set (environment `crates-io`). `zbot` is never published
-  to crates.io (`publish = false`, AGPL).
+- `.github/workflows/release.yml`: every push to main whose CI passes makes a dev prerelease,
+  `v<next patch>-dev.<run>` (not for prose-only changes; the version is set for the build only,
+  never committed; the newest 10 are kept). A stable release is run by hand on main (Actions →
+  Release → Run workflow: `bump` or an exact `version`, `dry-run`), only by the maintainer and
+  only when CI passed on main's HEAD: it commits `release: zaun-bot <version>` (the workspace
+  version, `Cargo.lock`, `@zaun/bot` and its pins, see `scripts/sync-sdk-version.mjs`) with its
+  tag, pushes both, and builds the tag. Pushing a tag by hand releases nothing. Both build
+  `zbot` for Linux (static musl, x86_64 and aarch64), macOS (x86_64, aarch64) and Windows with
+  SHA-256 sums, the example bots as unsigned `.zbot` packages, and the WIT as a tarball, and make
+  a GitHub release with a build provenance attestation for every archive and package and notes
+  by Workers AI (zaunchat/.github's `release-notes`). It refuses a release while `Cargo.toml` has
+  a `[patch]` table, and no release job saves a cache. The SDK goes to crates.io (stable only)
+  when the repository variable `PUBLISH_CRATES` is `true` and the `CARGO_REGISTRY_TOKEN` secret
+  is set (environment `crates-io`), and to npm (stable only) when `PUBLISH_NPM` is `true`.
+  `zbot` is never published to crates.io (`publish = false`, AGPL).
 - `.github/dependabot.yml`: weekly Cargo, Actions and npm updates.
 
 ## Rules
