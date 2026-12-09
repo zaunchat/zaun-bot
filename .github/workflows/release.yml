@@ -61,8 +61,6 @@ defaults:
   run:
     shell: bash
 
-# Keep in step with CI's env: the examples job restores CI's cache only if CARGO_* and RUST*
-# variables are the same.
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
@@ -122,7 +120,7 @@ jobs:
           state=$(gh run list --workflow ci.yml --commit "$SHA" --limit 1 --json status,conclusion \
             --jq '.[0] // {status: "never run"} | if .status == "completed" then .conclusion else .status end')
           if [[ "$state" != success ]]; then
-            echo "::error::The latest CI run on main's HEAD ($SHA) is '$state', not success: no stable release from a red main. (A docs-only commit starts no CI: run CI on main by hand first.)"
+            echo "::error::The latest CI run on main's HEAD ($SHA) is '$state', not success: no stable release from a red main."
             exit 1
           fi
 
@@ -293,8 +291,8 @@ jobs:
             exit 1
           fi
 
-  # No Rust cache here: these release builds share nothing with CI's. Both macOS targets build
-  # in one job, as macOS runners are the scarce ones.
+  # No Rust cache in any release job: CI's (sccache on R2) is writable by pull requests. Both
+  # macOS targets build in one job, as macOS runners are the scarce ones.
   zbot:
     name: zbot (${{ matrix.name }})
     needs: prepare
@@ -402,12 +400,6 @@ jobs:
       # So that `npm ci` links the workspace's own SDK, now at the dev version.
       - if: needs.prepare.outputs.channel == 'dev'
         run: node scripts/sync-sdk-version.mjs
-      # Restores the cache CI's components job saves on main (the same builds, the same env);
-      # saves nothing.
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: examples
-          save-if: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24

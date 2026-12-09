@@ -2,20 +2,21 @@
 # examples built as components (and their imports checked against what a zaun-host provides),
 # zbot packing and inspecting them, the WIT, documentation, dependencies and the JS bindings.
 #
-# Rust caches are saved from main only (pull requests and other branches restore main's), and
-# the components job shares its cache with the release's examples job, so the env both
-# workflows give cargo must stay the same: CARGO_* or RUST* variables belong on a job or step,
-# not here.
+# The `changes` job decides which of them a change can affect; the others are skipped, and a
+# skipped job leaves the run green (Release waits for a green CI run on main, and makes no dev
+# release for prose alone). A pull request is compared with its base; a push to main with the
+# last commit CI passed on, so a run cancelled by a newer push never leaves its changes
+# unchecked.
+#
+# Compiled crates are shared between jobs and runs through sccache on Cloudflare R2
+# (zaunchat/.github's rust-cache-r2; without its secrets the jobs build without a cache). Only
+# this workflow uses it: its builds are checked and thrown away. Release builds from nothing.
 name: CI
 
-# Prose nothing builds, tests or packages is skipped. README.md is not: it is the crate's readme
-# and goes into the release archives.
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", AGENTS.md, CLAUDE.md, CONTRIBUTING.md]
   pull_request:
-    paths-ignore: ["docs/**", AGENTS.md, CLAUDE.md, CONTRIBUTING.md]
   workflow_dispatch:
 
 permissions:
@@ -31,26 +32,97 @@ env:
   EXAMPLES: -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm -p example-word-filter
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the last green CI run on main
+    outputs:
+      rust: ${{ steps.areas.outputs.rust }}
+      ts: ${{ steps.areas.outputs.ts }}
+      shell: ${{ steps.areas.outputs.shell }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base commit (commits and trees only)
+          filter: blob:none
+
+      - name: Decide
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          all() {
+            echo "$1: every check runs."
+            { echo "rust=true"; echo "ts=true"; echo "shell=true"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          case "$EVENT" in
+            # The merge commit's first parent is the base branch.
+            pull_request) base="$(git rev-parse HEAD^1)" ;;
+            push)
+              [[ "$REF" == refs/heads/main ]] || all "A push to $REF"
+              base="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+                --jq '.workflow_runs[0].head_sha // empty')" || all "The last green CI run could not be read"
+              [[ -n "$base" ]] || all "No green CI run on main yet"
+              git merge-base --is-ancestor "$base" HEAD 2> /dev/null || all "${base:0:7} (the last green run) is not behind this commit"
+              [[ "$base" != "$(git rev-parse HEAD)" ]] || all "CI already passed on this commit (a re-run)"
+              ;;
+            *) all "A $EVENT run" ;;
+          esac
+          mapfile -t files < <(git diff --name-only --no-renames "$base" HEAD)
+          echo "${#files[@]} files changed since ${base:0:7}:"
+          printf '  %s\n' "${files[@]}"
+          # Anything not listed here runs every check: Rust, Cargo and the WIT feed everything,
+          # and README.md is the SDK crate's readme and goes into the release archives.
+          ts=false shell=false
+          for f in "${files[@]}"; do
+            case "$f" in
+              docs/* | AGENTS.md | CLAUDE.md | CONTRIBUTING.md) ;;
+              sdk/js/* | examples/ts/* | package.json | package-lock.json) ts=true ;;
+              scripts/*.sh) shell=true ;;
+              *) all "$f changed" ;;
+            esac
+          done
+          echo "rust=false ts=$ts shell=$shell"
+          { echo "rust=false"; echo "ts=$ts"; echo "shell=$shell"; } >> "$GITHUB_OUTPUT"
+
   fmt:
     name: Format
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: cargo fmt --all --check
 
-  # One job, one cache; each check runs even when an earlier one fails.
+  # One job; each check runs even when an earlier one fails. Kept apart from the tests: clippy
+  # and rustdoc only check, so they share little with the test build, and side by side they
+  # finish sooner than one after the other.
   lint:
     name: Clippy, rustdoc and the SDK package
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - name: Clippy, zbot (native)
         run: cargo clippy -p zbot --all-targets --locked -- -D warnings
       - name: Clippy, SDK and examples (wasm32-wasip2)
@@ -73,32 +145,40 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }})
-    # macOS on main only: macOS arm64 runners are capacity-limited and a pull request's job can
-    # wait 15 min for one and then be dropped. The release builds zbot for macOS too.
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    # macOS is skipped for now (its runners are the scarce, slow ones). The release still builds
+    # zbot for macOS.
     strategy:
       fail-fast: false
       matrix:
-        os: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-            && '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-2025"]'
-            || '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]') }}
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     env:
       RUST_BACKTRACE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - run: cargo test -p zbot --locked
 
-  # The Rust and TypeScript examples built and packed as components, with one zbot build. The
-  # release's examples job does the same and restores this job's cache (shared-key).
+  # The Rust and TypeScript examples built and packed as components, with one zbot build. zbot
+  # is built in the dev profile: it only packs and builds here, and the release profile's LTO
+  # took half a minute (the release builds and ships it that way).
   components:
     name: Example components
+    needs: changes
+    if: >-
+      needs.changes.outputs.rust == 'true' || needs.changes.outputs.ts == 'true'
+      || needs.changes.outputs.shell == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,10 +186,12 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          package-manager-cache: false
+      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
         with:
-          shared-key: examples
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
+          secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-tools@1.263.0
@@ -127,19 +209,19 @@ jobs:
         run: scripts/check-imports.sh target/wasm32-wasip2/release/*.wasm
       - name: Pack and inspect with zbot
         run: |
-          cargo build --release -p zbot --locked
+          cargo build -p zbot --locked
           mkdir -p dist
           for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
-            target/release/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
-            target/release/zbot inspect "dist/$ex.zbot"
+            target/debug/zbot pack "examples/rust/$ex" --unsigned -o "dist/$ex.zbot"
+            target/debug/zbot inspect "dist/$ex.zbot"
           done
+      # Side by side: each is a few seconds of jco componentize on one core.
       - name: Build the TypeScript examples with zbot
         run: |
           npm ci
           npm run build
-          for ex in ping poll-buttons feedback-modal music welcome-dm word-filter; do
-            target/release/zbot build "examples/ts/$ex"
-          done
+          printf '%s\n' ping poll-buttons feedback-modal music welcome-dm word-filter |
+            xargs -P "$(nproc)" -I '{}' target/debug/zbot build 'examples/ts/{}'
       - name: The TypeScript examples import only what a zaun-host provides
         run: scripts/check-imports.sh examples/ts/*/target/bot.wasm
       - name: TypeScript size report
@@ -159,7 +241,10 @@ jobs:
 
   wit:
     name: WIT
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,7 +260,10 @@ jobs:
   # Node only: the TypeScript examples are built with zbot in the components job.
   sdk-ts:
     name: TypeScript SDK
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       ZAUN_TS_COMPONENT_TESTS: "1"
     steps:
@@ -185,6 +273,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - run: npm ci
       - name: Generated WIT declarations are up to date
         run: npm run types:check -w @zaun/bot
@@ -197,7 +286,10 @@ jobs:
 
   deny:
     name: Dependencies (cargo deny)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -208,7 +300,10 @@ jobs:
 
   shell:
     name: Shell scripts
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -90,8 +90,10 @@ must stay one.
 
 ## CI and releases
 
-- `.github/workflows/ci.yml` (every push and pull request): fmt; clippy (zbot native, SDK and
-  examples for wasm32-wasip2); `zbot` tests on Linux x86_64 and aarch64, macOS and Windows;
+- `.github/workflows/ci.yml` (every push and pull request; its `changes` job skips what a
+  change can't affect, prose runs nothing; Rust builds share sccache on Cloudflare R2): fmt;
+  clippy (zbot native, SDK and examples for wasm32-wasip2); `zbot` tests on Linux x86_64 and
+  aarch64 and Windows (macOS is skipped for now);
   example components built, validated, import-checked, packed and inspected (uploaded as the
   `example-bots` artifact); the WIT parses; the SDK publishes dry-run; `jco types` generates
   TypeScript from the WIT; rustdoc with `-D warnings`; `cargo deny` (`deny.toml`); shellcheck.
