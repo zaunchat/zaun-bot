@@ -153,7 +153,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: target
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
           path: |
@@ -193,7 +193,7 @@ jobs:
           cargo clean -p zaun-bot $EXAMPLES --target wasm32-wasip2
           rm -rf target/doc target/wasm32-wasip2/doc target/package
       - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
@@ -230,7 +230,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: target
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
           path: |
@@ -246,7 +246,7 @@ jobs:
         if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
         run: cargo clean -p zbot
       - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
@@ -315,7 +315,7 @@ jobs:
             echo "ts=ts-examples-$RUNNER-node-$NODE-$TS_INPUTS"
           } | tee -a "$GITHUB_OUTPUT"
       - id: examples
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: ${{ steps.keys.outputs.examples }}
           path: target/wasm32-wasip2/release/example_*.wasm
@@ -323,7 +323,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: zbot
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: ${{ steps.keys.outputs.zbot }}
           path: target/debug/zbot
@@ -331,7 +331,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: ts
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: ${{ steps.keys.outputs.ts }}
           path: examples/ts/*/target/bot.wasm
@@ -351,7 +351,7 @@ jobs:
           # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
           cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
       - if: steps.examples.outputs.enabled == 'true' && steps.examples.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.examples }}
@@ -371,7 +371,7 @@ jobs:
       # zbot: its dependencies from their own cache (zbot's crate is built again).
       - id: zbot-target
         if: steps.zbot.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           key: ${{ steps.keys.outputs.zbot-target }}
           path: |
@@ -386,7 +386,7 @@ jobs:
         if: steps.zbot.outputs.hit != 'true'
         run: cargo build -p zbot --locked
       - if: steps.zbot.outputs.enabled == 'true' && steps.zbot.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.zbot }}
@@ -413,7 +413,7 @@ jobs:
             target/debug/zbot build "examples/ts/$ex"
           done
       - if: steps.ts.outputs.enabled == 'true' && steps.ts.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.ts }}
@@ -443,7 +443,7 @@ jobs:
         if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
         run: cargo clean -p zbot
       - if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@202fbff26465177a7f1f32305817ef1fbf403f3d # master
+        uses: zaunchat/.github/actions/r2-output-cache@2b7c93b233fc66731a377db8395e633959181c06 # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.zbot-target }}
