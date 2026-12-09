@@ -228,15 +228,6 @@ jobs:
     env:
       RUST_BACKTRACE: "1"
     steps:
-      # Defender scanned every file the cache unpacks and Cargo reads (the job's slowest part
-      # on Windows). The runner is thrown away after the job.
-      - name: No real-time scanning (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Write-Output "Real-time protection was: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
-          Set-MpPreference -DisableRealtimeMonitoring $true
-          Write-Output "Real-time protection is: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -250,6 +241,7 @@ jobs:
           [[ -n "$channel" ]]
           rustup toolchain install "$channel" --profile minimal --no-self-update
           echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
+      # The crates' sources too: unpacking ~150 of them took Cargo 15-30 s on Windows.
       - id: target
         uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
@@ -258,7 +250,9 @@ jobs:
             target
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
+            ~/.cargo/registry/src
             ~/.cargo/git/db
+            ~/.cargo/git/checkouts
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
@@ -283,7 +277,9 @@ jobs:
             target
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
+            ~/.cargo/registry/src
             ~/.cargo/git/db
+            ~/.cargo/git/checkouts
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
