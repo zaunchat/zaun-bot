@@ -91,12 +91,19 @@ must stay one.
 ## CI and releases
 
 - `.github/workflows/ci.yml` (every push and pull request; its `changes` job skips what a
-  change can't affect, prose runs nothing; Rust builds share sccache on Cloudflare R2): fmt;
+  change can't affect, prose runs nothing). Caching is on Cloudflare R2 only (bucket
+  `zaunchat-ci-cache`, every object deleted 7 days after it was written), through the shared
+  actions in `zaunchat/.github`: each Rust job restores a target directory of the dependencies
+  alone (`r2-output-cache`, exact key over `Cargo.lock`, the manifests, `rust-toolchain.toml`
+  and `ci.yml`, so editing `ci.yml` makes the next run cold), falling back to sccache
+  (`rust-cache-r2`); the example components and TS example builds are cached by a hash of
+  their exact inputs. No job uses GitHub's cache. Jobs: fmt;
   clippy (zbot native, SDK and examples for wasm32-wasip2); `zbot` tests on Linux x86_64 and
   aarch64 and Windows (macOS is skipped for now);
   example components built, validated, import-checked, packed and inspected (uploaded as the
   `example-bots` artifact); the WIT parses; the SDK publishes dry-run; `jco types` generates
-  TypeScript from the WIT; rustdoc with `-D warnings`; `cargo deny` (`deny.toml`); shellcheck.
+  TypeScript from the WIT; rustdoc with `-D warnings`; `cargo deny` (`deny.toml`; only when the lockfile, a manifest,
+  `deny.toml` or `ci.yml` changes, and daily in `advisories.yml`); shellcheck.
 - `.github/workflows/release.yml`: every push to main whose CI passes makes a dev prerelease,
   `v<next patch>-dev.<run>` (not for prose-only changes; the version is set for the build only,
   never committed; the newest 10 are kept). A stable release is run by hand on main (Actions →
