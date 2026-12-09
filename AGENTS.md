@@ -182,8 +182,15 @@ Example: `messages.pin(channel-id, message-id)`.
    engine checks it like any member's command.
 6. Document it in `docs/` and, if it needs a grant, in `docs/manifest.md` and `zbot inspect`'s
    plain-words list (`crates/zbot/src/inspect.rs`).
-7. Bump the WIT package version when you change or remove anything (adding is minor; the
-   world string in `crates/zbot/src/package.rs` must match).
+7. Versions (ADR-0021 in zaun-community). The 0.x worlds (0.1.0–0.6.0) are frozen: make no
+   new 0.x world. From `zaun:bot@1.0.0` there is one world per major that grows additively:
+   a 1.x minor adds functions, interfaces and types, each marked `@since(version = 1.N.0)`,
+   and never changes, renames or removes one (wasmtime links a bot to any host of its major
+   that has every function it imports, and compares types exactly). The exports and every
+   type they reach are frozen at 1.0: a new event kind reaches bots as `event::other` and
+   the SDKs decode it; a new export goes in its own exported interface. Anything breaking is
+   `2.0.0`. A host that implements a new minor is released before an SDK or zbot release
+   builds for it (the world string in `crates/zbot/src/package.rs` must match).
 
 ## Limits (spec §8.14, §12)
 

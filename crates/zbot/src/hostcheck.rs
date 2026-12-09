@@ -50,17 +50,57 @@ pub fn registry_rules(bytes: &[u8], parsed: &Manifest) -> Vec<Diagnostic> {
     out
 }
 
-/// Refuses a world no host runs.
+/// The world rules (ADR-0021 in zaun-community): a 0.x world must be one a host runs (no new
+/// 0.x world is made); a 1.x world is one additive world per major, which every host of that
+/// line with the same or a newer minor runs, so no list of minors is kept here. Other majors
+/// are refused until a zbot that knows them.
 pub fn world(world: &str) -> Result<(), Diagnostic> {
-    if SUPPORTED_WORLDS.contains(&world) {
+    if SUPPORTED_WORLDS.contains(&world) || major(world) == Some(1) {
         return Ok(());
     }
     Err(Diagnostic::error(
         ErrorCode::World,
         format!(
-            "world {world} is not supported; hosts run {}",
+            "world {world} is not supported; hosts run {} and zaun:bot 1.x",
             SUPPORTED_WORLDS.join(", ")
         ),
     )
     .with_hint("Build with a zbot and SDK release whose world hosts run."))
+}
+
+/// A 1.x world that no host this zbot knows of runs yet: a warning, since a newer host will.
+pub fn world_warning(world: &str) -> Option<Diagnostic> {
+    let known = SUPPORTED_WORLDS.contains(&world);
+    (major(world) == Some(1) && !known).then(|| {
+        Diagnostic::warning(
+            ErrorCode::World,
+            format!("world {world}: no zaun-host this zbot knows of runs it yet"),
+        )
+        .with_hint("Hosts that run it install the bot; older hosts install an older release.")
+    })
+}
+
+/// The major version of a `zaun:bot/bot@<semver>` world.
+fn major(world: &str) -> Option<u64> {
+    let version = world.strip_prefix("zaun:bot/bot@")?;
+    if !zaun_community_protocol::signed::valid_world(world) {
+        return None;
+    }
+    version.split('.').next()?.parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zero_x_is_a_list_and_one_x_a_line() {
+        assert!(world("zaun:bot/bot@0.6.0").is_ok());
+        assert!(world("zaun:bot/bot@0.7.0").is_err());
+        assert!(world("zaun:bot/bot@1.0.0").is_ok());
+        assert!(world("zaun:bot/bot@1.9.0").is_ok());
+        assert!(world("zaun:bot/bot@2.0.0").is_err());
+        assert!(world_warning("zaun:bot/bot@1.9.0").is_some());
+        assert!(world_warning("zaun:bot/bot@0.6.0").is_none());
+    }
 }

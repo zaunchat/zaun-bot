@@ -1615,8 +1615,8 @@ dependencies = [
 
 [[package]]
 name = "zaun-registry"
-version = "0.1.2"
-source = "git+https://github.com/zaunchat/zaun-registry?rev=f39303eb5144c26d257b75144b385fd50b49ab41#f39303eb5144c26d257b75144b385fd50b49ab41"
+version = "0.1.3"
+source = "git+https://github.com/zaunchat/zaun-registry?rev=9a568bf536bf3bbc093121d0a004339ac67c43ff#9a568bf536bf3bbc093121d0a004339ac67c43ff"
 dependencies = [
  "icu_normalizer",
  "icu_properties",

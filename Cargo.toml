@@ -24,7 +24,7 @@ zaun-bot = { path = "crates/zaun-bot" }
 # formats, key files and checks. Without the registry's `net` feature, so no TLS stack.
 # The same commit zaun-registry pins, so the graph holds one protocol crate.
 zaun-community-protocol = { git = "https://github.com/zaunchat/zaun-community", rev = "7151d0f854a0bb7012644d0ba9d405afc7d82821" }
-zaun-registry = { git = "https://github.com/zaunchat/zaun-registry", rev = "f39303eb5144c26d257b75144b385fd50b49ab41", default-features = false }
+zaun-registry = { git = "https://github.com/zaunchat/zaun-registry", rev = "9a568bf536bf3bbc093121d0a004339ac67c43ff", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

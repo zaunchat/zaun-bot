@@ -5,6 +5,32 @@ for the parts of the `zaun:bot` WIT that this repository defines ahead of it. Th
 owns the contract and the SDKs; the behaviour below is the host's job. One section per feature,
 in the order they were added.
 
+## Versions from 1.0: one world that grows
+
+ADR-0021 in zaun-community. After 0.6.0 no 0.x world is made. `zaun:bot@1.0.0` is one world
+per major version that grows additively:
+
+- **A minor only adds**: functions, interfaces and types, each marked
+  `@since(version = 1.N.0)`. Nothing existing changes, is renamed or is removed; anything
+  that must is `2.0.0`.
+- **Hosts link one implementation.** A host implements the newest 1.x it knows and defines
+  its interfaces under that version only. wasmtime matches a `1.m` import to the host's `1.N`
+  definition in either direction, and type-checks only the functions the component imports.
+  So a bot runs on any host of its major that has every function it uses, older or newer
+  than its build; on a host that lacks one, loading fails naming the function.
+- **The exports are frozen at 1.0**, with every type they reach (`event`, `interaction`,
+  `member`, `message`, …): the host calls them through its own bindings, which compare types
+  exactly. New event kinds reach bots as `event::other(type, json)`, which the SDKs decode. A
+  new export goes in its own exported interface, which a host looks up and skips when absent.
+- **A package's header names its minimum.** For 1.x, `zbot` writes the oldest 1.x world that
+  has every item the component imports (the largest `@since` among them). Registries check
+  that it is not above the component's import version; hosts install it when they run that
+  minor or newer, and report their worlds in `bot.list` (`worlds`).
+- Within the world a host knows, every function is linked; one it cannot serve answers
+  `UNSUPPORTED`.
+
+The rest of this section is the 0.x history, which hosts keep running unchanged.
+
 ## Versions: 0.1.0 and 0.2.0 side by side
 
 `zaun:bot@0.2.0` changes record shapes (`member`, `voice-state`, `voice-event`), adds functions

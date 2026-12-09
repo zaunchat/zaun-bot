@@ -51,6 +51,7 @@ pub fn run(path: &Path) -> Outcome {
     if let Err(d) = hostcheck::world(&world) {
         found.push(d.in_file(&at));
     }
+    found.extend(hostcheck::world_warning(&world).map(|d| d.in_file(&at)));
     if !found
         .iter()
         .any(|d| d.severity == zaun_registry::Severity::Error)
