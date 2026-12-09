@@ -228,6 +228,15 @@ jobs:
     env:
       RUST_BACKTRACE: "1"
     steps:
+      # Defender scanned every file the cache unpacks and Cargo reads (the job's slowest part
+      # on Windows). The runner is thrown away after the job.
+      - name: No real-time scanning (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Write-Output "Real-time protection was: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+          Set-MpPreference -DisableRealtimeMonitoring $true
+          Write-Output "Real-time protection is: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
