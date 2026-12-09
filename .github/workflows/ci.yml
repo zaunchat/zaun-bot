@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
+      - uses: zaunchat/.github/actions/rust-cache-r2@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
         with:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
@@ -161,7 +161,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
+      - uses: zaunchat/.github/actions/rust-cache-r2@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
         with:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
@@ -187,7 +187,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: zaunchat/.github/actions/rust-cache-r2@5cd60737c8ffe2e038c0a42618800931f116ba97 # master
+      - uses: zaunchat/.github/actions/rust-cache-r2@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
         with:
           account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}

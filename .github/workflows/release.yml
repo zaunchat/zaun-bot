@@ -164,7 +164,7 @@ jobs:
           version: ${{ inputs.version }}
           apply: ${{ env.CHANNEL == 'stable' }}
 
-      - uses: zaunchat/.github/actions/release-notes@7e18966022684ac22b5a7d15a6430a4eac0f4b74 # master
+      - uses: zaunchat/.github/actions/release-notes@d5dd50b80fdd0693169a4992f44b0ee3dc92e14b # master
         id: notes
         if: steps.changed.outputs.skip != 'true'
         with:
