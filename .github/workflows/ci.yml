@@ -152,7 +152,7 @@ jobs:
         with:
           persist-credentials: false
       - id: target
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
           path: |
@@ -200,7 +200,7 @@ jobs:
           cargo clean -p zaun-bot $EXAMPLES --target wasm32-wasip2
           rm -rf target/doc target/wasm32-wasip2/doc target/package
       - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: lint-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
@@ -231,8 +231,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The tests need rustc and cargo only: the pinned toolchain without the components and
+      # targets rust-toolchain.toml adds (clippy, rustfmt, wasm32), which took seconds to install.
+      - name: Toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          channel="$(sed -n 's/^channel = "\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          [[ -n "$channel" ]]
+          rustup toolchain install "$channel" --profile minimal --no-self-update
+          echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
       - id: target
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
           path: |
@@ -256,7 +266,7 @@ jobs:
         if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
         run: cargo clean -p zbot
       - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: test-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml', '.github/workflows/ci.yml') }}
@@ -325,7 +335,7 @@ jobs:
             echo "ts=ts-examples-$RUNNER-node-$NODE-$TS_INPUTS"
           } | tee -a "$GITHUB_OUTPUT"
       - id: examples
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: ${{ steps.keys.outputs.examples }}
           path: target/wasm32-wasip2/release/example_*.wasm
@@ -333,7 +343,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: zbot
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: ${{ steps.keys.outputs.zbot }}
           path: target/debug/zbot
@@ -341,7 +351,7 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - id: ts
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: ${{ steps.keys.outputs.ts }}
           path: examples/ts/*/target/bot.wasm
@@ -361,7 +371,7 @@ jobs:
           # shellcheck disable=SC2086 # $EXAMPLES is a list of -p flags
           cargo build --release --target wasm32-wasip2 $EXAMPLES --locked
       - if: steps.examples.outputs.enabled == 'true' && steps.examples.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.examples }}
@@ -381,7 +391,7 @@ jobs:
       # zbot: its dependencies from their own cache (zbot's crate is built again).
       - id: zbot-target
         if: steps.zbot.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           key: ${{ steps.keys.outputs.zbot-target }}
           path: |
@@ -396,7 +406,7 @@ jobs:
         if: steps.zbot.outputs.hit != 'true'
         run: cargo build -p zbot --locked
       - if: steps.zbot.outputs.enabled == 'true' && steps.zbot.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.zbot }}
@@ -427,7 +437,7 @@ jobs:
             target/debug/zbot build "examples/ts/$ex"
           done
       - if: steps.ts.outputs.enabled == 'true' && steps.ts.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.ts }}
@@ -457,7 +467,7 @@ jobs:
         if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
         run: cargo clean -p zbot
       - if: steps.zbot-target.outputs.enabled == 'true' && steps.zbot-target.outputs.hit != 'true'
-        uses: zaunchat/.github/actions/r2-output-cache@fd782ca26d6caaf9c045d251fdc2b19b16cfd7ea # master
+        uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
           mode: save
           key: ${{ steps.keys.outputs.zbot-target }}
