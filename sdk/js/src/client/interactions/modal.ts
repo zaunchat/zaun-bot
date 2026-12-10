@@ -14,7 +14,7 @@ import { InteractionType, RepliableInteraction, type InteractionReplyOptions, ty
 export class ModalSubmitFields {
   private readonly values: Values;
 
-  constructor(readonly client: Client, private readonly data: wit.ModalData) {
+  constructor(readonly client: Client, private readonly data: wit.ModalData, private readonly channelId?: string) {
     this.values = new Values(data);
   }
 
@@ -42,7 +42,7 @@ export class ModalSubmitFields {
   getUploadedFiles(customId: string): Collection<string, Attachment> {
     const ids = new Set(this.getStringSelectValues(customId));
     const files = this.data.resolved.attachments.filter((a) => ids.has(a.attachmentId));
-    return new Collection(files.map((a) => [a.attachmentId, new Attachment(a)] as const));
+    return new Collection(files.map((a) => [a.attachmentId, new Attachment(a, this.channelId)] as const));
   }
 }
 
@@ -57,7 +57,7 @@ export class ModalSubmitInteraction extends RepliableInteraction {
   constructor(client: Client, raw: wit.Interaction, data: wit.ModalData) {
     super(client, raw);
     this.customId = data.customId;
-    this.fields = new ModalSubmitFields(client, data);
+    this.fields = new ModalSubmitFields(client, data, raw.channelId);
     this.message = raw.message ? new Message(client, raw.message) : null;
   }
 

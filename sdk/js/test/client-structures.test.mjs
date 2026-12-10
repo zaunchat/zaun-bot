@@ -65,14 +65,14 @@ test('members: roles, timeout from now, ban, nickname, DM', async () => {
   assert.equal(`${m}`, '<@M1>');
 });
 
-test('member permissions come from the cached roles, @everyone included', () => {
+test('member rolePermissions estimate from the cached roles, @everyone included', () => {
   const { client } = readyClient();
   client.community.roles._add(role('AAAAAAAAAAAAAAAAAAAAAA', 0, 1n << 16n));
   client.community.roles._add(role('R1', 1, 1n << 7n));
   const m = client.community.members._add(member('M1', { roleIds: ['R1'] }));
-  assert.ok(m.permissions.has('KickMembers'));
-  assert.ok(m.permissions.has('SendMessages'));
-  assert.ok(!m.permissions.has('BanMembers'));
+  assert.ok(m.rolePermissions.has('KickMembers'));
+  assert.ok(m.rolePermissions.has('SendMessages'));
+  assert.ok(!m.rolePermissions.has('BanMembers'));
 });
 
 test('members.fetch pages through every member', async () => {

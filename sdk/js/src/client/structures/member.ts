@@ -5,12 +5,13 @@ import type { BanOptions } from '../../moderation.js';
 import { userMention } from '../../mention.js';
 import { Permissions } from '../../permissions.js';
 import * as w from '../../wit.js';
-import { request } from '../request.js';
+import { request, requestSync } from '../request.js';
 import type { MessageCreateOptions } from '../payload.js';
 import type { Client } from '../client.js';
 import type { Community } from './community.js';
 import type { Message } from './message.js';
-import type { DMChannel } from './channels.js';
+import type { BaseChannel, DMChannel } from './channels.js';
+import type { Presence } from './event-objects.js';
 import { GuildMemberRoleManager } from './member-roles.js';
 import type { User } from './user.js';
 import { VoiceState } from './voice-state.js';
@@ -97,13 +98,27 @@ export class GuildMember {
   }
 
   /**
-   * What its roles grant at community level, from the cached
-   * roles: fetch them first (`community.roles.fetch()`, done at `ready` unless turned off). An
-   * estimate: the owner, channel overrides and timeouts are invisible to a bot, and the host
-   * checks every command.
+   * Its community-wide permissions, as the host's permission engine computes them (the owner,
+   * timeouts and lockdowns included; zaun:bot 1.1). A host call; throws `ZaunAPIError`.
    */
   get permissions(): Permissions {
+    return new Permissions(requestSync('access.permissionsOf', () => w.access.permissionsOf(this.id, undefined)));
+  }
+
+  /** Its permissions in `channel`, overrides included, as the host computes them. */
+  permissionsIn(channel: BaseChannel | string): Permissions {
+    const id = typeof channel === 'string' ? channel : channel.id;
+    return new Permissions(requestSync('access.permissionsOf', () => w.access.permissionsOf(this.id, id)));
+  }
+
+  /** What its cached roles grant at community level: an estimate without a host call. */
+  get rolePermissions(): Permissions {
     return Permissions.fromRoles(this.raw.roleIds, this.client.community.roles.cache.map((r) => r.raw));
+  }
+
+  /** Its presence, from `presenceUpdate` or a fetch (`community.presences.fetch(id)`). */
+  get presence(): Presence | null {
+    return this.client.community.presences.cache.get(this.id) ?? null;
   }
 
   /** Its custom status, until it expires. */

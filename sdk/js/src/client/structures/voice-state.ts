@@ -1,6 +1,8 @@
 /** `VoiceState`: where a member is in voice, and its mutes. */
 
 import type * as wit from 'zaun:bot/types@1.1.0';
+import * as w from '../../wit.js';
+import { request } from '../request.js';
 import type { Client } from '../client.js';
 import type { BaseChannel } from './channels.js';
 import type { GuildMember } from './member.js';
@@ -45,5 +47,27 @@ export class VoiceState {
   /** The member, when cached. */
   get member(): GuildMember | undefined {
     return this.client.community.members.cache.get(this.id);
+  }
+
+  /** Server-mutes (or unmutes) the member (`MUTE_MEMBERS` in its channel; zaun:bot 1.1). */
+  setMute(mute = true): Promise<this> {
+    return request('voiceModeration.mute', () => (w.voiceModeration.mute(this.id, mute), this));
+  }
+
+  /** Server-deafens (or undeafens) the member (`DEAFEN_MEMBERS`). */
+  setDeaf(deaf = true): Promise<this> {
+    return request('voiceModeration.deafen', () => (w.voiceModeration.deafen(this.id, deaf), this));
+  }
+
+  /** Moves the member to another voice channel (`MOVE_MEMBERS` in both); `null` disconnects. */
+  setChannel(channel: BaseChannel | string | null): Promise<this> {
+    if (channel === null) return this.disconnect();
+    const id = typeof channel === 'string' ? channel : channel.id;
+    return request('voiceModeration.move', () => (w.voiceModeration.move(this.id, id), this));
+  }
+
+  /** Disconnects the member from voice (`MOVE_MEMBERS`). */
+  disconnect(): Promise<this> {
+    return request('voiceModeration.disconnect', () => (w.voiceModeration.disconnect(this.id), this));
   }
 }

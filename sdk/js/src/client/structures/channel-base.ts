@@ -3,7 +3,8 @@
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { channelMention } from '../../format.js';
 import * as w from '../../wit.js';
-import { request } from '../request.js';
+import { request, requestSync } from '../request.js';
+import { Permissions } from '../../permissions.js';
 import type { Client } from '../client.js';
 import { PermissionOverwriteManager } from '../managers/overwrites.js';
 import type { Community } from './community.js';
@@ -136,6 +137,16 @@ export class GuildChannel extends BaseChannel {
   /** The same as {@link community}. */
   get guild(): Community {
     return this.client.community;
+  }
+
+  /**
+   * A member's permissions here, overrides included, as the host computes them (zaun:bot 1.1);
+   * the bot's own when `member` is the bot. A host call; throws `ZaunAPIError`.
+   */
+  permissionsFor(member: { id: string } | string): Permissions {
+    const id = typeof member === 'string' ? member : member.id;
+    if (id === this.client.user?.id) return new Permissions(requestSync('access.myPermissions', () => w.access.myPermissions(this.id)));
+    return new Permissions(requestSync('access.permissionsOf', () => w.access.permissionsOf(id, this.id)));
   }
 
   /** Changes it (`MANAGE_CHANNELS`); resolves with the channel as the host now has it. */

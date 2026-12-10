@@ -54,10 +54,14 @@ export class MessageManager {
   }
 
   /**
-   * Up to `limit` messages before `before`, newest first (`READ_MESSAGE_HISTORY`). Content
+   * One message by id (zaun:bot 1.1), or up to `limit` messages before `before`, newest first (`READ_MESSAGE_HISTORY`). Content
    * follows `message_content`, as in events.
    */
-  fetch(options: FetchMessagesOptions = {}): Promise<Collection<string, Message>> {
+  fetch(message: string, options?: { cache?: boolean }): Promise<Message>;
+  fetch(options?: FetchMessagesOptions): Promise<Collection<string, Message>>;
+  fetch(a: string | FetchMessagesOptions = {}, one: { cache?: boolean } = {}): Promise<Message | Collection<string, Message>> {
+    if (typeof a === 'string') return request('messages.get', () => this.wrap(w.messages.get(this.channel.id, a), one.cache ?? false));
+    const options = a;
     return request('messages.history', () => {
       const page = w.messages.history(this.channel.id, this.sequenceOf(options.before), options.limit ?? 50);
       page.sort((a, b) => (a.sequence < b.sequence ? 1 : a.sequence > b.sequence ? -1 : 0));

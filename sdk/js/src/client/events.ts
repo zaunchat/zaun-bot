@@ -12,6 +12,7 @@ import type { Message } from './structures/message.js';
 import type { MessageReaction } from './structures/reaction.js';
 import type { Role } from './structures/role.js';
 import type { User } from './structures/user.js';
+import type { AutoModerationActionExecution, AutoModerationRule } from './structures/automod.js';
 import type { VoiceState } from './structures/voice-state.js';
 
 /**
@@ -68,6 +69,14 @@ export interface ClientEvents {
   dmCreate: [channel: DMChannel];
   /** The bot closed a DM. */
   dmDelete: [channel: DMChannel];
+  /** An AutoMod rule matched (group `automod`, a bot that can view the alert channel; zaun:bot 1.1). */
+  autoModerationActionExecution: [execution: AutoModerationActionExecution];
+  /** A rule was made (group `automod`, `MANAGE_COMMUNITY`). */
+  autoModerationRuleCreate: [rule: AutoModerationRule];
+  /** A rule changed: the cached copy before, and the rule now. */
+  autoModerationRuleUpdate: [oldRule: AutoModerationRule, newRule: AutoModerationRule];
+  /** A cached rule was deleted. */
+  autoModerationRuleDelete: [rule: AutoModerationRule];
   /** A bot's command list changed: its bot id. */
   commandsUpdate: [botId: string];
   /** An event this SDK has no typed form for: its wire type and JSON. */
@@ -99,5 +108,7 @@ export const Events = {
   ChannelCreate: 'channelCreate', ChannelUpdate: 'channelUpdate', ChannelDelete: 'channelDelete',
   GuildRoleCreate: 'roleCreate', GuildRoleUpdate: 'roleUpdate', GuildRoleDelete: 'roleDelete',
   TypingStart: 'typingStart', PresenceUpdate: 'presenceUpdate', VoiceStateUpdate: 'voiceStateUpdate',
-  InviteCreate: 'inviteCreate', Raw: 'raw', Error: 'error',
+  InviteCreate: 'inviteCreate', AutoModerationActionExecution: 'autoModerationActionExecution',
+  AutoModerationRuleCreate: 'autoModerationRuleCreate', AutoModerationRuleUpdate: 'autoModerationRuleUpdate',
+  AutoModerationRuleDelete: 'autoModerationRuleDelete', Raw: 'raw', Error: 'error',
 } as const satisfies Record<string, keyof ClientEvents>;

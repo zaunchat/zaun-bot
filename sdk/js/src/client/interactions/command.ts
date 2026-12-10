@@ -28,7 +28,7 @@ export abstract class CommandInteraction extends ModalCapableInteraction {
     this.commandId = command.commandId;
     this.commandName = command.name;
     this.commandType = COMMAND_TYPE[command.kind];
-    this.options = new CommandInteractionOptionResolver(client, command);
+    this.options = new CommandInteractionOptionResolver(client, command, raw.channelId);
   }
 
   override isCommand(): this is CommandInteraction { return true; }

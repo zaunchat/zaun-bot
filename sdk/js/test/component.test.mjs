@@ -62,6 +62,7 @@ test('the TypeScript welcome-dm example (a default-exported Client) awaits insid
   assert.deepEqual(bot.init([]).commands.map((c) => c.name), ['dm-me', 'greeted']);
   host.answer('community.listChannels', []);
   host.answer('community.listRoles', []);
+  host.answer('communitySettings.get', { error: { code: 'UNSUPPORTED', detail: undefined, retryAfterMs: undefined } });
   bot.onEvent({ tag: 'ready', val: { botId: 'B1', memberId: 'ME', communityId: 'G1' } });
   host.answer('messages.dm', ['D1', 'MSG1']);
   bot.onEvent({ tag: 'member-joined', val: { ...member, memberId: 'M5' } });

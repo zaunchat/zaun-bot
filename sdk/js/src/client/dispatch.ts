@@ -11,6 +11,7 @@ import { MessageReaction } from './structures/reaction.js';
 import { Role } from './structures/role.js';
 import { VoiceState } from './structures/voice-state.js';
 import { ClientUser } from './structures/user.js';
+import { automod } from './dispatch-automod.js';
 
 function messageOf(client: Client, channelId: string, id: string): Message {
   return client._messages.get(id) ?? new Message(client, {
@@ -108,8 +109,8 @@ export function dispatchEvent(client: Client, e: wit.Event): void {
       return;
     case 'presence-updated': {
       const now = new Presence(client, e.val);
-      const old = c.presences.get(e.val.memberId) ?? null;
-      c.presences.set(e.val.memberId, now);
+      const old = c.presences.cache.get(e.val.memberId) ?? null;
+      c.presences._add(now);
       return void client.emit('presenceUpdate', old, now);
     }
     case 'community-updated': {
@@ -129,7 +130,9 @@ export function dispatchEvent(client: Client, e: wit.Event): void {
     }
     case 'invite-created': return void client.emit('inviteCreate', new Invite(client, e.val));
     case 'invite-used': return void client.emit('inviteUse', new Invite(client, { inviteId: e.val.inviteId }), client.users._add(e.val.memberId));
-    case 'other': return void client.emit('raw', e.val);
+    case 'other':
+      client.emit('raw', e.val);
+      return automod(client, e.val);
     default: e satisfies never;
   }
 }

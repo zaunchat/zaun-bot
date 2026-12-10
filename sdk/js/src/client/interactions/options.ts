@@ -14,7 +14,7 @@ import type { User } from '../structures/user.js';
 export class CommandInteractionOptionResolver {
   private readonly values: Values;
 
-  constructor(readonly client: Client, private readonly command: wit.CommandData) {
+  constructor(readonly client: Client, private readonly command: wit.CommandData, private readonly channelId?: string) {
     this.values = new Values(command);
   }
 
@@ -101,6 +101,6 @@ export class CommandInteractionOptionResolver {
   getAttachment(name: string, required = false): Attachment | null {
     const id = this.id(name, required);
     const a = id === null ? undefined : this.command.resolved.attachments.find((x) => x.attachmentId === id);
-    return a ? new Attachment(a) : null;
+    return a ? new Attachment(a, this.channelId) : null;
   }
 }

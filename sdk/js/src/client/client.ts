@@ -32,6 +32,7 @@ import type { ClientEvents } from './events.js';
 import { createInteraction, type Interaction } from './interactions/index.js';
 import { LimitedCollection } from './limited.js';
 import { guarded } from './report.js';
+import { clientHttp, clientStorage } from './storage.js';
 import { Community } from './structures/community.js';
 import { Message } from './structures/message.js';
 import type { ClientUser } from './structures/user.js';
@@ -51,7 +52,7 @@ export interface ClientOptions {
      */
     messages?: number;
   };
-  /** Read the channels and roles at `ready` (two host calls; default `true`). */
+  /** Read the channels, roles and community settings at `ready` (three host calls; default `true`). */
   prefetch?: boolean;
 }
 
@@ -72,9 +73,11 @@ export class Client {
   readonly voice = voice;
   /** Low-level audio output in the bot's voice channel. */
   readonly audio = audio;
-  readonly storage = api.storage;
+  /** Storage, with atomic `update` / `updateJSON`, `increment` and expiring values. */
+  readonly storage = clientStorage;
   readonly timers = api.timers;
-  readonly http = api.http;
+  /** HTTPS to granted hosts: `fetch`, and `stream` (zaun:bot 1.1). */
+  readonly http = clientHttp;
   readonly log = api.log;
   readonly presence = presence;
   /** The configuration (`[config]` in the manifest), from `init` on. */
@@ -162,6 +165,7 @@ export class Client {
     if (this.options.prefetch === false) return;
     this.channels.fetch().catch((e: unknown) => this.log.debug('prefetch channels:', e));
     this.community.roles.fetch().catch((e: unknown) => this.log.debug('prefetch roles:', e));
+    this.community.fetch().catch((e: unknown) => this.log.debug('prefetch community:', e));
   }
 
   private interaction(raw: wit.Interaction): Interaction {

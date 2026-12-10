@@ -2,9 +2,10 @@
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
-import { EVERYONE_ROLE_ID } from '../../permissions.js';
 import * as w from '../../wit.js';
 import { request } from '../request.js';
+import { roles as rawRoles } from '../../raw/roles.js';
+import { EVERYONE_ROLE_ID, Permissions, type PermissionsResolvable } from '../../permissions.js';
 import type { Client } from '../client.js';
 import { Role } from '../structures/role.js';
 import { roleId, type RoleResolvable } from '../structures/member-roles.js';
@@ -53,6 +54,37 @@ export class RoleManager {
       const keep = new Set(all.map((r) => r.roleId));
       this.cache.sweep((_, id) => !keep.has(id));
       return new Collection(all.map((r) => [r.roleId, this._add(r)] as const));
+    });
+  }
+
+  /**
+   * Creates a role (`MANAGE_ROLES`; zaun:bot 1.1), just above `@everyone`. Its permissions may
+   * hold only bits the bot holds.
+   */
+  create(options: { name: string; color?: number; hoist?: boolean; mentionable?: boolean; permissions?: PermissionsResolvable }): Promise<Role> {
+    const permissions = options.permissions === undefined ? undefined : Permissions.resolve(options.permissions);
+    return request('roles.create', () => this._add(rawRoles.create({ ...options, permissions })));
+  }
+
+  /** Changes a role; see `Role.edit`. */
+  edit(role: RoleResolvable, data: Parameters<Role['edit']>[0]): Promise<Role> {
+    return (this.resolve(role) ?? new Role(this.client, { roleId: roleId(role) })).edit(data);
+  }
+
+  /** Deletes a role. */
+  delete(role: RoleResolvable): Promise<string> {
+    const id = roleId(role);
+    return request('roles.delete', () => (rawRoles.delete(id), this.cache.delete(id), id));
+  }
+
+  /** New positions for roles below the bot's top role, in one call. */
+  setPositions(positions: readonly { role: RoleResolvable; position: number }[]): Promise<void> {
+    return request('roles.reorder', () => {
+      rawRoles.reorder(positions.map((p) => ({ roleId: roleId(p.role), position: p.position })));
+      for (const p of positions) {
+        const r = this.resolve(p.role);
+        if (r) r.raw = { ...r.raw, position: p.position };
+      }
     });
   }
 

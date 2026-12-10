@@ -13,7 +13,7 @@ import { sendIn } from './text-channels.js';
 import type { DMChannel, TextChannel } from './text-channels.js';
 import type { User } from './user.js';
 import { Attachment } from './attachment.js';
-import { MessageReaction } from './reaction.js';
+import { MessageReaction, ReactionManager } from './reaction.js';
 
 /**
  * A message as the bot saw it. Content is empty when the bot lacks `message_content` (unless the
@@ -90,7 +90,7 @@ export class Message {
 
   /** Its files, by attachment id. */
   get attachments(): Collection<string, Attachment> {
-    return new Collection(this.raw.attachments.map((a) => [a.attachmentId, new Attachment(a)]));
+    return new Collection(this.raw.attachments.map((a) => [a.attachmentId, new Attachment(a, this.channelId)]));
   }
 
   get author(): User { return this.client.users._add(this.raw.authorId); }
@@ -141,6 +141,21 @@ export class Message {
       w.messages.react(this.channelId, this.id, emoji);
       return new MessageReaction(this.client, this, emoji, this.client.user?.id);
     });
+  }
+
+  /** Its reactions: `reactions.resolve('👍').users.fetch()`, `reactions.removeAll()`. */
+  get reactions(): ReactionManager { return new ReactionManager(this); }
+
+  /** Reads it again from the host (zaun:bot 1.1), completing a partial message. */
+  fetch(): Promise<this> {
+    return request('messages.get', () => this._patch(w.messages.get(this.channelId, this.id)));
+  }
+
+  /** The message it replies to, read from the host; `null` when it replies to none. */
+  fetchReference(): Promise<Message | null> {
+    const ref = this.raw.replyTo;
+    if (ref === undefined) return Promise.resolve(null);
+    return request('messages.get', () => new Message(this.client, w.messages.get(this.channelId, ref), { isDM: this.isDM }));
   }
 
   /** Pins it (`PIN_MESSAGES`; at most 250 per channel). */

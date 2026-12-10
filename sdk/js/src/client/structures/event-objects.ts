@@ -16,18 +16,7 @@ export class GuildBan {
   get guild() { return this.client.community; }
 }
 
-/** An invitation, never with its link. */
-export class Invite {
-  constructor(readonly client: Client, readonly raw: wit.Invite | { inviteId: string }) {}
-  get id(): string { return this.raw.inviteId; }
-  get channelId(): string | null { return ('channelId' in this.raw && this.raw.channelId) || null; }
-  get inviter(): User | null { return 'by' in this.raw && this.raw.by ? this.client.users._add(this.raw.by) : null; }
-  /** `null` for unlimited. */
-  get maxUses(): number | null { return ('maxUses' in this.raw && this.raw.maxUses) || null; }
-  get expiresTimestamp(): number | null {
-    return 'expiresAt' in this.raw && this.raw.expiresAt !== undefined ? Number(this.raw.expiresAt) : null;
-  }
-}
+export { Invite } from './invite.js';
 
 /** What a member is doing, as its presence says. */
 export interface PresenceActivity {

@@ -4,7 +4,8 @@
  * that need nothing else; its `GuildMember` has the rest.
  */
 
-import { request } from '../request.js';
+import { request, requestSync } from '../request.js';
+import { Permissions } from '../../permissions.js';
 import { userMention } from '../../mention.js';
 import { Activity, presence, type PresenceStatus } from '../../presence.js';
 import * as w from '../../wit.js';
@@ -116,6 +117,12 @@ export class ClientUser extends User {
 
   override get bot(): boolean {
     return true;
+  }
+
+  /** The bot's own permissions in `channel`, or community-wide (zaun:bot 1.1). A host call. */
+  permissionsIn(channel?: { id: string } | string): Permissions {
+    const id = channel === undefined ? undefined : typeof channel === 'string' ? channel : channel.id;
+    return new Permissions(requestSync('access.myPermissions', () => w.access.myPermissions(id)));
   }
 
   /**

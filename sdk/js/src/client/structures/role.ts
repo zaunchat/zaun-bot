@@ -2,8 +2,10 @@
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import type { Collection } from '../../collection.js';
+import { roles as rawRoles, type RoleEdit } from '../../raw/roles.js';
+import { request } from '../request.js';
 import { roleMention } from '../../mention.js';
-import { EVERYONE_ROLE_ID, Permissions } from '../../permissions.js';
+import { EVERYONE_ROLE_ID, Permissions, type PermissionsResolvable } from '../../permissions.js';
 import type { Client } from '../client.js';
 import type { Community } from './community.js';
 import type { GuildMember } from './member.js';
@@ -96,6 +98,45 @@ export class Role {
   comparePositionTo(other: Role | wit.Role): number {
     const pos = other instanceof Role ? other.position : other.position;
     return this.position - pos;
+  }
+
+  /**
+   * Changes it (`MANAGE_ROLES`, a role below the bot's top role; zaun:bot 1.1). Leave a field
+   * out to keep it; `color: null` clears it. `@everyone` takes only `permissions`.
+   */
+  edit(data: Omit<RoleEdit, 'permissions'> & { permissions?: PermissionsResolvable }): Promise<this> {
+    const permissions = data.permissions === undefined ? undefined : Permissions.resolve(data.permissions);
+    return request('roles.edit', () => this._patch(rawRoles.edit(this.id, { ...data, permissions })));
+  }
+
+  setName(name: string): Promise<this> { return this.edit({ name }); }
+  /** A colour `0x000000`–`0xFFFFFF`; `null` clears it. */
+  setColor(color: number | null): Promise<this> { return this.edit({ color }); }
+  setPermissions(permissions: PermissionsResolvable): Promise<this> { return this.edit({ permissions }); }
+  setHoist(hoist = true): Promise<this> { return this.edit({ hoist }); }
+  setMentionable(mentionable = true): Promise<this> { return this.edit({ mentionable }); }
+
+  /** Moves it to `position` (1 and up, below the bot's top role). */
+  setPosition(position: number): Promise<this> {
+    return request('roles.reorder', () => {
+      rawRoles.reorder([{ roleId: this.id, position }]);
+      this.raw = { ...this.raw, position };
+      return this;
+    });
+  }
+
+  /** Deletes it, taking it from every member holding it. */
+  delete(): Promise<this> {
+    return request('roles.delete', () => {
+      rawRoles.delete(this.id);
+      this.client.community.roles.cache.delete(this.id);
+      return this;
+    });
+  }
+
+  /** Every member holding it, asked of the host page by page (`members` reads the cache). */
+  fetchMembers(options: { limit?: number } = {}): Promise<Collection<string, GuildMember>> {
+    return this.client.community.members.fetchWithRole(this.id, options);
   }
 
   /** Asks the host for the role again. */

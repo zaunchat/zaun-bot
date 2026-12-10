@@ -23,9 +23,9 @@ export {
 } from './structures/channels.js';
 export { Message } from './structures/message.js';
 export { Attachment } from './structures/attachment.js';
-export { MessageReaction, type ReactionEmoji } from './structures/reaction.js';
+export { MessageReaction, ReactionManager, ReactionUserManager, type ReactionEmoji } from './structures/reaction.js';
 export { Community, Guild, GuildAuditLogsEntry } from './structures/community.js';
-export { GuildBan, Invite, Presence, Typing, type PresenceActivity } from './structures/event-objects.js';
+export { GuildBan, Presence, Typing, type PresenceActivity } from './structures/event-objects.js';
 export { GuildMemberManager, GuildBanManager, UserManager, type UserResolvable } from './managers/members.js';
 export { GuildChannelManager, type ChannelCreateOptions, type ChannelResolvable } from './managers/channels.js';
 export { RoleManager } from './managers/roles.js';
@@ -36,3 +36,9 @@ export {
 } from './managers/overwrites.js';
 export * from './interactions/index.js';
 export { time, TimestampStyles, type TimestampStyle } from './time-format.js';
+export { Invite, type InviteData, type InviteUse } from './structures/invite.js';
+export { InviteManager, type InviteCreateOptions } from './managers/invites.js';
+export { PresenceManager } from './managers/presences.js';
+export { Expression, GuildEmoji, Sticker, ExpressionManager, type ExpressionCreateOptions } from './managers/expressions.js';
+export { AutoModerationRule, AutoModerationRuleManager, AutoModerationActionExecution } from './structures/automod.js';
+export type { HttpStream } from './storage.js';

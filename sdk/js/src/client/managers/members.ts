@@ -81,6 +81,29 @@ export class GuildMemberManager {
       w.community.listMembers(options.after, options.limit ?? 100).map((m) => [m.memberId, this._add(m)] as const)));
   }
 
+  /** Members whose name starts with `query` (case ignored), at most `limit` (1–100, default 25). */
+  search(options: { query: string; limit?: number }): Promise<Collection<string, GuildMember>> {
+    return request('community.searchMembers', () => new Collection(
+      w.community.searchMembers(options.query, options.limit ?? 25).map((m) => [m.memberId, this._add(m)] as const)));
+  }
+
+  /** Every member holding `roleId`, a page of 100 at a time (or the first `limit`). */
+  fetchWithRole(roleId: string, options: { limit?: number } = {}): Promise<Collection<string, GuildMember>> {
+    const limit = options.limit ?? Infinity;
+    return request('community.membersWithRole', () => {
+      const out = new Collection<string, GuildMember>();
+      let after: string | undefined;
+      while (out.size < limit) {
+        const want = Math.min(100, limit - out.size);
+        const page = w.community.membersWithRole(roleId, after, want);
+        for (const m of page) out.set(m.memberId, this._add(m));
+        if (page.length < want) break;
+        after = page.at(-1)?.memberId;
+      }
+      return out;
+    });
+  }
+
   /** Kicks a member (`KICK_MEMBERS`). */
   kick(user: UserResolvable, reason?: string): Promise<string> {
     return request('community.kick', () => (w.community.kick(userId(user), reason), userId(user)));
