@@ -4,11 +4,15 @@
 //! one costs nothing, and each method is one host call (or one per page).
 
 mod channel;
+mod channels;
 mod community;
 mod member;
+mod members;
 mod message;
 
-pub use channel::{ChannelHandle, ChannelManager, MessageManager};
+pub use channel::{ChannelHandle, MessageManager};
+pub use channels::ChannelManager;
 pub use community::{AutomodManager, ExpressionManager, InviteManager, RoleManager};
-pub use member::{BanManager, MemberManager, MemberRoleManager, MemberVoice, Members};
+pub use member::{BanManager, MemberManager, MemberRoleManager, MemberVoice};
+pub use members::Members;
 pub use message::ReactionManager;

@@ -1,5 +1,5 @@
 //! [`Interaction`]: a command, click, select, modal submit or autocomplete, as an object that
-//! answers itself (`cmd.reply("done")?`), as discord.js and serenity have them.
+//! answers itself (`cmd.reply("done")?`).
 //!
 //! The first answer must come within 3 s: [`reply`](CommandInteraction::reply),
 //! [`defer`](CommandInteraction::defer), [`update`](ComponentInteraction::update),
@@ -8,11 +8,13 @@
 //! [`follow_up`](CommandInteraction::follow_up) work for 15 minutes.
 
 mod answer;
+mod autocomplete;
 mod command;
 mod component;
 
+pub use autocomplete::AutocompleteInteraction;
 pub use command::{CommandInteraction, CommandOptionRef};
-pub use component::{AutocompleteInteraction, ComponentInteraction, ModalInteraction};
+pub use component::{ComponentInteraction, ModalInteraction};
 
 use crate::InteractionContext;
 use crate::types::{InteractionData, Member};

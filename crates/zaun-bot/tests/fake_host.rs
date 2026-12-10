@@ -71,6 +71,7 @@ fn messages_and_channels_call_the_host() {
         .send(CreateMessage::new().content("x").reply_to("M1"))
         .unwrap();
     msg.delete().unwrap();
+    msg.channel().messages().unpin("M1").unwrap();
     let calls = testing::calls();
     let names: Vec<_> = calls.iter().map(|c| c.name).collect();
     assert_eq!(
@@ -82,7 +83,8 @@ fn messages_and_channels_call_the_host() {
             "reactions.remove",
             "messages.get",
             "messages.send",
-            "messages.delete"
+            "messages.delete",
+            "messages.unpin"
         ]
     );
     assert_eq!(calls[2].args[2], "None");

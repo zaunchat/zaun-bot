@@ -1,9 +1,7 @@
-//! [`ChannelHandle`], [`MessageManager`] and [`ChannelManager`].
+//! [`ChannelHandle`] and [`MessageManager`].
 
 use crate::host::{access, channels, community, messages};
-use crate::types::{
-    Channel, ChannelEdit, HostError, Id, Message, NewChannel, PinnedMessage, Timestamp,
-};
+use crate::types::{Channel, ChannelEdit, HostError, Id, Message, PinnedMessage, Timestamp};
 use crate::{CreateMessage, Permissions};
 
 /// A channel known by its id: send to it and read it without fetching it first
@@ -88,6 +86,30 @@ impl MessageManager {
         messages::get(&self.channel_id, message_id)
     }
 
+    /// Pins message `message_id` (`PIN_MESSAGES`; at most 250 per channel).
+    ///
+    /// # Errors
+    /// The host's refusal: `CONFLICT` at the channel's limit or for a system message.
+    pub fn pin(&self, message_id: &str) -> Result<(), HostError> {
+        messages::pin(&self.channel_id, message_id)
+    }
+
+    /// Unpins message `message_id` (`PIN_MESSAGES`).
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn unpin(&self, message_id: &str) -> Result<(), HostError> {
+        messages::unpin(&self.channel_id, message_id)
+    }
+
+    /// Deletes message `message_id` (the bot's own, or any with `MANAGE_MESSAGES`).
+    ///
+    /// # Errors
+    /// The host's refusal.
+    pub fn delete(&self, message_id: &str) -> Result<(), HostError> {
+        messages::delete(&self.channel_id, message_id)
+    }
+
     /// Up to `limit` (1-100) messages before the sequence `before` (`None`: the newest), as
     /// the host returns them (`READ_MESSAGE_HISTORY`).
     ///
@@ -116,41 +138,5 @@ impl MessageManager {
     /// The host's refusal.
     pub fn bulk_delete(&self, message_ids: &[Id]) -> Result<Vec<Id>, HostError> {
         crate::moderation::bulk_delete(&self.channel_id, message_ids)
-    }
-}
-
-/// The community's channels, from `community.channels()`.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct ChannelManager;
-
-impl ChannelManager {
-    /// A handle on channel `id`, without a host call.
-    #[must_use]
-    pub fn get(&self, id: impl Into<Id>) -> ChannelHandle {
-        ChannelHandle::new(id)
-    }
-
-    /// One channel the bot can see.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn fetch(&self, channel_id: &str) -> Result<Channel, HostError> {
-        community::get_channel(channel_id)
-    }
-
-    /// Every channel the bot can see.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn fetch_all(&self) -> Result<Vec<Channel>, HostError> {
-        community::list_channels()
-    }
-
-    /// Creates a channel (`MANAGE_CHANNELS`): `NewChannel::text("logs")`.
-    ///
-    /// # Errors
-    /// The host's refusal; see [`NewChannel::create`].
-    pub fn create(&self, channel: &NewChannel) -> Result<Channel, HostError> {
-        channels::create(channel)
     }
 }
