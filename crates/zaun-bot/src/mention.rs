@@ -11,19 +11,19 @@ pub const MAX_MEMBERS: usize = 50;
 /// Most roles one message may mention (spec §12).
 pub const MAX_ROLES: usize = 20;
 
-/// The text that shows a member mention: `<@id>` (discord.js `userMention`).
+/// The text that shows a member mention: `<@id>`.
 #[must_use]
 pub fn member(id: &str) -> String {
     format!("<@{id}>")
 }
 
-/// The text that shows a role mention: `<@&id>` (discord.js `roleMention`).
+/// The text that shows a role mention: `<@&id>`.
 #[must_use]
 pub fn role(id: &str) -> String {
     format!("<@&{id}>")
 }
 
-/// The text that shows a channel reference: `<#id>` (discord.js `channelMention`). It links
+/// The text that shows a channel reference: `<#id>`. It links
 /// to the channel and notifies nobody.
 #[must_use]
 pub fn channel(id: &str) -> String {
@@ -51,7 +51,7 @@ pub fn is_id(id: &str) -> bool {
         && matches!(b[21], b'A' | b'Q' | b'g' | b'w')
 }
 
-/// The mentions `content` shows: `<@id>` (and Discord's `<@!id>`) for members, `<@&id>` for
+/// The mentions `content` shows: `<@id>` (and the older `<@!id>`) for members, `<@&id>` for
 /// roles, `@everyone`. Each id once, in order, at most [`MAX_MEMBERS`] members and
 /// [`MAX_ROLES`] roles; malformed ids are skipped. Use it only on text the bot wrote: on
 /// text from members it would mention whoever they named.

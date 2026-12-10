@@ -8,7 +8,7 @@ import { OptionBuilder, toOptionKind, type ApplicationCommandOptionType } from '
 
 export { ApplicationCommandOptionType, OptionBuilder } from './options.js';
 
-/** Command types (Discord's numbers). */
+/** Command types (the protocol's numbers). */
 export const ApplicationCommandType = { ChatInput: 1, User: 2, Message: 3 } as const;
 export type ApplicationCommandType = (typeof ApplicationCommandType)[keyof typeof ApplicationCommandType];
 
@@ -145,7 +145,7 @@ export class SlashCommandBuilder extends WithOptions implements CommandLike {
     return { kind: 'chat-input', ...this.named(), options, defaultMemberPermissions: this.permissions };
   }
 
-  /** discord.js compatibility: the WIT form. */
+  /** The WIT form. */
   toJSON(): wit.ApplicationCommand {
     return this.toWit();
   }

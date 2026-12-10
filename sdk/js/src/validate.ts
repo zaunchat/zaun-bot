@@ -73,7 +73,7 @@ export function color(field: string, value: number | string): number {
 }
 
 /**
- * Discord's command and option name rule, `^[-_\p{Ll}\p{Lo}\p{N}]{1,32}$`, without Unicode
+ * The protocol's command and option name rule, `^[-_\p{Ll}\p{Lo}\p{N}]{1,32}$`, without Unicode
  * property escapes (the bot's JavaScript engine has no Unicode tables): `-`, `_`, digits,
  * lower-case letters, and letters without case (non-ASCII characters that are not upper case).
  */

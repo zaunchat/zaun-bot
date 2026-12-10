@@ -11,7 +11,7 @@ import type { Role } from '../structures/role.js';
 import type { User } from '../structures/user.js';
 import { InteractionType, ModalCapableInteraction, type InteractionReplyOptions, type InteractionResponse } from './base.js';
 
-/** Component types (Discord's numbers). */
+/** Component types (the protocol's numbers). */
 export const ComponentType = {
   ActionRow: 1, Button: 2, StringSelect: 3, TextInput: 4, UserSelect: 5, RoleSelect: 6,
   MentionableSelect: 7, ChannelSelect: 8, Section: 9, TextDisplay: 10, Thumbnail: 11,

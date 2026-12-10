@@ -11,7 +11,7 @@ export const everyoneMention = '@everyone';
 /** Most members, and roles, one message may mention (spec §12). */
 export const MentionLimits = { members: 50, roles: 20 } as const;
 
-/** The text that shows a member mention: `<@id>` (discord.js `userMention`). */
+/** The text that shows a member mention: `<@id>`. */
 export function userMention(memberId: string): string {
   return `<@${memberId}>`;
 }
@@ -19,7 +19,7 @@ export function userMention(memberId: string): string {
 /** Same as `userMention`: Zaun calls users members. */
 export const memberMention = userMention;
 
-/** The text that shows a role mention: `<@&id>` (discord.js `roleMention`). */
+/** The text that shows a role mention: `<@&id>`. */
 export function roleMention(roleId: string): string {
   return `<@&${roleId}>`;
 }
@@ -37,7 +37,7 @@ function pushUnique(list: string[], id: string, max: number): void {
 }
 
 /**
- * The mentions `content` shows: `<@id>` (and Discord's `<@!id>`) for members, `<@&id>` for
+ * The mentions `content` shows: `<@id>` (and the older `<@!id>`) for members, `<@&id>` for
  * roles, `@everyone`. Each id once, in order, at most 50 members and 20 roles; malformed ids are
  * skipped. Use it only on text the bot wrote: on text from members it would mention whoever
  * they named.
@@ -60,7 +60,7 @@ export function mergeMentions(a: wit.Mentions, b: Partial<wit.Mentions>): wit.Me
   return out;
 }
 
-/** Who a message mentions (discord.js's `MessageMentions`), as the host honoured them. */
+/** Who a message mentions, as the host honoured them. */
 export class MessageMentions implements wit.Mentions {
   readonly everyone: boolean;
   readonly members: string[];
@@ -84,7 +84,7 @@ export class MessageMentions implements wit.Mentions {
 
   /**
    * Whether a member with `memberId` and `roleIds` is mentioned: by id, by one of its roles, or
-   * by `@everyone` (discord.js's `mentions.has(member)`).
+   * by `@everyone`.
    */
   includes(memberId: string, roleIds: readonly string[] = []): boolean {
     return this.everyone || this.hasMember(memberId) || roleIds.some((r) => this.hasRole(r));

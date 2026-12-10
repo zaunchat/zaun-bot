@@ -1,11 +1,11 @@
-/** Command options (Discord's option types 3–11). */
+/** Command options (option types 3–11). */
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { commandName, count, int, text } from '../validate.js';
 
-/** Option types (Discord's numbers; 1 and 2 are sub-commands and groups). */
+/** Option types (the protocol's numbers; 1 and 2 are sub-commands and groups). */
 export const ApplicationCommandOptionType = {
   Subcommand: 1, SubcommandGroup: 2, String: 3, Integer: 4, Boolean: 5, User: 6, Channel: 7,
   Role: 8, Mentionable: 9, Number: 10, Attachment: 11,

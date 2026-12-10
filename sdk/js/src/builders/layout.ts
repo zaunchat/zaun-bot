@@ -111,7 +111,7 @@ export class FileBuilder {
   }
 }
 
-/** Separator spacing (Discord's numbers). */
+/** Separator spacing (the protocol's numbers). */
 export const SeparatorSpacingSize = { Small: 1, Large: 2 } as const;
 export type SeparatorSpacingSize = (typeof SeparatorSpacingSize)[keyof typeof SeparatorSpacingSize];
 

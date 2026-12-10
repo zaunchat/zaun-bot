@@ -50,8 +50,8 @@
 //!   into an [`Error`] whose sentence the invoker sees.
 //!
 //! Low level: [`raw`] has every host interface as plain calls, and [`Bot`] is the world's
-//! exports over the plain records. The data shapes follow the Zaun specification §8.13–§8.14,
-//! which follow Discord's interaction model; the WIT world in `wit/` is the source of truth.
+//! exports over the plain records. The data shapes follow the Zaun specification §8.13–§8.14;
+//! the WIT world in `wit/` is the source of truth.
 //! In a native build (tests), the objects call the fake host in `zaun_bot::testing`.
 
 pub mod audio;

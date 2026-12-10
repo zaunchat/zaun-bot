@@ -1,6 +1,6 @@
 /**
  * Zaun permission bits (permissions.md §1.1, `zaun-community-protocol`'s table), named like
- * discord.js's `PermissionFlagsBits`, and {@link Permissions}: a set of them.
+ * `PermissionFlagsBits`, and {@link Permissions}: a set of them.
  */
 
 import type * as wit from 'zaun:bot/types@1.1.0';
@@ -79,7 +79,7 @@ function squash(s: string): string {
 export type PermissionsResolvable = Permissions | bigint | number | string | PermissionName | readonly PermissionsResolvable[];
 
 /**
- * A set of permission bits (discord.js's `PermissionsBitField`). Unknown bits from a newer host
+ * A set of permission bits. Unknown bits from a newer host
  * are kept, never dropped.
  *
  * ```ts

@@ -34,7 +34,7 @@ export class LabelBuilder {
     this.component = component;
     return this;
   }
-  /** discord.js-style aliases. */
+  /** Aliases. */
   setTextInputComponent(c: TextInputBuilder): this {
     return this.setComponent(c);
   }
@@ -84,7 +84,7 @@ export class ModalBuilder {
     return this.addLabelComponents(new LabelBuilder().setLabel(label).setComponent(input));
   }
   /**
-   * discord.js v14 style: rows each holding one text input become labelled inputs (the label is
+   * Rows each holding one text input become labelled inputs (the label is
    * the input's custom id unless `setLabel` was called on a {@link LabelBuilder}).
    */
   addComponents(...rows: ActionRowBuilder<never>[] | (LabelBuilder | TextDisplayBuilder)[]): this {

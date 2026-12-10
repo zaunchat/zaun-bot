@@ -5,7 +5,7 @@ import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { customId, int, text } from '../validate.js';
 
-/** Text input styles (Discord's numbers). */
+/** Text input styles (the protocol's numbers). */
 export const TextInputStyle = { Short: 1, Paragraph: 2 } as const;
 export type TextInputStyle = (typeof TextInputStyle)[keyof typeof TextInputStyle];
 

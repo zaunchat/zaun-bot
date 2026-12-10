@@ -1,4 +1,4 @@
-/** Message components (spec §8.14): buttons, selects and action rows, discord.js-style. */
+/** Message components (spec §8.14): buttons, selects and action rows. */
 
 export { ButtonBuilder, ButtonStyle } from './button.js';
 export {

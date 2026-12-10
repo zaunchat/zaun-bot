@@ -29,7 +29,7 @@ declare module 'zaun:bot/automod@1.1.0' {
   export type HostError = import('zaun:bot/types@1.1.0').HostError;
   export type Timestamp = import('zaun:bot/types@1.1.0').Timestamp;
   /**
-   * Words in a text: `word`, `word*`, `*word`, `*word*` (Discord's wildcards); regular
+   * Words in a text: `word`, `word*`, `*word`, `*word*`; regular
    * expressions in the host's linear-time dialect; `allow` excuses a match.
    */
   export interface KeywordTrigger {

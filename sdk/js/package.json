@@ -14,8 +14,7 @@
     "zaun",
     "bot",
     "wasm",
-    "component-model",
-    "discord"
+    "component-model"
   ],
   "engines": {
     "node": ">=22"

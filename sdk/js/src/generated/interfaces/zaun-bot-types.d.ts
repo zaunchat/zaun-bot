@@ -599,7 +599,7 @@ declare module 'zaun:bot/types@1.1.0' {
   }
   /**
    * ---- messages (§8.5, §8.14) -------------------------------------------------------
-   * Discord's values: 4, 64, 4096, 32768. `LOADING` is host-set only.
+   * Values: 4, 64, 4096, 32768. `LOADING` is host-set only.
    */
   export interface MessageFlags {
     suppressEmbeds?: boolean,

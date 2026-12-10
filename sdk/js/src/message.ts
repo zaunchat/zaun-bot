@@ -9,7 +9,7 @@ import { Limits } from './limits.js';
 import { MentionLimits, mergeMentions, parseMentions } from './mention.js';
 import { count, text } from './validate.js';
 
-/** A message to send, as discord.js's `MessageCreateOptions` / `InteractionReplyOptions`. */
+/** A message to send: `MessageCreateOptions` / `InteractionReplyOptions`. */
 export interface MessageOptions {
   content?: string;
   embeds?: (EmbedBuilder | EmbedData)[];

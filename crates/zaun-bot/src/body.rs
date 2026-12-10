@@ -20,7 +20,7 @@ use crate::{Container, CreateActionRow, CreateEmbed};
 #[derive(Debug, Clone)]
 pub struct CreateMessage(pub(crate) MessageBody, pub(crate) Option<Id>);
 
-/// The same builder, named for interaction answers (`interaction.reply(..)`), as in serenity.
+/// The same builder, named for interaction answers (`interaction.reply(..)`).
 pub type CreateReply = CreateMessage;
 
 impl Default for CreateMessage {

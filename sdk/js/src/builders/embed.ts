@@ -5,7 +5,7 @@ import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { color, count, httpsUrl, scalars, text } from '../validate.js';
 
-/** The data `EmbedBuilder` holds (discord.js names). */
+/** The data `EmbedBuilder` holds. */
 export interface EmbedData {
   title?: string;
   description?: string;

@@ -2,7 +2,8 @@
 
 The TypeScript SDK for [Zaun](https://github.com/zaunchat/zaun-community) bots: signed WebAssembly
 components that run **inside the community's own zaun-host**, in a sandbox, with only the
-permissions and abilities the owner granted. The API follows discord.js.
+permissions and abilities the owner granted. The API is a `Client` with events, objects,
+managers and builders.
 
 ```ts
 import { Client, SlashCommandBuilder } from '@zaun/bot';
@@ -27,7 +28,7 @@ zbot build && zbot pack --unsigned
 ```
 
 - Guide: [Getting started (TypeScript)](https://github.com/zaunchat/zaun-bot/blob/main/docs/getting-started-ts.md)
-- Coming from discord.js: [mapping table](https://github.com/zaunchat/zaun-bot/blob/main/docs/discord-migration.md)
+- Migrating a bot: [what replaces what](https://github.com/zaunchat/zaun-bot/blob/main/docs/migrating.md)
 - The objects (`Client`, `Message`, `GuildMember`, channels, roles, managers): [the object layer](https://github.com/zaunchat/zaun-bot/blob/main/docs/objects.md)
 - Events (`client.on('messageCreate' | 'guildMemberAdd' | …, …)`): [events](https://github.com/zaunchat/zaun-bot/blob/main/docs/events.md)
 - Direct messages (`member.send`, `user.createDM`): [direct messages](https://github.com/zaunchat/zaun-bot/blob/main/docs/direct-messages.md)

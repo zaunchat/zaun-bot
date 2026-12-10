@@ -1,6 +1,6 @@
 //! Markdown for message text: emphasis, code, quotes, and escaping what members typed.
 //!
-//! Zaun clients render Discord-flavoured Markdown: `**bold**`, `*italic*`, `__underline__`,
+//! Zaun clients render Zaun's Markdown: `**bold**`, `*italic*`, `__underline__`,
 //! `~~strike~~`, `||spoiler||`, `` `code` ``, fenced blocks, `> ` quotes, `# ` headings, `-# `
 //! subtext, lists, `[label](https://…)` links and the mention tags of [`crate::mention`]. A
 //! backslash keeps the next character as typed. There is no timestamp tag (`<t:…>`): write

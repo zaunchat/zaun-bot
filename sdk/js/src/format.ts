@@ -1,6 +1,6 @@
 /**
- * Markdown and text helpers (discord.js's formatters, plus what bots keep writing). Zaun clients
- * render Discord-flavoured Markdown; a backslash keeps the next character as typed. There is no
+ * Markdown and text helpers (formatters, plus what bots keep writing). Zaun clients
+ * render Zaun's Markdown; a backslash keeps the next character as typed. There is no
  * timestamp tag (`<t:…>`): write times as text ({@link utc}, {@link ago}).
  */
 

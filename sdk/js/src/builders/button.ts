@@ -5,7 +5,7 @@ import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { customId, emoji, httpsUrl, text } from '../validate.js';
 
-/** Button styles (Discord's numbers; premium 6 is not supported). */
+/** Button styles (the protocol's numbers; premium 6 is not supported). */
 export const ButtonStyle = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5 } as const;
 export type ButtonStyle = (typeof ButtonStyle)[keyof typeof ButtonStyle];
 
