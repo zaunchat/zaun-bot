@@ -35,7 +35,7 @@ members = true   # needed for the members group
 | `automod` | `automod.alert`, `automod.rules_updated` (zaun:bot 1.1 hosts) | — (an alert reaches a bot that can view its alert channel; rule changes, a bot holding `MANAGE_COMMUNITY`) | `on_raw` (see [AutoMod](#automod)) |
 
 **Member names.** `member.joined` carries the name a member joined with, and `member.updated`
-(`on_member_update`, `memberUpdate`) comes whenever a display name changes: the member renamed
+(`on_member_update`, `guildMemberUpdate`) comes whenever a display name changes: the member renamed
 itself, a moderator with `MANAGE_NICKNAMES` renamed it, or the host renamed a bot after an
 update. A custom status change sends `member.updated` too, with the same name (the member
 record carries no status), so a bot that acts on names compares with the name it last saw. The
@@ -48,9 +48,10 @@ its wire type and JSON body. A bot only ever sees events for channels it can vie
 From `zaun:bot@0.5.0`:
 
 - **Edits carry the old text.** `on_message_update(ctx, before, message, is_dm)` (TypeScript:
-  `messageUpdate`, with `message.before`) gets the text before the edit, kept by the host,
-  only when the bot reads the message whole (capability `message_content`, or the bot's own
-  message, one that mentions it, or a DM); `None` / `undefined` otherwise.
+  `messageUpdate(oldMessage, newMessage)`, with `oldMessage.content`) gets the text before the
+  edit, kept by the host, only when the bot reads the message whole (capability
+  `message_content`, or the bot's own message, one that mentions it, or a DM); `None`
+  otherwise (TypeScript: the cached copy's text, or empty).
 - **Bans.** A banned member also leaves (`on_member_leave`); `member.banned` adds who banned
   them (`by`, `None` when the host did) and the reason.
 - **Voice.** The three `voice.*` types are one handler, with the member's voice channel
@@ -105,72 +106,74 @@ impl Bot for Greeter {
 export_bot!(Greeter);
 ```
 
-TypeScript: `bot.on(name, (payload, ctx) => …)`, discord.js-style names, the same
-`EventContext` (`send`, `reply`, `react`, `delete`, `dm`, `isMe`):
+TypeScript: `client.on(name, (...args) => …)` with discord.js names and arguments. The objects
+act on themselves; calls that reach the host return Promises, and a refusal rejects with
+`ZaunAPIError`:
 
 ```ts
-import { Bot } from '@zaun/bot';
+import { Client } from '@zaun/bot';
 
-const bot = new Bot();
+const client = new Client();
 
-bot.on('ready', (me) => bot.log.info(`up as ${me.memberId}`));
+client.on('ready', (c) => c.log.info(`up as ${c.user?.id}`));
 
-bot.on('messageCreate', (message, ctx) => {
-  if (ctx.isMe(message.authorId)) return; // never answer yourself
+client.on('messageCreate', async (message) => {
+  if (message.author.id === client.user?.id) return; // never answer yourself
   if (message.content.includes('hello')) {
-    message.react('👋');
-    message.reply('Hello!');
+    await message.react('👋');
+    await message.reply('Hello!');
   }
-  if (message.isDM) ctx.send(message.channelId, 'Thanks for writing.');
+  if (message.isDM) await message.channel.send('Thanks for writing.');
 });
 
-bot.on('memberAdd', (member) => {
-  member.send('Welcome!'); // capability `dms`
+client.on('guildMemberAdd', async (member) => {
+  await member.send('Welcome!'); // capability `dms`
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+export default client;
 ```
 
 | Rust handler | TypeScript event |
 |---|---|
 | `on_ready` | `ready` (`init` fires earlier, when the instance starts) |
 | `on_start` / `on_config` | `init` / `config`: the instance started, or the owner changed its [configuration](manifest.md#configuration-config) (always delivered, no `events` entry needed) |
-| `on_message_create` / `_update` / `_delete` / `_delete_bulk` | `messageCreate` / `messageUpdate` / `messageDelete` / `messageDeleteBulk` (messages carry `isDM`) |
-| `on_reaction_add` / `_remove` | `messageReactionAdd` / `messageReactionRemove` |
-| `on_member_join` / `_update` / `_leave` | `memberAdd` / `memberUpdate` / `memberRemove` |
-| `on_removed` | `removed` (this bot was kicked or banned) |
-| `on_member_roles_update` / `on_member_timeout` | `memberRolesUpdate` / `memberTimeout` |
-| `on_member_ban` / `on_member_unban` | `memberBan` / `memberUnban` |
-| `on_voice_state_update` | `voiceStateUpdate` |
+| `on_message_create` / `_update` / `_delete` / `_delete_bulk` | `messageCreate` / `messageUpdate(old, new)` / `messageDelete` / `messageDeleteBulk` (messages carry `isDM`) |
+| `on_reaction_add` / `_remove` | `messageReactionAdd` / `messageReactionRemove` (`reaction, user`) |
+| `on_member_join` / `_update` / `_leave` | `guildMemberAdd` / `guildMemberUpdate(old, new)` / `guildMemberRemove` |
+| `on_removed` | `guildDelete(community, reason)` (this bot was kicked or banned) |
+| `on_member_roles_update` / `on_member_timeout` | `guildMemberUpdate` (`newMember.roles`, `newMember.communicationDisabledUntilTimestamp`) |
+| `on_member_ban` / `on_member_unban` | `guildBanAdd` / `guildBanRemove` |
+| `on_voice_state_update` | `voiceStateUpdate(old, new)` |
 | `on_invite_create` / `on_invite_use` | `inviteCreate` / `inviteUse` |
 | `on_channel_*` / `on_role_*` | `channelCreate` / `channelUpdate` / `channelDelete`, `roleCreate` / `roleUpdate` / `roleDelete` |
-| `on_typing_start`, `on_presence_update` | `typingStart`, `presenceUpdate` |
-| `on_community_update`, `on_commands_update` | `communityUpdate`, `commandsUpdate` |
+| `on_typing_start`, `on_presence_update` | `typingStart`, `presenceUpdate(old, new)` |
+| `on_community_update`, `on_commands_update` | `guildUpdate(old, community)`, `commandsUpdate` |
 | `on_dm_open` / `on_dm_close` | `dmCreate` / `dmDelete` |
 | `on_raw` | `raw` |
 
 Members and messages carry their own actions, in events, interactions (`ctx.member`,
-`interaction.member`, a component's message, resolved options) and reads
-(`community.getMember`, `messages.history`):
+`interaction.member`, a component's message, resolved options) and reads (Rust:
+`community::get_member`, `messages::history`; TypeScript: `client.community.members.fetch(id)`,
+`channel.messages.fetch()`):
 
 | Rust | TypeScript | Does |
 |---|---|---|
 | `member.send(reply)` | `member.send(payload)` | a direct message (capability `dms`) |
 | `member.kick(reason)` | `member.kick(reason?)` | removes them (`KICK_MEMBERS`) |
-| `member.timeout(until, reason)` | `member.timeout(until \| null, reason?)` | times them out (`TIMEOUT_MEMBERS`) |
+| `member.timeout(until, reason)` | `member.timeout(ms \| null, reason?)` (for `ms` from now), `disableCommunicationUntil(until)` | times them out (`TIMEOUT_MEMBERS`) |
 | `member.ban(reason, delete_message_seconds)` | `member.ban({ reason?, deleteMessageSeconds? })` | bans them (`BAN_MEMBERS`) |
-| `member.set_display_name(name)` | `member.setDisplayName(name)` | renames them, 1–32 characters (`MANAGE_NICKNAMES`) |
+| `member.set_display_name(name)` | `member.setNickname(name)` | renames them, 1–32 characters (`MANAGE_NICKNAMES`) |
 | `member.add_role(id)` / `remove_role(id)` / `has_role(id)` | `member.roles.add(id)` / `remove(id)` / `has(id)` | roles (`MANAGE_ROLES`) |
-| `member.is_bot()` | `member.bot` | whether it is a bot |
+| `member.is_bot()` | `member.user.bot` | whether it is a bot |
 | `message.reply(reply)` | `message.reply(payload)` | answers in the same channel |
-| `message.react(emoji)` / `unreact(emoji)` | `message.react(emoji)` / `unreact(emoji)` | reactions |
+| `message.react(emoji)` / `unreact(emoji)` | `message.react(emoji)` / `message.reactions.resolve(emoji).users.remove()` | reactions |
 | `message.edit(reply)` / `delete()` | `message.edit(payload)` / `delete()` | the bot's own messages (or any, with `MANAGE_MESSAGES`, for delete) |
 | `message.pin()` / `unpin()` | `message.pin()` / `unpin()` | pins and unpins it (`PIN_MESSAGES`, `zaun:bot@0.6.0`) |
 
-TypeScript members and messages keep every field of the WIT record (`memberId`,
-`content`, ...) and add discord.js's `id`, `joinedTimestamp` and `createdTimestamp`. From `zaun:bot@0.5.0` a
-member also carries its custom status (`status_text`, `status_emoji`; `statusText`,
-`statusEmoji`).
+TypeScript objects keep the WIT record in `raw` and read it through discord.js's getters
+(`id`, `displayName`, `content`, `joinedTimestamp`, `createdTimestamp`, …). From `zaun:bot@0.5.0` a
+member also carries its custom status (`status_text`, `status_emoji`; TypeScript
+`member.customStatus`).
 
 The context offers the same by id, for when you hold only an id:
 
@@ -183,6 +186,10 @@ The context offers the same by id, for when you hold only an id:
 | `dm(member_id, reply)` | sends a direct message ([direct messages](direct-messages.md)) |
 | `is_me(member_id)` | whether that is the bot itself |
 | `me` | the `ready` identity |
+
+TypeScript has no context: `client.channels.fetch(id)`, then `channel.send(..)` once
+`channel.isTextBased()`; `channel.messages.react(id, emoji)` / `delete(id)`;
+`client.users.fetch(id)`, then `user.send(..)` for a DM; `client.user` is the bot itself.
 
 To see events before the typed handlers, override `on_event(ctx, event)`; call
 `zaun_bot::dispatch(self, ctx, event)` to keep the typed handlers too.
@@ -198,14 +205,15 @@ member: the host checks the permission and that the bot ranks above the member i
 
 | Rust | TypeScript | Does |
 |---|---|---|
-| `moderation::ban(id, reason, delete_message_seconds)` | `community.ban(id, { reason?, deleteMessageSeconds? })` | bans (`BAN_MEMBERS`); deletes their messages of the last ≤ 604 800 s |
-| `moderation::unban(id, reason)` | `community.unban(id, reason?)` | lifts a ban; only above whoever banned, so a bot cannot lift its own bans |
-| `moderation::bulk_delete(channel, &ids)` | `messages.bulkDelete(channel, ids)` | deletes many messages (`MANAGE_MESSAGES`), 100 per host call; returns the ids deleted |
-| `moderation::purge(channel, n, filter)`, `ctx.purge(n, filter)` | `messages.purge(channel, n, filter?)` | the `n` newest messages `filter` keeps: reads history 100 at a time and bulk-deletes the matches |
-| `audit::list(before, limit, action, actor)` | `audit.list({ before?, limit?, action?, actor? })` | audit-log entries, newest first (`VIEW_AUDIT_LOG`); never message content |
+| `moderation::ban(id, reason, delete_message_seconds)` | `community.bans.create(id, { reason?, deleteMessageSeconds? })` | bans (`BAN_MEMBERS`); deletes their messages of the last ≤ 604 800 s |
+| `moderation::unban(id, reason)` | `community.bans.remove(id, reason?)` | lifts a ban; only above whoever banned, so a bot cannot lift its own bans |
+| `moderation::bulk_delete(channel, &ids)` | `channel.bulkDelete(ids)` | deletes many messages (`MANAGE_MESSAGES`), 100 per host call; returns the ids deleted |
+| `moderation::purge(channel, n, filter)`, `ctx.purge(n, filter)` | `channel.messages.purge(n, filter?)`, `channel.bulkDelete(n, filter?)` | the `n` newest messages `filter` keeps: reads history 100 at a time and bulk-deletes the matches |
+| `audit::list(before, limit, action, actor)` | `community.fetchAuditLogs({ before?, limit?, type?, user? })` | audit-log entries, newest first (`VIEW_AUDIT_LOG`); never message content |
 
 The raw calls are `community::ban` / `unban` / `set_display_name` and
-`messages::bulk_delete` in Rust; `community.setDisplayName(id, name)` in TypeScript.
+`messages::bulk_delete` in Rust; in TypeScript, `community.setDisplayName(id, name)` and
+the rest from `@zaun/bot/raw`.
 
 ```rust
 // `/purge count:20` in a slash command: the invoker's last 20 messages here.
@@ -214,7 +222,7 @@ let _ = ctx.purge(20, |m| m.author_id == me);
 ```
 
 ```ts
-bot.messages.purge(channelId, 50, (m) => m.authorId === spammer);
+await channel.messages.purge(50, (m) => m.author.id === spammer);
 ```
 
 ## Pins
@@ -223,9 +231,9 @@ Pinning (`zaun:bot@0.6.0`). Each is a command on the bot's member, checked as fo
 
 | Rust | TypeScript | Does |
 |---|---|---|
-| `messages::pin(channel, id)`, `message.pin()` | `messages.pin(channel, id)`, `message.pin()` | pins a message (`VIEW_CHANNEL` + `PIN_MESSAGES` in the channel) |
-| `messages::unpin(channel, id)`, `message.unpin()` | `messages.unpin(channel, id)`, `message.unpin()` | unpins it (the same bits) |
-| `messages::pins(channel, before, limit)` | `messages.pins(channel, { before?, limit? })` | the channel's pins, newest first, 1–50 a page (`VIEW_CHANNEL` + `READ_MESSAGE_HISTORY`) |
+| `messages::pin(channel, id)`, `message.pin()` | `channel.messages.pin(id)`, `message.pin()` | pins a message (`VIEW_CHANNEL` + `PIN_MESSAGES` in the channel) |
+| `messages::unpin(channel, id)`, `message.unpin()` | `channel.messages.unpin(id)`, `message.unpin()` | unpins it (the same bits) |
+| `messages::pins(channel, before, limit)` | `channel.messages.fetchPins({ before?, limit? })`, `fetchPinned()` (all) | the channel's pins, newest first, 1–50 a page (`VIEW_CHANNEL` + `READ_MESSAGE_HISTORY`) |
 
 - At most **250 pins per channel**: the 251st is `CONFLICT` with detail `limit_reached`. A
   system message (such as the host's "pinned a message" notice) cannot be pinned (`CONFLICT`,
@@ -259,7 +267,9 @@ fn on_command(&mut self, ctx: Context, cmd: CommandData) {
 
 The `automod` event group comes from hosts that run zaun:bot 1.1 (zaun-host 0.10.0). Its
 events have no typed case (the event type is frozen at 1.0), so they arrive as `other`:
-`on_raw` in Rust, `raw` in TypeScript, with the wire type and its JSON body.
+`on_raw` in Rust, `raw` in TypeScript, with the wire type and its JSON body. TypeScript also
+reads them for you: `autoModerationActionExecution` for an alert, and
+`autoModerationRuleCreate` / `Update` / `Delete` for rule changes.
 
 - `automod.alert`: a rule matched, on the stream of the text channel its `alert` action names,
   so only a bot that can view that channel gets it. Body: `rule_id`, `rule_name`, `trigger`
@@ -279,10 +289,8 @@ fn on_raw(&mut self, _ctx: EventContext, event: RawEvent) {
 ```
 
 ```ts
-bot.on('raw', ({ kind, json }) => {
-  if (kind === 'automod.alert') {
-    const alert = JSON.parse(json) as { rule_name: string; member_id: string; matched: string };
-  }
+client.on('autoModerationActionExecution', (alert) => {
+  client.log.info(`${alert.ruleName} matched ${alert.userId}: ${alert.matchedContent}`);
 });
 ```
 

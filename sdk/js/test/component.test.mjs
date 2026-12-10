@@ -1,4 +1,4 @@
-// Builds examples/ts/ping into a real component, checks its imports, then runs it (transpiled by
+// Builds examples/ts/ping (a default-exported Client) into a real component, checks its imports, then runs it (transpiled by
 // jco) against the mock host: /ping must answer "pong". Slow (a ~24 MB component), so it runs
 // only with ZAUN_TS_COMPONENT_TESTS=1 (CI sets it).
 import assert from 'node:assert/strict';
@@ -22,7 +22,9 @@ const ALLOWED = /^(zaun:bot\/|wasi:(cli|io|clocks|random|filesystem)\/)/;
 test('the TypeScript ping example builds into a component a host can run', { skip: !enabled, timeout: 600_000 }, async () => {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  npx(example, 'esbuild', 'src/index.ts', '--bundle', '--format=esm', '--platform=neutral', '--target=es2022',
+  writeFileSync(join(out, 'entry.mjs'), `import client from ${JSON.stringify(join(example, 'src/index.ts'))};\n`
+    + 'export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = client.exports();\n');
+  npx(example, 'esbuild', join(out, 'entry.mjs'), '--bundle', '--format=esm', '--platform=neutral', '--target=es2022',
     '--external:zaun:bot/*', `--outfile=${join(out, 'bot.js')}`, '--log-level=warning');
   npx(out, 'jco', 'componentize', 'bot.js', '--wit', join(root, 'wit'), '--world-name', 'bot',
     '--disable', 'http', '--disable', 'fetch-event', '-o', 'bot.wasm');

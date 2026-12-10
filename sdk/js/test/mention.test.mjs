@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
-  Bot, Member, Message, MessageMentions, ZaunValidationError, everyoneMention, isId, parseMentions,
-  roleMention, toBody, userMention,
-} from '../dist/classic.js';
+  Client, MessageMentions, ZaunValidationError, everyoneMention, isId, parseMentions, roleMention, userMention,
+} from '../dist/index.js';
+import { toBody } from '../dist/raw.js';
+import { readyClient } from './client-fixtures.mjs';
 import { host } from './mocks/host.mjs';
 import { member } from './fixtures.mjs';
 
@@ -19,9 +20,10 @@ test('the text of a mention, for members, roles and everyone', () => {
   assert.equal(userMention(A), `<@${A}>`);
   assert.equal(roleMention(B), `<@&${B}>`);
   assert.equal(everyoneMention, '@everyone');
-  const m = new Member({ ...member, memberId: A });
-  assert.equal(m.mention(), `<@${A}>`);
+  const { client } = readyClient();
+  const m = client.community.members._add({ ...member, memberId: A });
   assert.equal(`${m}`, `<@${A}>`);
+  assert.equal(`${m.user}`, `<@${A}>`);
 });
 
 test('parseMentions finds each well-formed id once, within the limits', () => {
@@ -48,20 +50,25 @@ test('a body names mentions explicitly; content is parsed only when asked', () =
 });
 
 test('a message says who it mentions', () => {
-  const m = new Message(raw({ everyone: false, members: [A], roles: [B] }));
+  const { client } = readyClient();
+  const seen = [];
+  client.on('messageCreate', (m) => seen.push(m));
+  client.exports().onEvent({ tag: 'message-created', val: { message: raw({ everyone: false, members: [A], roles: [B] }), isDm: false } });
+  client.exports().onEvent({ tag: 'message-created', val: { message: { ...raw({ everyone: false, members: [], roles: [] }), messageId: 'MSG2' }, isDm: false } });
+  const [m, empty] = seen;
   assert.ok(m.mentions instanceof MessageMentions);
   assert.equal(m.mentions.hasMember(A), true);
   assert.equal(m.mentions.hasRole(B), true);
   assert.equal(m.mentions.includes('OTHER', [B]), true);
   assert.equal(m.mentions.includes('OTHER'), false);
-  assert.equal(new Message(raw({ everyone: false, members: [], roles: [] })).mentions.isEmpty(), true);
+  assert.equal(empty.mentions.isEmpty(), true);
 });
 
-test('ctx.mentionsMe: by id or everyone without a host call; by role with one', () => {
-  const bot = new Bot();
+test('message.mentionsMe: by id or everyone without a host call; by role with one', () => {
+  const client = new Client({ prefetch: false });
   const seen = [];
-  bot.on('messageCreate', (m, ctx) => seen.push(ctx.mentionsMe(m)));
-  const ex = bot.exports();
+  client.on('messageCreate', (m) => seen.push(m.mentionsMe()));
+  const ex = client.exports();
   ex.onEvent({ tag: 'ready', val: { botId: 'B1', memberId: A, communityId: 'CM' } });
   // Each a message of its own: one message delivered twice is handled once (seen.test.mjs).
   let n = 0;

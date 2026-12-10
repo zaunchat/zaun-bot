@@ -41,7 +41,7 @@ there.
 | Pages | `Pages` | `Pages` |
 | Option kinds | `CommandOptionBuilder::{boolean, number, channel, role, mentionable, attachment, min, max, int_choice, channel_types}` | (already in the discord.js-style builders) |
 | Typed option reads | `cmd.get::<T>()`, `cmd.require::<T>()?`, `cmd.member/role/channel/attachment()`, `cmd.path()`, `modal.value()` | `i.options.get…` (already) |
-| Framework | `framework::{Router, App, Framework, BotError}` | `Bot` (already) with `.subcommand`, guards and `UserError` |
+| Framework | `framework::{Router, App, Framework, BotError}` | `Client`: `client.commands`, `.components`, `.modals`, guards and `UserError` |
 
 The permission table matches `zaun-community-protocol`'s `bits.rs` bit for bit, including
 `KEEP_FILES` (28), `PIN_MESSAGES` (29), `MANAGE_BOTS` (30) and the voice and media bits (32–38).
@@ -139,8 +139,8 @@ export_bot!(App<Polls>);
   remembers the last 64 such events under the storage key `zaun-bot:seen` (about 1.5 KB of
   `storage_bytes`), or only in memory without storage. Edits, reactions and member events can
   really happen twice and always pass. A bot with its own `Bot` impl can use
-  `framework::Seen` the same way. In TypeScript the `Client` and the classic `Bot` do the same
-  (`Seen`, same key and format; `client.seen` / `bot.seen`).
+  `framework::Seen` the same way. In TypeScript the `Client` does the same (`Seen`, same key and
+  format; `client.seen`).
 - **Typed options:**
   - `cmd.get::<u32>("n")` returns `None` if the option is absent, of another kind or out of range.
   - `cmd.require::<String>("q")?` gives a "Missing option" error.
@@ -150,15 +150,16 @@ export_bot!(App<Polls>);
 
 ### TypeScript
 
-The TypeScript `Bot` was already a framework. It now also routes sub-commands, has guards, and
-treats `UserError` as an answer to the invoker:
+The `Client` routes commands, sub-commands, components and modals to handlers, each behind
+optional guards (`botNeeds`, `roles`, `cooldown`, `check`), and treats `UserError` as an answer
+to the invoker:
 
 ```ts
-bot.command(def)                                                 // the definition
-  .subcommand('tickets open', open).botNeeds(PermissionFlagsBits.ManageChannels)
+client.commands.add(def)                                         // the definition
+  .subcommand('tickets open', open, { botNeeds: PermissionFlagsBits.ManageChannels })
   .subcommand('tickets settings set', set)
-  .command(roll, run).cooldown(3_000)
-  .component('vote:', vote).check((i) => (i.member.roles.has(voters) ? undefined : 'Only voters vote.'));
+  .add(roll, run, { cooldown: 3_000 });
+client.components.add('vote:', vote, { check: (i) => (i.member.roles.has(voters) ? undefined : 'Only voters vote.') });
 
 function vote(i: MessageComponentInteraction) {
   const [pollId, choice] = splitCustomId(i.customId).args;
@@ -187,7 +188,7 @@ let all = polls.keys()?;                                 // follows list_keys pa
 - `schedule(name, delay, payload)` fires once.
 - `repeat(name, every, payload)` fires until cancelled.
 - `cancel(name)`.
-- `restore()` re-arms everything at start (call it in `on_start` / `bot.on('init')`). Timers
+- `restore()` re-arms everything at start (call it in `on_start` / `client.on('init')`). Timers
   that came due while the bot was down fire right away.
 - `fired(id, tag)` in `on_timer` returns the name and payload, or `None` for timers it does not
   own. A replaced timer's stale firing also returns `None`.

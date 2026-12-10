@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, ZaunError } from '../dist/index.js';
+import { Client, ZaunError } from '../dist/index.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
 
 test('audio streams: open, write, buffered, clear, close', () => {
-  const bot = new Bot();
+  const bot = new Client();
   bot.audio.open({ format: { pcm: { sampleRate: 48000, channels: 1 } }, lowWaterMs: 300, title: 'Tone' });
   assert.deepEqual(host.last('audio.open').args[0], { format: { tag: 'pcm', val: { sampleRate: 48000, channels: 1 } }, lowWaterMs: 300, title: 'Tone' });
   host.answer('audio.writePcm', 1000);
@@ -27,7 +27,7 @@ test('audio streams: open, write, buffered, clear, close', () => {
 });
 
 test('PCM on a host without an encoder is UNSUPPORTED; BUSY carries retryAfterMs', () => {
-  const bot = new Bot();
+  const bot = new Client();
   host.answer('audio.open', { error: { code: 'UNSUPPORTED', detail: undefined, retryAfterMs: undefined } });
   assert.throws(() => bot.audio.open({ format: { pcm: { sampleRate: 48000, channels: 2 } } }), (e) => e instanceof ZaunError && e.isUnsupported());
   host.answer('audio.writeOpus', { error: { code: 'BUSY', detail: undefined, retryAfterMs: 500n } });
@@ -35,7 +35,7 @@ test('PCM on a host without an encoder is UNSUPPORTED; BUSY carries retryAfterMs
 });
 
 test('audio-low and audio-closed become audioLow and audioClose', () => {
-  const bot = new Bot();
+  const bot = new Client();
   const seen = [];
   bot.on('audioLow', (ms) => seen.push(`low:${ms}`)).on('audioClose', () => seen.push('closed'));
   const ex = bot.exports();

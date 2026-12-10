@@ -25,19 +25,21 @@ impl Bot for MyBot {
 export_bot!(MyBot);
 "#;
 
-const TS_BOT: &str = r#"import { Bot, SlashCommandBuilder } from '@zaun/bot';
+const TS_BOT: &str = r#"import { Client, SlashCommandBuilder } from '@zaun/bot';
 
-const bot = new Bot();
+const client = new Client();
 
-bot.command(
+client.on('ready', (c) => c.log.info(`up as ${c.user?.id}`));
+
+client.commands.add(
   new SlashCommandBuilder().setName('ping').setDescription('Check that the bot is alive'),
-  (interaction) => {
-    interaction.reply('pong');
+  async (interaction) => {
+    await interaction.reply('pong');
   },
 );
 
-// The zaun:bot world's exports: the host calls these.
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+// The host calls the client's world functions: `zbot build` exports them from this default export.
+export default client;
 "#;
 
 /// Exact versions, as tested with this `zbot`. The overrides lift tar and minimatch, which

@@ -106,8 +106,8 @@ start every bot with the defaults only.
 are absent) when it starts, and again whenever the owner changes one. It is not restarted.
 
 ```ts
-const server = bot.config.get('media_server');                   // at any time
-bot.on('config', (config) => bot.log.info('now', config.get('media_server')));
+const server = client.config.get('media_server');                      // from `init` on
+client.on('config', (config) => client.log.info('now', config.get('media_server')));
 ```
 
 ```rust

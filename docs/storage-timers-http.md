@@ -20,10 +20,10 @@ storage::delete("counter")?;
 TypeScript:
 
 ```ts
-bot.storage.setJSON('counter', 42);
-const n = bot.storage.getJSON<number>('counter');   // number | null
-const keys = bot.storage.keys('user:', { limit: 100 });
-bot.storage.delete('counter');
+client.storage.setJSON('counter', 42);
+const n = client.storage.getJSON<number>('counter');   // number | null
+const keys = client.storage.keys('user:', { limit: 100 });
+client.storage.delete('counter');
 ```
 
 `QUOTA_EXCEEDED` means the grant is used up. Data survives restarts and updates, moves with the
@@ -34,7 +34,7 @@ community's export bundle, and is deleted when the bot is removed (unless the ow
 Each is one step on the host: no other call of the bot runs between its read and its write.
 They count against `storage_bytes` like `set`.
 
-| Rust (`zaun_bot::storage`) | TypeScript (`bot.storage`) | Does |
+| Rust (`zaun_bot::storage`) | TypeScript (`client.storage`) | Does |
 |---|---|---|
 | `increment(key, by)` | `increment(key, by = 1)` | adds `by` (signed 64-bit) to the number at `key` and returns the sum; a missing or expired key counts as 0. The value is decimal text, as `get` returns it; `BAD_REQUEST` when it is not such a number or the sum overflows |
 | `compare_and_set(key, expected, new)` | `compareAndSet(key, expected, value)` | sets `key` to `new` (`None` / `null` deletes it) only when its value is `expected` now (`None` / `null`: absent or expired); returns whether it did |
@@ -47,8 +47,9 @@ storage::set_expiring("cooldown:M1", b"", 30_000)?;                    // 30 s c
 ```
 
 ```ts
-const uses = bot.storage.increment('uses:/ping');                       // bigint
-bot.storage.setExpiring('cooldown:M1', new Uint8Array(), 30_000);
+const uses = client.storage.increment('uses:/ping');                    // bigint
+client.storage.setExpiring('cooldown:M1', new Uint8Array(), 30_000);
+client.storage.updateJSON<number>('score:M1', (n) => (n ?? 0) + 5);   // compare-and-set, retried
 ```
 
 A bot that uses any of these needs a host that runs zaun:bot 1.1.0
@@ -71,14 +72,15 @@ timers::cancel(id);
 TypeScript:
 
 ```ts
-const id = bot.timers.after(60_000, 'reminder:42');  // once, in 60 s
-const tick = bot.timers.every(3_600_000, 'hourly');  // repeating, ≥ 1 s
-bot.timers.cancel(id);
-bot.on('timer', ({ id, tag }) => bot.log.info('timer', id, tag));
+const id = client.timers.after(60_000, 'reminder:42');  // once, in 60 s
+const tick = client.timers.every(3_600_000, 'hourly');  // repeating, ≥ 1 s
+client.timers.cancel(id);
+client.on('timer', ({ id, tag }) => client.log.info('timer', id, tag));
 ```
 
-`Bot::on_timer(id, tag)` runs when one fires. Timers do not survive an instance restart; store
-what matters and re-arm timers in `commands()` (called at every start).
+`Bot::on_timer(id, tag)` (TypeScript: the `timer` event) runs when one fires. Timers do not
+survive an instance restart; store what matters and re-arm timers in `commands()` (TypeScript:
+`client.on('init')`), called at every start.
 
 Both SDKs do this for you, optionally: `kv::Store` / `Store` (namespaced keys, counters, JSON
 values) and `Scheduler` (named timers with a payload, kept in storage and re-armed by
@@ -101,7 +103,7 @@ let res = fetch(&Request {
 TypeScript:
 
 ```ts
-const res = bot.http.fetch('https://api.open-meteo.com/v1/forecast?latitude=30&longitude=31', { timeoutMs: 5_000 });
+const res = client.http.fetch('https://api.open-meteo.com/v1/forecast?latitude=30&longitude=31', { timeoutMs: 5_000 });
 const forecast = res.json<{ current?: unknown }>();   // HttpError (kind 'not-granted', …) when refused
 ```
 
@@ -119,11 +121,15 @@ const forecast = res.json<{ current?: unknown }>();   // HttpError (kind 'not-gr
 `fetch` waits for the whole body. For server-sent events, long polls and large bodies, open a
 stream and read it in pieces between other work:
 
-| Rust (`zaun_bot::http`) | TypeScript (`bot.http`) | Does |
+| Rust (`zaun_bot::http`) | TypeScript (`client.http`) | Does |
 |---|---|---|
-| `fetch_stream(&req)` | `fetchStream(url, init?)` | the request, as `fetch` makes it (the same grants, address rules and redirects); returns the status, headers and a stream id without waiting for the body |
-| `read_stream(id, max_bytes, wait_ms)` | `readStream(id, { maxBytes?, waitMs? })` | up to `max_bytes` (1 B to 1 MiB; TS default 64 KiB), waiting at most `wait_ms` (up to 10 000; TS default 10 000). Empty: nothing arrived in that time. `None` / `null`: the body ended and the stream is closed |
-| `close_stream(id)` | `closeStream(id)` | closes it before its end; closing a closed stream does nothing |
+| `fetch_stream(&req)` | `stream(url, init?)` | the request, as `fetch` makes it (the same grants, address rules and redirects); returns the status, headers and a stream id without waiting for the body |
+| `read_stream(id, max_bytes, wait_ms)` | `stream.read({ maxBytes?, waitMs? })` | up to `max_bytes` (1 B to 1 MiB; TS default 64 KiB), waiting at most `wait_ms` (up to 10 000; TS default 10 000). Empty: nothing arrived in that time. `None` / `null`: the body ended and the stream is closed |
+| `close_stream(id)` | `stream.close()` | closes it before its end; closing a closed stream does nothing |
+
+The TypeScript stream is also async-iterable (`for await (const chunk of s)`), with `text()` and
+`lines()` (server-sent events, NDJSON). The bare calls by stream id, `fetchStream`,
+`readStream` and `closeStream`, are on `client.http` too.
 
 - At most **4 streams** open at once (`transport("too many streams")` past that), each at
   most **256 MiB**; the host closes a stream not read for **60 s**. `read_stream` on a closed
@@ -133,12 +139,12 @@ stream and read it in pieces between other work:
 
 ```ts
 // Open once, then read what arrived on each tick of a 1 s timer.
-let sse = bot.http.fetchStream('https://example.com/events', { headers: { accept: 'text/event-stream' } });
-bot.timers.every(1_000, 'sse');
-bot.on('timer', ({ tag }) => {
+let sse = client.http.stream('https://example.com/events', { headers: { accept: 'text/event-stream' } });
+client.timers.every(1_000, 'sse');
+client.on('timer', ({ tag }) => {
   if (tag !== 'sse') return;
-  const chunk = bot.http.readStream(sse.streamId, { waitMs: 100 });
-  if (chunk === null) sse = bot.http.fetchStream('https://example.com/events'); // ended: reopen
+  const chunk = sse.read({ waitMs: 100 });
+  if (chunk === null) sse = client.http.stream('https://example.com/events'); // ended: reopen
   else if (chunk.length > 0) handle(new TextDecoder().decode(chunk));
 });
 ```
@@ -157,7 +163,7 @@ local_network = ["127.0.0.1:8787"]
 ```
 
 ```ts
-const res = bot.http.fetch(`http://127.0.0.1:8787/resolve?q=${encodeURIComponent(query)}`);
+const res = client.http.fetch(`http://127.0.0.1:8787/resolve?q=${encodeURIComponent(query)}`);
 ```
 
 ```rust

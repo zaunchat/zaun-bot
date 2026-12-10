@@ -35,14 +35,14 @@ impl Bot for Filter {
 TypeScript:
 
 ```ts
-import { Bot, PermissionFlagsBits, Verdict, authorHas } from '@zaun/bot';
+import { Client, PermissionFlagsBits, Verdict, authorHas } from '@zaun/bot';
 
-const bot = new Bot().onReview((item) => {
+const client = new Client().onReview((item) => {
   if (authorHas(item, PermissionFlagsBits.ManageMessages)) return Verdict.allow();
   if (item.content.toLowerCase().includes('badword')) return Verdict.block('Please keep it civil.');
   return Verdict.allow();
 });
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+export default client;
 ```
 
 `examples/rust/word-filter` is a complete bot with owner-set word lists.

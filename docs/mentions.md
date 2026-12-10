@@ -7,8 +7,8 @@ host never reads mentions from the text. `<@id>` in the content only *shows* a m
 
 | What | Text that shows it | Rust | TypeScript |
 |---|---|---|---|
-| A member | `<@member_id>` | `mention::member(id)`, `member.mention()` | `userMention(id)` (or `memberMention`), `member.mention()`, `` `${member}` `` |
-| A role | `<@&role_id>` | `mention::role(id)`, `role.mention()` | `roleMention(id)` |
+| A member | `<@member_id>` | `mention::member(id)`, `member.mention()` | `userMention(id)` (or `memberMention`), `` `${member}` `` |
+| A role | `<@&role_id>` | `mention::role(id)`, `role.mention()` | `roleMention(id)`, `` `${role}` `` |
 | Everyone who can see the channel | `@everyone` | `mention::EVERYONE` | `everyoneMention` |
 
 ## Sending
@@ -22,11 +22,14 @@ ctx.send(&channel_id, reply)?;
 ```
 
 ```ts
-bot.messages.send(channelId, {
+await channel.send({
   content: `${userMention(a)} and ${roleMention(staff)} are on duty`,
   mentions: { members: [a], roles: [staff] },
 });
 ```
+
+discord.js's `allowedMentions: { users, roles, parse }` works too, but notifies nobody by
+default.
 
 | Rust (`Reply`) | TypeScript (`MessageOptions`) | Meaning |
 |---|---|---|
@@ -74,7 +77,7 @@ an older host ignores mentions on edits and returns only `everyone` in history.
 | `has_role(id)` | `hasRole(id)` | role `id` is named |
 | `includes(member_id, role_ids)` | `includes(memberId, roleIds)` | that member is mentioned: by id, by one of its roles, or by `@everyone` |
 | `is_empty()` | `isEmpty()` | nobody is mentioned |
-| `ctx.mentions_me(&message)` | `ctx.mentionsMe(message)` | the bot is mentioned |
+| `ctx.mentions_me(&message)` | `message.mentionsMe()` | the bot is mentioned |
 
 `mentions_me` / `mentionsMe` need the `ready` event (always delivered first). When the message
 names roles, they ask the host for the bot's own roles (`community.get-member`); a refusal
@@ -84,7 +87,7 @@ A bot without the `message_content` capability still receives the content of mes
 `mentions.members` names it (live, in `message.history`, and their edits). A role or `@everyone`
 mention does not lift that: the content stays empty, but `mentions` is there.
 
-In an edit event (`on_message_update` / `messageUpdate`), `mentions` holds the edit's new
+In an edit event (`on_message_update` / `messageUpdate`'s new message), `mentions` holds the edit's new
 mentions, and is empty when the edit left them unchanged.
 
 See the [welcome-dm example](../examples/rust/welcome-dm/src/lib.rs)

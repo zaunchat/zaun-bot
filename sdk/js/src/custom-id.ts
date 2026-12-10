@@ -4,7 +4,7 @@
  *
  * ```ts
  * const id = makeCustomId('vote', pollId, 2);   // 'vote:<pollId>:2'
- * bot.component('vote:', (i) => {
+ * client.components.add('vote:', (i) => {
  *   const { args } = splitCustomId(i.customId);  // [pollId, '2']
  * });
  * ```

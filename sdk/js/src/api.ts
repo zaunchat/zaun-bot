@@ -7,8 +7,6 @@ import { HttpError, httpCall } from './http-error.js';
 import { closeStream, fetchStream, readStream } from './raw/http-stream.js';
 import { toBody, type MessagePayload } from './message.js';
 import * as w from './wit.js';
-import { Member, member } from './member.js';
-import { Message, message } from './message-object.js';
 import { ban, bulkDelete, purge, unban } from './moderation.js';
 
 /** A pinned message (`messages.pins`). */
@@ -17,7 +15,7 @@ export interface PinnedMessage {
   pinnedAt: number;
   /** The member who pinned it. */
   pinnedBy: string;
-  message: Message;
+  message: wit.Message;
 }
 
 /** Messages and reactions in channels the bot can see. */
@@ -40,9 +38,9 @@ export const messages = {
     call(() => w.messages.unreact(channelId, messageId, emoji));
   },
   /** Up to `limit` (1–100) messages before the sequence `before`. */
-  history(channelId: string, options: { before?: number; limit?: number } = {}): Message[] {
+  history(channelId: string, options: { before?: number; limit?: number } = {}): wit.Message[] {
     const before = options.before === undefined ? undefined : BigInt(options.before);
-    return call(() => w.messages.history(channelId, before, options.limit ?? 50)).map((m) => message(m));
+    return call(() => w.messages.history(channelId, before, options.limit ?? 50));
   },
   /**
    * A direct message to `memberId` (capability `dms`): opens the DM when needed. Returns the
@@ -67,7 +65,7 @@ export const messages = {
   pins(channelId: string, options: { before?: number; limit?: number } = {}): PinnedMessage[] {
     const before = options.before === undefined ? undefined : BigInt(options.before);
     return call(() => w.messages.pins(channelId, before, options.limit ?? 50)).map((p) => ({
-      pinnedAt: Number(p.pinnedAt), pinnedBy: p.pinnedBy, message: message(p.message),
+      pinnedAt: Number(p.pinnedAt), pinnedBy: p.pinnedBy, message: p.message,
     }));
   },
   /** Deletes messages of one channel at once (`MANAGE_MESSAGES`); returns the ids deleted. */
@@ -75,8 +73,8 @@ export const messages = {
   /** Deletes the `n` most recent messages `filter` keeps (see `purge` in moderation.ts). */
   purge,
   /** One live message (`message.get`, zaun:bot 1.1); `NOT_FOUND` for one the bot may not read. */
-  get(channelId: string, messageId: string): Message {
-    return message(call(() => w.messages.get(channelId, messageId)));
+  get(channelId: string, messageId: string): wit.Message {
+    return call(() => w.messages.get(channelId, messageId));
   },
   /** Uploads a file for the bot's next message (capability `attachments`); returns its id. */
   upload(channelId: string, name: string, mime: string, bytes: Uint8Array): string {
@@ -195,8 +193,8 @@ export const log = Object.fromEntries(levels.map((l) => [l, (...args: unknown[])
 
 /** Reads and moderation, checked by the host against the bot's grants and permissions. */
 export const community = {
-  getMember: (id: string): Member => member(call(() => w.community.getMember(id))),
-  listMembers: (options: { after?: string; limit?: number } = {}): Member[] => call(() => w.community.listMembers(options.after, options.limit ?? 100)).map((m) => member(m)),
+  getMember: (id: string): wit.Member => call(() => w.community.getMember(id)),
+  listMembers: (options: { after?: string; limit?: number } = {}): wit.Member[] => call(() => w.community.listMembers(options.after, options.limit ?? 100)),
   getChannel: (id: string): wit.Channel => call(() => w.community.getChannel(id)),
   listChannels: (): wit.Channel[] => call(() => w.community.listChannels()),
   getRole: (id: string): wit.Role => call(() => w.community.getRole(id)),
@@ -213,12 +211,12 @@ export const community = {
   /** Lifts a ban; a bot cannot lift its own. */
   unban,
   /** Members whose display name starts with `prefix` (capability `members`, zaun:bot 1.1). */
-  searchMembers: (prefix: string, limit = 25): Member[] => call(() => w.community.searchMembers(prefix, limit)).map((m) => member(m)),
+  searchMembers: (prefix: string, limit = 25): wit.Member[] => call(() => w.community.searchMembers(prefix, limit)),
   /** Members holding `roleId`, in id order (capability `members`, zaun:bot 1.1). */
-  membersWithRole: (roleId: string, options: { after?: string; limit?: number } = {}): Member[] => call(() => w.community.membersWithRole(roleId, options.after, options.limit ?? 100)).map((m) => member(m)),
+  membersWithRole: (roleId: string, options: { after?: string; limit?: number } = {}): wit.Member[] => call(() => w.community.membersWithRole(roleId, options.after, options.limit ?? 100)),
 };
 
-/** Replaces the bot's commands at run time (the ones from `bot.command` register at start). */
+/** Replaces the bot's commands at run time (the ones from `client.commands` register at start). */
 export function setCommands(commands: CommandLike[]): wit.RegisteredCommand[] {
   return call(() => w.commands.set(commands.map((c) => c.toWit())));
 }

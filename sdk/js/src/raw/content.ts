@@ -4,7 +4,7 @@
  */
 
 import { call } from '../errors.js';
-import { Message, message } from '../message-object.js';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import * as w from '../wit.js';
 import type { searchTypes as t } from '../wit.js';
 
@@ -44,7 +44,7 @@ export type SearchQuery = Partial<t.SearchQuery>;
 
 /** A page of matches. */
 export interface SearchPage extends Omit<t.SearchPage, 'messages'> {
-  messages: Message[];
+  messages: wit.Message[];
 }
 
 /** `message.search` (capability `message_content`), as a member searches. */
@@ -55,6 +55,6 @@ export const search = {
       ...query, authorIds: query.authorIds ?? [], mentions: query.mentions ?? [],
       has: query.has ?? [], channelIds: query.channelIds ?? [],
     }));
-    return { ...page, messages: page.messages.map((m) => message(m)) };
+    return page;
   },
 };

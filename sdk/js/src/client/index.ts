@@ -7,7 +7,8 @@
 
 export { Client, type ClientOptions } from './client.js';
 export { Events, type ClientEvents } from './events.js';
-export { CommandRegistry, type ClientCommand, type InteractionFor } from './commands.js';
+export { CommandRegistry, type ClientCommand, type CommandOptions, type InteractionFor, type Route } from './commands.js';
+export { InteractionRoutes, type CustomIdMatch } from './routes.js';
 export { Collection } from '../collection.js';
 export { LimitedCollection } from './limited.js';
 export { ZaunAPIError } from './request.js';

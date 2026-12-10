@@ -4,7 +4,8 @@
 // `GET {media_server}/resolve?q=<query>` answers `200 {"url": "...", "title": "..."}`, or `404`
 // when nothing matches. `url` is an Ogg Opus or WebM Opus stream on the same server, so the
 // bot's `local_network` grant covers both requests.
-import { HttpError, http } from '@zaun/bot';
+import { HttpError } from '@zaun/bot';
+import { client } from './bot.js';
 
 export interface Found {
   url: string;
@@ -15,7 +16,7 @@ export interface Found {
 export function resolve(server: string, query: string): Found {
   let res;
   try {
-    res = http.fetch(`${server.replace(/\/+$/, '')}/resolve?q=${encodeURIComponent(query)}`, {
+    res = client.http.fetch(`${server.replace(/\/+$/, '')}/resolve?q=${encodeURIComponent(query)}`, {
       headers: { accept: 'application/json' },
       timeoutMs: 15_000,
     });

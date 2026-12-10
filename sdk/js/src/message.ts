@@ -14,7 +14,7 @@ export interface MessageOptions {
   content?: string;
   embeds?: (EmbedBuilder | EmbedData)[];
   components?: TopLevelComponent[];
-  /** Attachment ids from `bot.messages.upload` (or `files` uploaded for you by `send`). */
+  /** Attachment ids from `messages.upload` in `@zaun/bot/raw` (or `files`, uploaded for you by `send`). */
   attachments?: string[];
   /**
    * Who is notified (each id once; ≤ 50 members, ≤ 20 roles). Zaun names mentions explicitly:

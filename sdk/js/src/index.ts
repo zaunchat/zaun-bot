@@ -2,34 +2,32 @@
  * `@zaun/bot`: write Zaun bots in TypeScript. A bot is a WebAssembly component that runs inside
  * the community's own zaun-host, in a sandbox, with only the permissions it was granted.
  *
+ * ```ts
+ * import { Client, SlashCommandBuilder } from '@zaun/bot';
+ *
+ * const client = new Client();
+ * client.commands.add(new SlashCommandBuilder().setName('ping').setDescription('Pong'),
+ *   (interaction) => interaction.reply('pong'));
+ * export default client;
+ * ```
+ *
+ * The root exports the `Client` and its objects, the builders, and the helpers. The typed
+ * wrappers over each host interface (`messages.send`, `roles.create`, …) are in `@zaun/bot/raw`.
+ *
  * @packageDocumentation
  */
 
-export { Bot, type Command, type CommandInteractionAny } from './bot.js';
-export type { BotEvents } from './events.js';
-export { EventContext, type EventMessage, type EventMessageUpdate, type Me } from './context.js';
-export { dms } from './dms.js';
-export { audit, type AuditQuery } from './audit.js';
-export { channels, memberOverride, roleOverride } from './channels.js';
-export { BULK_MAX, BAN_DELETE_SECONDS_MAX, type BanOptions } from './moderation.js';
-export { Member, MemberRoles } from './member.js';
-export { Message as BotMessage } from './message-object.js';
-export {
-  MessageMentions, MentionLimits, userMention, memberMention, roleMention, everyoneMention, parseMentions, isId,
-} from './mention.js';
-export { Activity, presence, type PresenceStatus } from './presence.js';
-export { audio, type AudioFormat, type AudioStreamOptions } from './audio.js';
-export { voice, type LoopMode, type TrackOptions, type VoiceState as PlayerState } from './voice.js';
-export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse, type PinnedMessage } from './api.js';
+export * from './client/index.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
-// The typed wrappers of every host interface, 1.1's included: `raw.roles.create(..)`, or import
-// them from `@zaun/bot/raw`.
-export * as raw from './raw.js';
+export { HttpError, type HttpResponse } from './api.js';
 export type { HttpStreamHead, HttpInit } from './raw/http-stream.js';
 export { Limits } from './limits.js';
 export {
   PermissionFlagsBits, Permissions, hasPermission, EVERYONE_ROLE_ID, type PermissionName, type PermissionsResolvable,
 } from './permissions.js';
+export {
+  MessageMentions, MentionLimits, userMention, memberMention, roleMention, everyoneMention, parseMentions, isId,
+} from './mention.js';
 export {
   channelMention, escapeMarkdown, bold, italic, underline, strikethrough, spoiler, subtext, inlineCode, codeBlock,
   quote, hyperlink, plural, truncate, fill, splitList, keyValues, parseMemberId, suggest, Colors,
@@ -43,7 +41,11 @@ export { Scheduler, SCHEDULER_NAMESPACE, type TimerBackend, type Fired } from '.
 export { Pages } from './pages.js';
 export { UserError, errorSentence, type Guards } from './guards.js';
 export { Verdict, authorHas, REASON_MAX, type ReviewItem, type ReviewHandler } from './review.js';
-export { toBody, type MessageOptions, type MessagePayload } from './message.js';
+export { Activity, type PresenceStatus } from './presence.js';
+export type { AudioFormat, AudioStreamOptions } from './audio.js';
+export type { LoopMode, TrackOptions, VoiceState as PlayerState } from './voice.js';
+export { BAN_DELETE_SECONDS_MAX, type BanOptions } from './moderation.js';
+export type { MessageOptions } from './message.js';
 export {
   SlashCommandBuilder, SlashCommandSubcommandBuilder, SlashCommandSubcommandGroupBuilder,
   ContextMenuCommandBuilder, ApplicationCommandType, ApplicationCommandOptionType, OptionBuilder,
@@ -64,6 +66,4 @@ export {
   ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, RadioGroupBuilder,
   CheckboxGroupBuilder, CheckboxBuilder, FileUploadBuilder, type LabelComponent,
 } from './builders/modal.js';
-export { ComponentType, interactionFromWit, type AutocompleteChoice } from './interactions/index.js';
-export * from './client/index.js';
 export type { wit } from './wit.js';

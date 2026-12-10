@@ -3,13 +3,19 @@
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { Limits } from '../../limits.js';
 import { count } from '../../validate.js';
-import type { AutocompleteChoice } from '../../interactions/command.js';
 import type { Client } from '../client.js';
 import type { GuildMember } from '../structures/member.js';
 import { Message } from '../structures/message.js';
 import type { User } from '../structures/user.js';
 import { BaseInteraction, InteractionType, ModalCapableInteraction } from './base.js';
 import { CommandInteractionOptionResolver } from './options.js';
+
+/** A choice returned to autocomplete. */
+export interface AutocompleteChoice {
+  name: string;
+  value: string | number;
+  nameLocalizations?: Record<string, string>;
+}
 
 /** Command kinds as numbers: 1 slash, 2 user, 3 message. */
 const COMMAND_TYPE = { 'chat-input': 1, user: 2, message: 3 } as const;

@@ -7,6 +7,8 @@ import { request, requestSync } from '../request.js';
 import { Permissions } from '../../permissions.js';
 import type { Client } from '../client.js';
 import { PermissionOverwriteManager } from '../managers/overwrites.js';
+import type { AnnouncementChannel, DMChannel, TextChannel } from './text-channels.js';
+import type { VoiceChannel } from './channels.js';
 import type { Community } from './community.js';
 
 /**
@@ -82,15 +84,16 @@ export class BaseChannel {
     return this.raw.name;
   }
 
-  isTextBased(): boolean {
+  /** Whether messages can be sent in it (a text, announcement or DM channel). */
+  isTextBased(): this is TextChannel | AnnouncementChannel | DMChannel {
     return this.type === ChannelType.GuildText || this.type === ChannelType.GuildAnnouncement || this.type === ChannelType.DM;
   }
 
-  isVoiceBased(): boolean {
+  isVoiceBased(): this is VoiceChannel {
     return this.type === ChannelType.GuildVoice;
   }
 
-  isDMBased(): boolean {
+  isDMBased(): this is DMChannel {
     return this.type === ChannelType.DM;
   }
 

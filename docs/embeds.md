@@ -36,7 +36,8 @@ new EmbedBuilder()
 Rules that differ from Discord:
 
 - **Pictures** (`image`, `thumbnail`, author and footer icons) are **attachment ids of the same
-  message**, uploaded with `zaun_bot::messages::upload` (capability `attachments`), never URLs.
+  message**, uploaded with `zaun_bot::messages::upload` (TypeScript: `messages.upload` from
+  `@zaun/bot/raw`) (capability `attachments`), never URLs.
   No reader's client ever fetches a third-party image, which would reveal its address.
 - **Links** (`url`, author url) are `https://` only, with no user name or password, and open only
   when a reader clicks them.

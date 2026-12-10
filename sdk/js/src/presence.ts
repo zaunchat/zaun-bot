@@ -3,8 +3,8 @@
  * "Listening to lofi radio", "🎵 Type /play".
  *
  * ```ts
- * bot.presence.set('online', Activity.listening('lofi radio').setState('ChilledCow'));
- * bot.presence.setStatusText('Type /play');
+ * client.presence.set('online', Activity.listening('lofi radio').setState('ChilledCow'));
+ * client.presence.setStatusText('Type /play');
  * ```
  *
  * The host shows a change at most every 3 s; a later call within that time replaces an earlier

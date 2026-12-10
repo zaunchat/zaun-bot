@@ -5,10 +5,11 @@
 > below. Use the Rust SDK until the package is published. Inside the zaun-bot repository,
 > the examples build against `sdk/js` directly.
 
-`@zaun/bot` is the TypeScript SDK. Its API follows discord.js: builders such as
-`SlashCommandBuilder`, `ButtonBuilder` and `ModalBuilder`, and interactions with `reply`,
-`deferReply`, `showModal` and `followUp`. Your bot is bundled with esbuild and compiled with
-jco into a WebAssembly component that runs inside the community's own zaun-host.
+`@zaun/bot` is the TypeScript SDK. Its API follows discord.js: a `Client` whose events carry
+messages, members and channels that act on themselves, builders such as `SlashCommandBuilder`,
+`ButtonBuilder` and `ModalBuilder`, and interactions with `reply`, `deferReply`, `showModal` and
+`followUp`. Your bot is bundled with esbuild and compiled with jco into a WebAssembly component
+that runs inside the community's own zaun-host.
 
 ## 1. Tools
 
@@ -31,53 +32,63 @@ npm install
 ## 3. Handlers
 
 ```ts
-import { Bot, EmbedBuilder, SlashCommandBuilder } from '@zaun/bot';
+import { Client, EmbedBuilder, SlashCommandBuilder } from '@zaun/bot';
 
-const bot = new Bot();
+const client = new Client();
 
-bot.command(
+client.commands.add(
   new SlashCommandBuilder()
     .setName('weather')
     .setDescription('Weather for a city')
     .addStringOption((o) => o.setName('city').setDescription('Which city').setRequired(true).setAutocomplete()),
-  (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
+  async (interaction) => {
     const city = interaction.options.getString('city', true);
-    interaction.reply({ embeds: [new EmbedBuilder().setTitle(`Weather in ${city}`).setDescription('☀️ 24 °C')] });
+    await interaction.reply({ embeds: [new EmbedBuilder().setTitle(`Weather in ${city}`).setDescription('☀️ 24 °C')] });
   },
-  (interaction) => {
-    const typed = interaction.options.getFocused().toLowerCase();
-    const cities = ['Amsterdam', 'Berlin', 'Cairo', 'Dubai'].filter((c) => c.toLowerCase().startsWith(typed));
-    interaction.respond(cities.map((c) => ({ name: c, value: c })));
+  {
+    cooldown: 5_000,
+    autocomplete: (interaction) => {
+      const typed = interaction.options.getFocused().toLowerCase();
+      const cities = ['Amsterdam', 'Berlin', 'Cairo', 'Dubai'].filter((c) => c.toLowerCase().startsWith(typed));
+      return interaction.respond(cities.map((c) => ({ name: c, value: c })));
+    },
   },
 );
 
-bot.on('ready', () => bot.log.info('weather bot started'));
+client.on('ready', (c) => c.log.info('weather bot started'));
 
-// The zaun:bot world's exports: the host calls these.
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+// The host calls the client's world functions: `zbot build` exports them from this default export.
+export default client;
 ```
 
-- `bot.command(builder, execute, autocomplete?)` registers a command; the commands go to the host
-  when the bot starts.
-- `bot.component(customId, handler)` and `bot.modal(customId, handler)` route clicks and modal
-  submits. A custom id ending in `:` matches as a prefix (`'vote:'` matches `'vote:yes'`); a
-  `RegExp` or a function works too.
-- `bot.on('interactionCreate' | 'messageCreate' | 'memberAdd' | 'timer' | 'error' | …)` listens to
-  everything else (see `BotEvents`).
-- Community events (`messageCreate`, `memberAdd`, `messageReactionAdd`, `dmCreate`, …) arrive
-  with an `EventContext` (`ctx.reply`, `ctx.react`, `ctx.dm`, …) when the manifest's `events`
-  asks for them ([events.md](events.md)). `ready` tells the bot who it is (`bot.me`).
-- Host APIs: `bot.messages` (including `bot.messages.dm`), `bot.dms`, `bot.voice` (music in
-  voice channels, [voice-and-music.md](voice-and-music.md)), `bot.storage`, `bot.timers`,
-  `bot.http`, `bot.community`, `bot.log`.
-  Their errors are thrown as `ZaunError { code, detail, retryAfterMs }`.
+- `client.commands.add(builder, execute, options?)` registers a command; the commands go to the
+  host when the bot starts (`client.commands.deploy()` replaces them while it runs). `options`
+  holds `autocomplete` and the guards: `cooldown` (ms per member), `botNeeds` (permissions the
+  bot needs in the channel), `roles` (the member needs one of them) and `check`. A refused guard
+  answers the invoker privately and the handler does not run.
+- `client.commands.subcommand('tickets open', execute, guards?)` handles one sub-command; the
+  longest matching path wins, and the command's own `execute` catches the rest.
+- `client.components.add(customId, handler, guards?)` and `client.modals.add(customId, handler,
+  guards?)` route clicks and modal submits. A custom id ending in `:` matches as a prefix
+  (`'vote:'` matches `'vote:yes'`); a `RegExp` or a function works too.
+- `throw new UserError('Pick a text channel.')` in a handler answers the invoker privately with
+  those words. Any other error answers "Something went wrong." (or a sentence for a host
+  refusal) and reaches `client.on('error', …)` and the log.
+- `client.on('messageCreate' | 'guildMemberAdd' | 'interactionCreate' | 'timer' | 'error' | …)`
+  listens to everything else (see `ClientEvents`). Community events arrive only when the
+  manifest's `events` asks for them ([events.md](events.md)). `ready` sets `client.user`.
+- What the events carry acts on itself: `message.reply`, `member.send`, `member.roles.add`,
+  `channel.send`, … These return `Promise`s; a host refusal rejects with `ZaunAPIError`
+  (a `ZaunError { code, detail, retryAfterMs }`). See [The object layer](objects.md).
+- On the client: `client.community` (members, channels, roles, bans, invites, emojis,
+  stickers, AutoMod rules), `client.voice` (music in voice channels,
+  [voice-and-music.md](voice-and-music.md)), `client.audio`, `client.presence`,
+  `client.storage`, `client.timers`, `client.http`, `client.log`, `client.config`,
+  `client.onReview` ([review.md](review.md)).
+- `@zaun/bot/raw` has the typed wrapper of every host function (`messages.send`,
+  `roles.create`, …), taking and returning plain records, for a call the objects lack.
 - Builders check the protocol's limits (custom ids ≤ 100 bytes, ≤ 5 buttons per row, modal
   titles ≤ 45, …) and throw `ZaunValidationError` before anything reaches the host.
-
-The same bot can be written on the object layer instead: a `Client` whose events carry
-messages, members and channels that act on themselves, with `Promise`-returning calls and
-`export default client` as the entry point. See [The object layer](objects.md).
 
 ### Timing and async
 
@@ -90,12 +101,12 @@ handler starts.
 Handlers may be `async`. Host calls are synchronous, so `await` on them, or on promises that are
 already resolved, finishes inside the same call. Two things do **not** work:
 
-- `setTimeout` / `setInterval` never fire between calls: use `bot.timers.after(ms, tag)` and
-  `bot.on('timer', …)`.
+- `setTimeout` / `setInterval` never fire between calls: use `client.timers.after(ms, tag)` and
+  `client.on('timer', …)` (or a `Scheduler`, which survives restarts).
 - An autocomplete handler must call `interaction.respond(..)` **before** its first `await`: the
   choices are returned when the handler returns.
 
-There is no `fetch`; use `bot.http.fetch(url)` to hosts in the bot's `network` grant.
+There is no `fetch`; use `client.http.fetch(url)` to hosts in the bot's `network` grant.
 
 ## 4. Build, pack, inspect
 
@@ -108,7 +119,7 @@ zbot inspect *.zbot            # what it is and what it asks for, in plain words
 A TypeScript bot's component is about 24 MB, because the JavaScript engine (StarlingMonkey) is
 inside it. A host compiles it once (about 10–15 s) and caches the result; warm calls take tens of
 microseconds. jco is run with `--disable http --disable fetch-event`, because a Zaun host gives
-bots no `wasi:http` (network goes through `bot.http`).
+bots no `wasi:http` (network goes through `client.http`).
 
 Unsigned packages are for development: a host loads them only with `allow_unsigned = true`.
 Sign with a publisher key for anything you share: `zbot keygen` once, then `zbot pack` signs.
@@ -148,5 +159,5 @@ community owner from the community's bot settings. Both show the grant review fi
 
 `examples/ts/ping`, `examples/ts/poll-buttons` (buttons updating a message),
 `examples/ts/feedback-modal` (a modal, an ephemeral thank-you and a follow-up),
-`examples/ts/welcome-dm` (member events and direct messages) and `examples/ts/music` (voice
-channels, a queue and buttons).
+`examples/ts/welcome-dm` (member events and direct messages), `examples/ts/music` (voice
+channels, a queue and buttons) and `examples/ts/word-filter` (`onReview` and member names).

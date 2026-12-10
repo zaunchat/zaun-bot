@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, PermissionFlagsBits, Verdict, authorHas } from '../dist/index.js';
+import { Client, PermissionFlagsBits, Verdict, authorHas } from '../dist/index.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
@@ -15,12 +15,12 @@ function item(content, permissions = 0n, kind = 'post', stickerIds = []) {
 }
 
 test('without a handler every post is allowed', () => {
-  const bot = new Bot();
+  const bot = new Client();
   assert.deepEqual(bot.exports().onReview(item('anything')), { tag: 'allow' });
 });
 
 test('a handler blocks, flags and skips whom it chooses', () => {
-  const bot = new Bot().onReview((i) => {
+  const bot = new Client().onReview((i) => {
     if (authorHas(i, PermissionFlagsBits.ManageMessages)) return Verdict.allow();
     if (i.content.includes('badword')) return Verdict.block('no bad words');
     if (i.kind === 'edit') return Verdict.flag(`edited from ${i.previousContent}`);
@@ -33,14 +33,14 @@ test('a handler blocks, flags and skips whom it chooses', () => {
 });
 
 test('a handler that throws or answers later gives no verdict', () => {
-  const ex = new Bot().onReview(() => { throw new Error('boom'); }).exports();
+  const ex = new Client().onReview(() => { throw new Error('boom'); }).exports();
   assert.throws(() => ex.onReview(item('x')), /boom/);
-  const later = new Bot().onReview(async () => Verdict.allow()).exports();
+  const later = new Client().onReview(async () => Verdict.allow()).exports();
   assert.throws(() => later.onReview(item('x')), /synchronously/);
 });
 
 test('a handler sees the stickers a post carries', () => {
-  const bot = new Bot().onReview((i) =>
+  const bot = new Client().onReview((i) =>
     i.stickerIds.includes('S-BANNED') ? Verdict.block('that sticker is not allowed') : Verdict.allow());
   const ex = bot.exports();
   assert.deepEqual(ex.onReview(item('', 0n, 'post', ['S-OK'])), { tag: 'allow' });

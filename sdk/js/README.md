@@ -5,15 +5,18 @@ components that run **inside the community's own zaun-host**, in a sandbox, with
 permissions and abilities the owner granted. The API follows discord.js.
 
 ```ts
-import { Bot, SlashCommandBuilder } from '@zaun/bot';
+import { Client, SlashCommandBuilder } from '@zaun/bot';
 
-const bot = new Bot();
+const client = new Client();
 
-bot.command(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (interaction) => {
-  interaction.reply('pong 🏓');
+client.on('messageCreate', async (message) => {
+  if (message.content === '!ping') await message.reply('pong');
 });
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+client.commands.add(new SlashCommandBuilder().setName('ping').setDescription('Pong'), (interaction) =>
+  interaction.reply('pong 🏓'));
+
+export default client;
 ```
 
 Build it into a component with [`zbot`](https://github.com/zaunchat/zaun-bot#install-zbot):
@@ -25,11 +28,13 @@ zbot build && zbot pack --unsigned
 
 - Guide: [Getting started (TypeScript)](https://github.com/zaunchat/zaun-bot/blob/main/docs/getting-started-ts.md)
 - Coming from discord.js: [mapping table](https://github.com/zaunchat/zaun-bot/blob/main/docs/discord-migration.md)
-- Events (`bot.on('messageCreate' | 'memberAdd' | …, (payload, ctx) => …)`): [events](https://github.com/zaunchat/zaun-bot/blob/main/docs/events.md)
-- Direct messages (`ctx.dm`, `bot.messages.dm`, `bot.dms`): [direct messages](https://github.com/zaunchat/zaun-bot/blob/main/docs/direct-messages.md)
-- Music in voice channels (`bot.voice.join`, `play`, `enqueue`, …): [voice and music](https://github.com/zaunchat/zaun-bot/blob/main/docs/voice-and-music.md)
-- Status, activity and custom status text (`bot.presence.set`, `Activity.listening(…)`, `setStatusText`): [presence and status](https://github.com/zaunchat/zaun-bot/blob/main/docs/presence.md)
-- Helpers and the framework (`Permissions`, `escapeMarkdown`, `parseDuration`, `Rng`, `makeCustomId`, `Store`, `Scheduler`, `Pages`, `.subcommand(…)`, guards, `UserError`): [SDK helpers](https://github.com/zaunchat/zaun-bot/blob/main/docs/sdk-helpers.md)
+- The objects (`Client`, `Message`, `GuildMember`, channels, roles, managers): [the object layer](https://github.com/zaunchat/zaun-bot/blob/main/docs/objects.md)
+- Events (`client.on('messageCreate' | 'guildMemberAdd' | …, …)`): [events](https://github.com/zaunchat/zaun-bot/blob/main/docs/events.md)
+- Direct messages (`member.send`, `user.createDM`): [direct messages](https://github.com/zaunchat/zaun-bot/blob/main/docs/direct-messages.md)
+- Music in voice channels (`client.voice.join`, `play`, `enqueue`, …): [voice and music](https://github.com/zaunchat/zaun-bot/blob/main/docs/voice-and-music.md)
+- Status, activity and custom status text (`client.presence.set`, `Activity.listening(…)`, `setStatusText`): [presence and status](https://github.com/zaunchat/zaun-bot/blob/main/docs/presence.md)
+- Helpers (`Permissions`, `escapeMarkdown`, `parseDuration`, `Rng`, `makeCustomId`, `Store`, `Scheduler`, `Pages`), sub-commands, guards and `UserError`: [SDK helpers](https://github.com/zaunchat/zaun-bot/blob/main/docs/sdk-helpers.md)
+- The typed wrapper of every host function, on plain records: `@zaun/bot/raw`
 - Components, modals, embeds, storage, timers, HTTP: the [docs](https://github.com/zaunchat/zaun-bot/tree/main/docs)
 
 The package ships the `zaun:bot` WIT (`wit/`) that `zbot build` compiles against, and its type

@@ -2,7 +2,7 @@
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
-import { ModalSubmitFields as Values } from '../../interactions/modal.js';
+import { ZaunValidationError } from '../../errors.js';
 import { bodyOf } from '../payload.js';
 import type { Client } from '../client.js';
 import { Attachment } from '../structures/attachment.js';
@@ -12,24 +12,26 @@ import { InteractionType, RepliableInteraction, type InteractionReplyOptions, ty
 
 /** The submitted values, by `custom_id`. */
 export class ModalSubmitFields {
-  private readonly values: Values;
-
-  constructor(readonly client: Client, private readonly data: wit.ModalData, private readonly channelId?: string) {
-    this.values = new Values(data);
-  }
+  constructor(readonly client: Client, private readonly data: wit.ModalData, private readonly channelId?: string) {}
 
   /** Every submitted value. */
   get fields(): Collection<string, wit.ModalValue> {
     return new Collection(this.data.components.map((c) => [c.customId, c] as const));
   }
 
-  getField(customId: string, required = true): wit.ModalValue | null { return this.values.getField(customId, required); }
+  getField(customId: string, required = true): wit.ModalValue | null {
+    const f = this.data.components.find((c) => c.customId === customId) ?? null;
+    if (!f && required) throw new ZaunValidationError(`fields.${customId}`, 'was not submitted');
+    return f;
+  }
   /** A text input's value (`''` when left empty and optional). */
-  getTextInputValue(customId: string): string { return this.values.getTextInputValue(customId); }
+  getTextInputValue(customId: string): string { return this.getField(customId)?.value ?? ''; }
   /** Values of a select, radio group or checkbox group. */
-  getStringSelectValues(customId: string): string[] { return this.values.getStringSelectValues(customId); }
-  getRadioValue(customId: string): string | null { return this.values.getRadioValue(customId); }
-  getCheckbox(customId: string): boolean { return this.values.getCheckbox(customId); }
+  getStringSelectValues(customId: string): string[] { return this.getField(customId, false)?.values ?? []; }
+  /** A radio group's choice. */
+  getRadioValue(customId: string): string | null { return this.getStringSelectValues(customId)[0] ?? null; }
+  /** A checkbox. */
+  getCheckbox(customId: string): boolean { return this.getField(customId, false)?.value === 'true'; }
 
   /** Members chosen in a user select. */
   getSelectedMembers(customId: string): Collection<string, GuildMember> {

@@ -12,8 +12,8 @@ member. A refusal is a `host-error` (`ZaunError` in TypeScript): `FORBIDDEN` (de
 the permissions in the manifest's `permissions`; no new capability exists.
 
 These are raw calls, named as in the WIT: `zaun_bot::<interface>::<function>` in Rust and
-`<interface>.<function>` (camelCase) from `@zaun/bot/raw` in TypeScript (also `raw.<interface>`
-from `@zaun/bot`; the object layer wraps them too, see [objects](objects.md)). A bot that
+`<interface>.<function>` (camelCase) from `@zaun/bot/raw` in TypeScript, taking and returning
+plain records (the `Client`'s objects wrap them too, see [objects](objects.md)). A bot that
 imports any of them needs a host that runs zaun:bot 1.1.0
 ([host requirements](host-requirements.md#13-zaunbot-110)).
 

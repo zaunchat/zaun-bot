@@ -32,10 +32,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./classic": {
-      "types": "./dist/classic.d.ts",
-      "default": "./dist/classic.js"
-    },
     "./raw": {
       "types": "./dist/raw.d.ts",
       "default": "./dist/raw.js"

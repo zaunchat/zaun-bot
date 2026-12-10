@@ -10,12 +10,13 @@ emoji, shown under its name until it changes it or it expires.
 TypeScript:
 
 ```ts
-import { Activity, Bot } from '@zaun/bot';
+import { Activity, Client } from '@zaun/bot';
 
-const bot = new Bot();
-bot.on('init', () =>
-  bot.presence.set('online', Activity.listening('lofi radio').setState('ChilledCow')),
+const client = new Client();
+client.on('init', () =>
+  client.presence.set('online', Activity.listening('lofi radio').setState('ChilledCow')),
 );
+export default client;
 ```
 
 Rust:
@@ -41,8 +42,9 @@ impl Bot for Dj {
 
 Add `setDetails` / `.details(..)` and `setState` / `.state(..)` for second and third lines
 (≤ 128 characters each) and `setStartedAt` / `.started_at(ms)` to show an elapsed time.
-`bot.presence.set('online')` / `presence::set(Status::Online, None)` clears the activity.
-Inside a listener or handler, `ctx.setPresence(..)` / `ctx.set_presence(..)` does the same.
+`client.presence.set('online')` / `presence::set(Status::Online, None)` clears the activity.
+Inside a handler, `ctx.set_presence(..)` does the same in Rust; TypeScript's
+`client.user.setPresence(..)` / `setActivity(..)` take discord.js's arguments.
 
 Statuses: `online`, `idle`, `dnd` (do not disturb) and `invisible` (Rust: `Online`, `Idle`,
 `Dnd`, `Invisible`) (everyone sees the bot as
@@ -57,9 +59,9 @@ you like — a newer call replaces one that has not gone out yet, so the latest 
 TypeScript:
 
 ```ts
-bot.presence.setStatusText('Type /play');            // until changed
-bot.presence.setStatus('Back soon', '☕', expiresMs); // cleared by the host
-bot.presence.clearStatus();
+client.presence.setStatusText('Type /play');            // until changed
+client.presence.setStatus('Back soon', '☕', expiresMs); // cleared by the host
+client.presence.clearStatus();
 ```
 
 Rust:
@@ -77,7 +79,8 @@ emoji is one Unicode emoji.
 ## Other members' presence
 
 Subscribe to the `presence` event group (capability `presence`) and listen for
-`presenceUpdate` (TypeScript: `bot.on('presenceUpdate', (p, ctx) => …)`) or implement
+`presenceUpdate` (TypeScript: `client.on('presenceUpdate', (oldPresence, presence) => …)`,
+a `Presence` with `userId`, `status` and `activities`) or implement
 `Bot::on_presence_update` (Rust): it gets `{member_id, status, activity}` with the same typed
 activity (`activity.kind`, `activity.name`, …). Invisible members arrive as `offline`.
 
@@ -91,11 +94,12 @@ capability `presence`, as for the events):
 
 | Rust (`zaun_bot::presences`) | TypeScript | Returns |
 |---|---|---|
-| `get(member)` | `presences.get(member)` | that member's presence (`offline` when the host has none) |
-| `list()` | `presences.list()` | every presence the host has; offline members are left out |
+| `get(member)` | `client.community.presences.fetch(member)` | that member's presence (`offline` when the host has none) |
+| `list()` | `client.community.presences.fetch()` | every presence the host has; offline members are left out |
 
 Each is `{member_id, status, activity}`, as in `presence-updated`; invisible members are
-`offline`. Note the names: `presence` sets the bot's own; `presences` reads members'. A bot
+`offline`. Note the names: `presence` (`client.presence`) sets the bot's own; `presences`
+(`community.presences`) reads members'. A bot
 that uses them needs a host that runs zaun:bot 1.1.0
 ([host requirements](host-requirements.md#13-zaunbot-110)).
 
@@ -113,6 +117,6 @@ except a streaming link, so showing them never makes a client fetch anything.
 ## Coming from Discord
 
 `client.user.setPresence({ status, activities: [{ name, type }] })` and
-`setActivity("…", { type: ActivityType.Listening })` map to `bot.presence.set` (Rust: `presence::set`). Discord's custom
+`setActivity("…", { type: ActivityType.Listening })` work as they are, or map to `client.presence.set` (Rust: `presence::set`). Discord's custom
 status (`ActivityType.Custom` with `state`) is `Activity.custom(..)` for a live one, or
-`bot.presence.setStatusText` (Rust: `presence::set_status_text`) for one the host keeps.
+`client.presence.setStatusText` (Rust: `presence::set_status_text`) for one the host keeps.

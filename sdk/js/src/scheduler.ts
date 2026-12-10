@@ -25,11 +25,12 @@ export const SCHEDULER_NAMESPACE = '~timers';
  *
  * ```ts
  * const reminders = new Scheduler();
- * bot.on('init', () => reminders.restore());
+ * client.on('init', () => reminders.restore());
  * reminders.schedule(`r:${i.id}`, 10 * 60_000, { channel: i.channelId, text });
- * bot.on('timer', (t) => {
+ * client.on('timer', async (t) => {
  *   const fired = reminders.fired<{ channel: string; text: string }>(t);
- *   if (fired) bot.messages.send(fired.payload.channel, fired.payload.text);
+ *   const channel = fired && (await client.channels.fetch(fired.payload.channel));
+ *   if (fired && channel?.isTextBased()) await channel.send(fired.payload.text);
  * });
  * ```
  */

@@ -64,7 +64,7 @@ pub fn shim(entry: &str) -> String {
          const made = ns.default && typeof ns.default.exports === 'function' ? ns.default.exports() : {{}};\n\
          const pick = (name) => {{\n\
          \x20 const f = ns[name] ?? made[name];\n\
-         \x20 if (typeof f !== 'function') throw new Error(`{entry} exports no ${{name}}: export default your Client (or Bot), or export const {{ init, ... }} = client.exports()`);\n\
+         \x20 if (typeof f !== 'function') throw new Error(`{entry} exports no ${{name}}: export default your Client, or export const {{ init, ... }} = client.exports()`);\n\
          \x20 return f;\n\
          }};\n"
     );

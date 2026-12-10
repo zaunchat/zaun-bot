@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ActionRowBuilder, ButtonBuilder, EmbedBuilder, TextDisplayBuilder, toBody, ZaunValidationError } from '../dist/index.js';
+import { ActionRowBuilder, ButtonBuilder, EmbedBuilder, TextDisplayBuilder, ZaunValidationError } from '../dist/index.js';
+import { toBody } from '../dist/raw.js';
 
 test('a string is content', () => {
   const b = toBody('hi');

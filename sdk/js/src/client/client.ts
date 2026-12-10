@@ -25,11 +25,14 @@ import type { ReviewHandler } from '../review.js';
 import { presence } from '../presence.js';
 import { voice } from '../voice.js';
 import type { voiceTypes } from '../wit.js';
-import { CommandRegistry } from './commands.js';
+import { CommandRegistry, type Route } from './commands.js';
+import { InteractionRoutes } from './routes.js';
 import { dispatchEvent } from './dispatch.js';
 import { Seen } from '../seen.js';
 import type { ClientEvents } from './events.js';
-import { createInteraction, type Interaction } from './interactions/index.js';
+import {
+  createInteraction, type BaseInteraction, type Interaction, type MessageComponentInteraction, type ModalSubmitInteraction,
+} from './interactions/index.js';
 import { LimitedCollection } from './limited.js';
 import { guarded } from './report.js';
 import { clientHttp, clientStorage } from './storage.js';
@@ -67,8 +70,14 @@ export class Client {
   /** The community the bot runs in (`client.guild` too). */
   readonly community: Community;
   readonly users: UserManager;
-  /** Commands and their handlers. */
+  /** Commands and their handlers (sub-commands: `client.commands.subcommand('tickets open', …)`). */
   readonly commands = new CommandRegistry();
+  /** Button and select handlers, by custom id (`client.components.add('vote:', …)`). */
+  readonly components = new InteractionRoutes<MessageComponentInteraction>('component');
+  /** Modal handlers, by custom id (`client.modals.add('feedback', …)`). */
+  readonly modals = new InteractionRoutes<ModalSubmitInteraction>('modal');
+  /** The clock cooldowns read (ms since the epoch); replace it in tests. */
+  now: () => number = Date.now;
   /** The bot's voice stay and music player (capability `voice`). */
   readonly voice = voice;
   /** Low-level audio output in the bot's voice channel. */
@@ -137,7 +146,9 @@ export class Client {
 
   /**
    * Reviews members' posts and edits before anyone sees them (capability `review`): return
-   * `Verdict.allow()`, `.block(reason)` or `.flag(reason)`, synchronously.
+   * `Verdict.allow()`, `.block(reason)` or `.flag(reason)`, synchronously. Without a handler
+   * every item is allowed. A handler that throws (or returns a promise) gives no verdict: the
+   * community's `review_failure` decides, as for a bot that timed out.
    */
   onReview(handler: ReviewHandler): this {
     this.reviewer = handler;
@@ -168,6 +179,10 @@ export class Client {
     this.community.fetch().catch((e: unknown) => this.log.debug('prefetch community:', e));
   }
 
+  /**
+   * Routes an interaction to its handler (a command's or sub-command's, an autocomplete, a
+   * component or modal route), then emits `interactionCreate`.
+   */
   private interaction(raw: wit.Interaction): Interaction {
     const i = createInteraction(this, raw);
     const onError = (e: Error) => this.emit('error', e);
@@ -175,11 +190,23 @@ export class Client {
       const c = this.commands.get(i.commandName);
       if (c?.autocomplete) guarded(() => c.autocomplete?.(i), `autocomplete ${i.commandName}`, onError);
     } else if (i.isCommand()) {
-      const c = this.commands.get(i.commandName);
-      if (c?.execute) guarded(() => c.execute?.(i as never), `/${i.commandName}`, onError, i);
+      this.run(i, this.commands._route(i));
+    } else if (i.isMessageComponent()) {
+      this.run(i, this.components._route(i.customId));
+    } else if (i.isModalSubmit()) {
+      this.run(i, this.modals._route(i.customId));
     }
     this.emit('interactionCreate', i);
     return i;
+  }
+
+  /** Runs `route`'s handler for `i` once its guards pass; a refusal answers the invoker. */
+  private run<I extends BaseInteraction>(i: I, route: Route<I> | undefined): void {
+    if (!route) return;
+    guarded(() => {
+      route.guards.pass(i, this.now());
+      return route.handler(i);
+    }, route.where, (e) => this.emit('error', e), i);
   }
 
   private voiceEvent(e: voiceTypes.VoiceEvent): void {
@@ -221,9 +248,15 @@ export class Client {
       onVoiceEvent: (event: voiceTypes.VoiceEvent): void => this.voiceEvent(event),
       onReview: (item: wit.ReviewItem): wit.Verdict => {
         if (!this.reviewer) return { tag: 'allow' };
-        const v: unknown = this.reviewer(item);
-        if (v instanceof Promise) throw new Error('an onReview handler must answer synchronously');
-        return v as wit.Verdict;
+        try {
+          const v: unknown = this.reviewer(item);
+          if (v instanceof Promise) throw new Error('an onReview handler must answer synchronously');
+          return v as wit.Verdict;
+        } catch (e) {
+          // No verdict: the community's `review_failure` decides, as for a bot that timed out.
+          this.log.error('onReview:', e);
+          throw e;
+        }
       },
     };
   }

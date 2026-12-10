@@ -2,7 +2,8 @@
 // throw ZaunError (HttpError for http).
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { BotMessage as Message, HttpError, ZaunError, raw } from '../dist/index.js';
+import * as root from '../dist/index.js';
+import { HttpError, ZaunError } from '../dist/index.js';
 import {
   access, attachments, audit, automod, community, communitySettings, expressions,
   http, invites, messages, presences, reactions, roles, search, storage, voiceModeration,
@@ -12,9 +13,13 @@ import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
 
-test('the root exports the same wrappers as the raw namespace', () => {
-  assert.equal(raw.roles, roles);
-  assert.equal(raw.voiceModeration, voiceModeration);
+test('the raw wrappers live only in @zaun/bot/raw', () => {
+  for (const name of ['raw', 'messages', 'storage', 'timers', 'http', 'log', 'community', 'setCommands', 'dms', 'audit',
+    'channels', 'presence', 'voice', 'audio', 'roles', 'voiceModeration', 'toBody', 'Bot', 'EventContext', 'BotMessage', 'Member']) {
+    assert.equal(name in root, false, `${name} is not exported from the root`);
+  }
+  assert.equal(typeof roles.create, 'function');
+  assert.equal(typeof voiceModeration.mute, 'function');
 });
 
 const forbidden = { error: { code: 'FORBIDDEN', detail: 'hierarchy', retryAfterMs: undefined } };
@@ -67,13 +72,13 @@ test('invites, reactions and attachments take their default limits', () => {
   assert.throws(() => attachments.download('C1', 'A1'), (e) => e instanceof ZaunError && e.isUnsupported());
 });
 
-test('search fills the empty lists and wraps the messages', () => {
+test('search fills the empty lists and returns the records', () => {
   const msg = { messageId: 'X1', channelId: 'C1', authorId: 'M1', content: 'hi', sequence: 1n, createdAt: 1n, editedAt: undefined,
     replyTo: undefined, mentions: { members: [], roles: [], everyone: false }, attachments: [], embeds: [], reactions: [] };
   host.answer('search.messages', { messages: [msg], total: 1, totalCapped: false, next: undefined });
   const page = search.messages({ content: 'hi' });
   assert.deepEqual(host.last('search.messages').args[0], { content: 'hi', authorIds: [], mentions: [], has: [], channelIds: [] });
-  assert.ok(page.messages[0] instanceof Message);
+  assert.equal(page.messages[0], msg);
   assert.equal(page.total, 1);
 });
 
@@ -91,7 +96,7 @@ test('community settings, access, presences and expressions', () => {
 test('new functions of 1.0 interfaces: messages, community, audit', () => {
   host.answer('messages.get', { messageId: 'X1', channelId: 'C1', authorId: 'M1', content: '', sequence: 1n, createdAt: 1n,
     editedAt: undefined, replyTo: undefined, mentions: { members: [], roles: [], everyone: false }, attachments: [], embeds: [], reactions: [] });
-  assert.ok(messages.get('C1', 'X1') instanceof Message);
+  assert.equal(messages.get('C1', 'X1').messageId, 'X1');
   host.answer('community.searchMembers', [member]);
   assert.equal(community.searchMembers('ad')[0].memberId, 'M1');
   assert.deepEqual(host.last('community.searchMembers').args, ['ad', 25]);
@@ -125,4 +130,22 @@ test('http streams: head, reads until null, HttpError on refusal', () => {
   http.closeStream(7);
   host.answer('http.readStream', { error: { tag: 'transport', val: 'unknown stream' } });
   assert.throws(() => http.readStream(7), (e) => e instanceof HttpError && e.kind === 'transport' && e.detail === 'unknown stream');
+});
+
+test('reads return plain records; pins carry the pinned record', () => {
+  const raw = { messageId: 'MSG1', channelId: 'C1', sequence: 1n, authorId: 'M2', createdAt: 5n, editedAt: undefined,
+    content: 'hi', embeds: [], components: [], flags: 0, replyTo: undefined,
+    mentions: { everyone: false, members: [], roles: [] }, attachments: [], interaction: undefined };
+  host.answer('community.getMember', member);
+  host.answer('messages.history', [raw]);
+  assert.equal(community.getMember('M1'), member);
+  assert.equal(messages.history('C1')[0], raw);
+  messages.pin('C2', 'MSG2');
+  assert.deepEqual(host.last('messages.pin').args, ['C2', 'MSG2']);
+  host.answer('messages.pins', [{ pinnedAt: 7n, pinnedBy: 'M3', message: raw }]);
+  const [p] = messages.pins('C1', { before: 9, limit: 10 });
+  assert.deepEqual(host.last('messages.pins').args, ['C1', 9n, 10]);
+  assert.deepEqual(p, { pinnedAt: 7, pinnedBy: 'M3', message: raw });
+  messages.pins('C1');
+  assert.deepEqual(host.last('messages.pins').args, ['C1', undefined, 50]);
 });

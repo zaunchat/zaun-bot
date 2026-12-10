@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, Member, ZaunError, community, messages } from '../dist/index.js';
+import { ZaunError } from '../dist/index.js';
+import { audit, community, messages } from '../dist/raw.js';
+import { readyClient } from './client-fixtures.mjs';
 import { host } from './mocks/host.mjs';
 import { member } from './fixtures.mjs';
 
@@ -18,11 +20,11 @@ const history = (total) => (_channel, before, limit) => {
   return Array.from({ length: Math.max(top - low, 0) }, (_, i) => message(low + i));
 };
 
-test('ban and unban pass the reason and the seconds of messages to delete', () => {
-  const bot = new Bot();
-  bot.community.ban('M1', { reason: 'spam', deleteMessageSeconds: 3600 });
+test('ban and unban pass the reason and the seconds of messages to delete', async () => {
+  community.ban('M1', { reason: 'spam', deleteMessageSeconds: 3600 });
   assert.deepEqual(host.last('community.ban').args, ['M1', 'spam', 3600]);
-  new Member(member).ban();
+  const { client } = readyClient();
+  await client.community.members._add(member).ban();
   assert.deepEqual(host.last('community.ban').args, ['M1', undefined, undefined]);
   community.unban('M1', 'appeal');
   assert.deepEqual(host.last('community.unban').args, ['M1', 'appeal']);
@@ -40,7 +42,7 @@ test('bulkDelete sends at most 100 ids a call and returns what the host deleted'
 test('purge deletes the newest matches page by page until n are gone', () => {
   host.answer('messages.history', history(500));
   host.answer('messages.bulkDelete', (_c, ids) => ids);
-  const gone = new Bot().messages.purge('C1', 120, (m) => m.authorId === 'even');
+  const gone = messages.purge('C1', 120, (m) => m.authorId === 'even');
   assert.equal(gone.length, 120);
   assert.equal(gone[0], 'm500');
   assert.equal(gone.at(-1), 'm262');
@@ -64,18 +66,18 @@ test('audit.list passes its query, with a default limit', () => {
   const entry = { auditId: 'A1', actorId: 'M9', action: 'member.ban', targetKind: 'member', targetId: 'M1',
     at: 5n, reason: 'spam', changes: [] };
   host.answer('audit.list', [entry]);
-  const bot = new Bot();
-  assert.deepEqual(bot.audit.list({ action: 'member.ban' }), [entry]);
+  assert.deepEqual(audit.list({ action: 'member.ban' }), [entry]);
   assert.deepEqual(host.last('audit.list').args, [undefined, 50, 'member.ban', undefined]);
-  bot.audit.list({ before: 'A0', limit: 10, actor: 'M9' });
+  audit.list({ before: 'A0', limit: 10, actor: 'M9' });
   assert.deepEqual(host.last('audit.list').args, ['A0', 10, undefined, 'M9']);
 });
 
-test('setDisplayName renames a member; a member carries its custom status', () => {
+test('setDisplayName renames a member; a member carries its custom status', async () => {
   community.setDisplayName('M1', 'Ada L.');
   assert.deepEqual(host.last('community.setDisplayName').args, ['M1', 'Ada L.']);
-  const m = new Member({ ...member, statusText: 'away', statusEmoji: '🌙' });
-  m.setDisplayName('Ada');
+  const { client } = readyClient();
+  const m = client.community.members._add({ ...member, statusText: 'away', statusEmoji: '🌙' });
+  await m.setNickname('Ada');
   assert.deepEqual(host.last('community.setDisplayName').args, ['M1', 'Ada']);
-  assert.deepEqual([m.statusText, m.statusEmoji], ['away', '🌙']);
+  assert.deepEqual(m.customStatus, { text: 'away', emoji: '🌙' });
 });

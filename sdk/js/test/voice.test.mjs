@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, ZaunError } from '../dist/index.js';
+import { Client, ZaunError } from '../dist/index.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
@@ -8,7 +8,7 @@ beforeEach(() => host.reset());
 const unsupported = { error: { code: 'UNSUPPORTED', detail: undefined, retryAfterMs: undefined } };
 
 test('queue control maps to the WIT calls', () => {
-  const bot = new Bot();
+  const bot = new Client();
   host.answer('voice.remove', 'Song B');
   assert.equal(bot.voice.remove(1), 'Song B');
   assert.deepEqual(host.last('voice.remove').args, [1]);
@@ -22,7 +22,7 @@ test('queue control maps to the WIT calls', () => {
 });
 
 test('an older host answers UNSUPPORTED, which the SDK reports without trapping', () => {
-  const bot = new Bot();
+  const bot = new Client();
   host.answer('voice.shuffle', unsupported);
   assert.throws(() => bot.voice.shuffle(), (e) => e instanceof ZaunError && e.isUnsupported());
   host.answer('voice.remove', { error: { code: 'NOT_FOUND', detail: undefined, retryAfterMs: undefined } });
@@ -30,7 +30,7 @@ test('an older host answers UNSUPPORTED, which the SDK reports without trapping'
 });
 
 test('queue-ended is emitted as queueEnd', () => {
-  const bot = new Bot();
+  const bot = new Client();
   const seen = [];
   bot.on('queueEnd', () => seen.push('end')).on('voiceEvent', (e) => seen.push(e.tag));
   bot.exports().onVoiceEvent({ tag: 'queue-ended' });
@@ -38,7 +38,7 @@ test('queue-ended is emitted as queueEnd', () => {
 });
 
 test('position and length are numbers; seek sends a u64 and live streams refuse it', () => {
-  const bot = new Bot();
+  const bot = new Client();
   host.answer('voice.state', { channel: 'V1', status: 'playing', current: 'Song', queued: [], loopMode: 'off',
     participants: ['M1'], positionMs: 83_000n, durationMs: 215_000n });
   const s = bot.voice.state();
@@ -55,7 +55,7 @@ test('position and length are numbers; seek sends a u64 and live streams refuse 
 });
 
 test('volume: 0-200 checked before the call; hosts without an encoder say UNSUPPORTED', () => {
-  const bot = new Bot();
+  const bot = new Client();
   bot.voice.setVolume(150);
   assert.deepEqual(host.last('voice.setVolume').args, [150]);
   for (const bad of [201, -1, 12.5]) {

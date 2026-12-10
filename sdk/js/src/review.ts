@@ -7,7 +7,7 @@
  * own choice, from what the item says about its author:
  *
  * ```ts
- * bot.onReview((item) => {
+ * client.onReview((item) => {
  *   if (authorHas(item, PermissionFlagsBits.ManageMessages)) return Verdict.allow();
  *   if (item.content.includes('badword')) return Verdict.block('Please keep it civil.');
  *   return Verdict.allow();

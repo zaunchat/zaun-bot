@@ -1,6 +1,6 @@
 /**
  * `Seen`: the messages whose creation and deletion the bot was already handed, so the `Client`
- * and the classic `Bot` never run a handler twice for one (a host that delivers an event again,
+ * never runs a handler twice for one (a host that delivers an event again,
  * after a restart say: zaun-host 0.9.0 and older replayed the channels' history to every bot on
  * restart). The same as the Rust SDK's `framework::Seen`, with the same storage key and format.
  */

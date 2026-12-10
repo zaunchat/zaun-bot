@@ -2,7 +2,6 @@
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
-import { ComponentType } from '../../interactions/component.js';
 import { bodyOf } from '../payload.js';
 import type { Client } from '../client.js';
 import type { Channel } from '../structures/channels.js';
@@ -11,6 +10,14 @@ import { Message } from '../structures/message.js';
 import type { Role } from '../structures/role.js';
 import type { User } from '../structures/user.js';
 import { InteractionType, ModalCapableInteraction, type InteractionReplyOptions, type InteractionResponse } from './base.js';
+
+/** Component types (Discord's numbers). */
+export const ComponentType = {
+  ActionRow: 1, Button: 2, StringSelect: 3, TextInput: 4, UserSelect: 5, RoleSelect: 6,
+  MentionableSelect: 7, ChannelSelect: 8, Section: 9, TextDisplay: 10, Thumbnail: 11,
+  MediaGallery: 12, File: 13, Separator: 14, Container: 17, Label: 18, FileUpload: 19,
+  RadioGroup: 21, CheckboxGroup: 22, Checkbox: 23,
+} as const;
 
 /** A click or a choice on one of the bot's messages. */
 export class MessageComponentInteraction extends ModalCapableInteraction {

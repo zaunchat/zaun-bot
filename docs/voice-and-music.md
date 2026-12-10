@@ -21,18 +21,18 @@ Voice::leave();
 TypeScript:
 
 ```ts
-bot.voice.join(channelId);                                       // returns once audio can flow
-bot.voice.play({ url: 'https://music.example.org/intro.opus', title: 'Intro' });
-bot.voice.enqueue({ url: 'https://music.example.org/song.opus', title: 'Song' });
-bot.voice.pause();
-bot.voice.resume();
-bot.voice.skip();
-bot.voice.stop();                                                // and clear the queue
-bot.voice.leave();
+client.voice.join(channelId);                                    // returns once audio can flow
+client.voice.play({ url: 'https://music.example.org/intro.opus', title: 'Intro' });
+client.voice.enqueue({ url: 'https://music.example.org/song.opus', title: 'Song' });
+client.voice.pause();
+client.voice.resume();
+client.voice.skip();
+client.voice.stop();                                             // and clear the queue
+client.voice.leave();
 ```
 
-Every TS bot's entry exports `onVoiceEvent` too:
-`export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();`
+In TypeScript, `export default client` exports `onVoiceEvent` with the rest of the world's
+entry points.
 
 The complete bot is [`examples/rust/music`](../examples/rust/music) (and
 [`examples/ts/music`](../examples/ts/music)): `/play` by name or URL, joining the caller, `/join`,
@@ -105,14 +105,14 @@ for chunk in opus_packets.chunks(25) {            // 25 × 20 ms = 0.5 s per cal
 Voice::end_stream();
 ```
 
-TypeScript: `bot.voice.play({ pushed: true, title: 'Announcement' })`, then
-`bot.voice.push(packets)` (returns the ms buffered; throws `ZaunError` `BUSY` past 3 s) and
-`bot.voice.endStream()`. Ogg Opus bytes the bot holds: `bot.voice.play({ ogg: bytes })`.
+TypeScript: `client.voice.play({ pushed: true, title: 'Announcement' })`, then
+`client.voice.push(packets)` (returns the ms buffered; throws `ZaunError` `BUSY` past 3 s) and
+`client.voice.endStream()`. Ogg Opus bytes the bot holds: `client.voice.play({ ogg: bytes })`.
 
 ## Joining the caller
 
 Every member record says which voice channel the member is in (`voice_channel` in Rust,
-`voiceChannelId` in TypeScript), if the bot can see that channel. For an interaction's invoker
+`member.voice.channelId` in TypeScript), if the bot can see that channel. For an interaction's invoker
 it is always filled, so `/play` can follow the caller instead of asking for `/join`:
 
 ```rust
@@ -125,10 +125,10 @@ if Voice::state().channel.is_none() {
 ```
 
 ```ts
-if (!bot.voice.state().channel) {
-  const channel = interaction.member.voiceChannelId;
-  if (!channel) return interaction.reply({ content: 'Join a voice channel first.', ephemeral: true });
-  bot.voice.join(channel);
+if (!client.voice.state().channel) {
+  const channel = interaction.member.voice.channelId;
+  if (!channel) throw new UserError('Join a voice channel first.');   // answered ephemerally
+  client.voice.join(channel);
 }
 ```
 
@@ -139,11 +139,11 @@ can be edited while it plays (indexes are 0-based; index 0 plays next):
 
 | Rust | TypeScript | Does |
 |---|---|---|
-| `Voice::remove(i)` | `voice.remove(i)` | removes a queued track, returns its title; `NOT_FOUND` past the end |
-| `Voice::move_track(from, to)` | `voice.moveTrack(from, to)` | moves a queued track; the ones between shift |
-| `Voice::shuffle()` | `voice.shuffle()` | random order; the current track plays on |
-| `Voice::clear_queue()` | `voice.clearQueue()` | empties the queue; the current track plays on (`stop` ends it too) |
-| `Voice::set_loop(LoopMode::Track)` | `voice.setLoop('track')` | `Off`, `Track` (repeat it) or `Queue` (requeue each track at the end); `Off` on join |
+| `Voice::remove(i)` | `client.voice.remove(i)` | removes a queued track, returns its title; `NOT_FOUND` past the end |
+| `Voice::move_track(from, to)` | `client.voice.moveTrack(from, to)` | moves a queued track; the ones between shift |
+| `Voice::shuffle()` | `client.voice.shuffle()` | random order; the current track plays on |
+| `Voice::clear_queue()` | `client.voice.clearQueue()` | empties the queue; the current track plays on (`stop` ends it too) |
+| `Voice::set_loop(LoopMode::Track)` | `client.voice.setLoop('track')` | `Off`, `Track` (repeat it) or `Queue` (requeue each track at the end); `Off` on join |
 
 These need a host with WIT 0.2.0 queue control. Others answer `UNSUPPORTED`
 (`e.is_unsupported()` in Rust, `e.isUnsupported()` on a TS `ZaunError`): tell the member and
@@ -161,8 +161,8 @@ Voice::seek(90_000)?;                                    // jump to 1:30
 ```
 
 ```ts
-const s = bot.voice.state();                             // positionMs and durationMs are numbers
-bot.voice.seek(90_000);
+const s = client.voice.state();                          // positionMs and durationMs are numbers
+client.voice.seek(90_000);
 ```
 
 `seek` answers `UNSUPPORTED` for live streams and pushed audio, and on hosts that cannot seek;
@@ -178,7 +178,7 @@ match Voice::set_volume(150) {                           // 0-200 %, 100 on join
 ```
 
 ```ts
-bot.voice.setVolume(150);                                // ZaunError UNSUPPORTED until the host can
+client.voice.setVolume(150);                             // ZaunError UNSUPPORTED until the host can
 ```
 
 Changing the volume means decoding and re-encoding the Opus audio, and today's hosts have no
@@ -198,8 +198,8 @@ VoiceEvent::MemberLeft(_) if Voice::state().participants.is_empty() => Voice::le
 ```
 
 ```ts
-bot.on('voiceMemberLeave', () => {
-  if (bot.voice.state().participants.length === 0) bot.voice.leave();
+client.on('voiceMemberLeave', () => {
+  if (client.voice.state().participants.length === 0) client.voice.leave();
 });
 ```
 
@@ -219,10 +219,10 @@ Audio::close(true);                                   // after the buffer has pl
 ```
 
 ```ts
-bot.audio.open({ format: { pcm: { sampleRate: 48000, channels: 1 } }, lowWaterMs: 200 });
-bot.audio.writePcm(samples);                          // an Int16Array; BUSY past 3 s
-bot.on('audioLow', () => bot.audio.writePcm(nextChunk()));
-bot.audio.close();                                    // drains first; close(false) stops at once
+client.audio.open({ format: { pcm: { sampleRate: 48000, channels: 1 } }, lowWaterMs: 200 });
+client.audio.writePcm(samples);                       // an Int16Array; BUSY past 3 s
+client.on('audioLow', () => client.audio.writePcm(nextChunk()));
+client.audio.close();                                 // drains first; close(false) stops at once
 ```
 
 | Call | Does |
@@ -247,7 +247,7 @@ bot.audio.close();                                    // drains first; close(fal
 
 ## Events
 
-Implement `Bot::on_voice_event` (Rust), or listen in TypeScript to `voiceEvent` (every one) or
+Implement `Bot::on_voice_event` (Rust), or listen in TypeScript (`client.on(…)`) to `voiceEvent` (every one) or
 `trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`,
 `queueEnd`, `audioLow`, `audioClose`:
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, ZaunError } from '../dist/index.js';
+import { Client, ZaunError } from '../dist/index.js';
+import { community, dms, messages } from '../dist/raw.js';
 import { host } from './mocks/host.mjs';
 import { member } from './fixtures.mjs';
 
@@ -10,42 +11,15 @@ const message = { messageId: 'MSG1', channelId: 'C1', sequence: 1n, authorId: 'M
   content: 'hi', embeds: [], components: [], flags: 0, replyTo: undefined,
   mentions: { everyone: false, members: [], roles: [] }, attachments: [], interaction: undefined };
 
-test('ready sets bot.me and emits it; init fires at start', () => {
-  const bot = new Bot();
-  const seen = [];
-  bot.on('init', () => seen.push('init')).on('ready', (me, ctx) => seen.push(me.memberId, ctx.isMe('BM')));
-  const ex = bot.exports();
-  ex.init([]);
-  ex.onEvent({ tag: 'ready', val: { botId: 'B1', memberId: 'BM', communityId: 'CM' } });
-  assert.deepEqual(seen, ['init', 'BM', true]);
-  assert.equal(bot.me.communityId, 'CM');
-});
-
-test('messageCreate carries isDM and ctx.reply answers in the channel', () => {
-  const bot = new Bot();
-  host.answer('messages.send', 'MSG2');
-  let isDM;
-  bot.on('messageCreate', (m, ctx) => {
-    isDM = m.isDM;
-    if (m.content === 'hi') ctx.reply(m, 'hello');
-  });
-  bot.exports().onEvent({ tag: 'message-created', val: { message, isDm: true } });
-  assert.equal(isDM, true);
-  const call = host.last('messages.send');
-  assert.equal(call.args[0], 'C1');
-  assert.equal(call.args[1].content, 'hello');
-  assert.equal(call.args[2], 'MSG1');
-});
-
-test('every typed WIT event reaches its listener', () => {
-  const bot = new Bot();
+test('every typed WIT event reaches its client listener', () => {
+  const client = new Client({ prefetch: false });
   const got = [];
-  const names = ['messageDelete', 'messageDeleteBulk', 'messageReactionAdd', 'memberAdd', 'memberRemove', 'removed',
-    'memberRolesUpdate', 'memberTimeout', 'channelCreate', 'channelDelete', 'roleDelete', 'typingStart',
-    'presenceUpdate', 'communityUpdate', 'commandsUpdate', 'dmCreate', 'dmDelete', 'memberBan', 'memberUnban',
+  const names = ['messageDelete', 'messageDeleteBulk', 'messageReactionAdd', 'guildMemberAdd', 'guildMemberRemove', 'guildDelete',
+    'guildMemberUpdate', 'guildMemberUpdate', 'channelCreate', 'channelDelete', 'roleDelete', 'typingStart',
+    'presenceUpdate', 'guildUpdate', 'commandsUpdate', 'dmCreate', 'dmDelete', 'guildBanAdd', 'guildBanRemove',
     'voiceStateUpdate', 'inviteCreate', 'inviteUse', 'raw'];
-  for (const n of names) bot.on(n, () => got.push(n));
-  const ex = bot.exports();
+  for (const n of new Set(names)) client.on(n, () => got.push(n));
+  const ex = client.exports();
   const channel = { channelId: 'D1', name: '', kind: 'dm', topic: undefined, parentId: undefined, position: 0, participants: ['BM', 'M1'], retention: undefined };
   for (const e of [
     { tag: 'message-deleted', val: { channelId: 'C1', messageId: 'X' } },
@@ -68,40 +42,39 @@ test('every typed WIT event reaches its listener', () => {
 });
 
 test('messageUpdate carries the text before the edit, when the host gives it', () => {
-  const bot = new Bot();
+  const client = new Client({ prefetch: false, cache: { messages: 0 } });
   const seen = [];
-  bot.on('messageUpdate', (m) => seen.push([m.messageId, m.isDM, m.before, m.content]));
-  const ex = bot.exports();
+  client.on('messageUpdate', (old, m) => seen.push([m.id, m.inGuild(), old.content, m.content]));
+  const ex = client.exports();
   ex.onEvent({ tag: 'message-updated', val: { message, isDm: false, before: 'helo' } });
   ex.onEvent({ tag: 'message-updated', val: { message, isDm: true, before: undefined } });
-  assert.deepEqual(seen, [['MSG1', false, 'helo', 'hi'], ['MSG1', true, undefined, 'hi']]);
+  assert.deepEqual(seen, [['MSG1', true, 'helo', 'hi'], ['MSG1', false, '', 'hi']]);
 });
 
 test("a channel carries its retention, from events and reads", () => {
-  const bot = new Bot();
+  const client = new Client({ prefetch: false });
   const retention = { maxAgeS: 86_400n, maxCount: undefined };
   const channel = { channelId: 'C1', name: 'logs', kind: 'text', topic: undefined, parentId: undefined, position: 1, participants: [], retention };
   let seen;
-  bot.on('channelUpdate', (c) => { seen = c.retention; });
-  bot.exports().onEvent({ tag: 'channel-updated', val: channel });
+  client.on('channelUpdate', (_old, c) => { seen = c.retention; });
+  client.exports().onEvent({ tag: 'channel-updated', val: channel });
   assert.deepEqual(seen, retention);
   host.answer('community.getChannel', channel);
-  assert.equal(bot.community.getChannel('C1').retention.maxAgeS, 86_400n);
+  assert.equal(community.getChannel('C1').retention.maxAgeS, 86_400n);
 });
 
-test('direct messages: messages.dm, ctx.dm and dms.*', () => {
-  const bot = new Bot();
+test('direct messages through the raw wrappers: messages.dm and dms.*', () => {
   host.answer('messages.dm', ['D1', 'MSG9']);
-  assert.deepEqual(bot.messages.dm('M1', { content: 'welcome' }), { channelId: 'D1', messageId: 'MSG9' });
+  assert.deepEqual(messages.dm('M1', { content: 'welcome' }), { channelId: 'D1', messageId: 'MSG9' });
   assert.equal(host.last('messages.dm').args[1].content, 'welcome');
   host.answer('dms.listOpen', []);
-  assert.deepEqual(bot.dms.listOpen(), []);
+  assert.deepEqual(dms.listOpen(), []);
   host.answer('dms.open', { error: { code: 'FORBIDDEN', detail: 'dms_closed', retryAfterMs: undefined } });
-  assert.throws(() => bot.dms.open('M1'), (e) => e instanceof ZaunError && e.detail === 'dms_closed');
+  assert.throws(() => dms.open('M1'), (e) => e instanceof ZaunError && e.detail === 'dms_closed');
 });
 
 test('voice: tracks map to WIT sources, and voice events are emitted', () => {
-  const bot = new Bot();
+  const bot = new Client();
   bot.voice.join('V1');
   bot.voice.play('https://music.example.org/a.ogg');
   assert.deepEqual(host.last('voice.play').args[0], { source: { tag: 'url', val: 'https://music.example.org/a.ogg' }, title: undefined });
@@ -119,7 +92,7 @@ test('voice: tracks map to WIT sources, and voice events are emitted', () => {
 });
 
 test('config: set at init, replaced and emitted on change', () => {
-  const bot = new Bot();
+  const bot = new Client();
   const seen = [];
   bot.on('init', (b) => seen.push(`init:${b.config.get('media_server')}`));
   bot.on('config', (config, b) => seen.push(`config:${config.get('media_server')}:${b.config === config}`));

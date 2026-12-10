@@ -11,8 +11,8 @@ community's own host, not a server you operate.
 | Bot application + OAuth2 invite | a signed `.zbot` package the community's owner installs |
 | Bot token | none: the host gives the bot its own member key and connection |
 | Gateway + intents | the manifest's `events` (groups such as `messages`, `members`, `dms`); `message_content`, `members`, `presence` and `dms` are capabilities shown to every member |
-| `messageCreate`, `guildMemberAdd`, `messageReactionAdd`, … | Rust `on_message_create`, `on_member_join`, `on_reaction_add`, …; TS `bot.on('messageCreate', …)`, `'memberAdd'`, `'messageReactionAdd'`, … ([events](events.md)) |
-| `member.voice.channelId` | Rust `member.voice_channel`, TS `member.voiceChannelId` (always set for an interaction's invoker in voice) |
+| `messageCreate`, `guildMemberAdd`, `messageReactionAdd`, … | Rust `on_message_create`, `on_member_join`, `on_reaction_add`, …; TS `client.on('messageCreate', …)`, `'guildMemberAdd'`, `'messageReactionAdd'`, … (the same names) ([events](events.md)) |
+| `member.voice.channelId` | Rust `member.voice_channel`, TS `member.voice.channelId` (always set for an interaction's invoker in voice) |
 | `user.send()` / DM channels | `member.send(…)` in both (Rust `ctx.member.send(..)`, TS `interaction.member.send(…)`), with capability `dms`; the member can turn bot DMs off ([direct messages](direct-messages.md)) |
 | Interactions endpoint / gateway `INTERACTION_CREATE` | `on_command`, `on_component`, `on_modal`, `on_autocomplete` |
 | `POST /interactions/{id}/{token}/callback` | `ctx.reply`, `defer`, `update_message`, `show_modal`, … |
@@ -31,34 +31,34 @@ Most discord.js interaction code ports by changing the import and the entry poin
 
 | discord.js | `@zaun/bot` |
 |---|---|
-| `new Client({ intents })` + `client.login(token)` | `const bot = new Bot()` and `export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports()`; intents are the manifest's `events` |
-| `client.on('ready')` | `bot.on('ready')` (the instance started) |
-| `client.on('interactionCreate', …)` | the same, or `bot.command(..)`, `bot.component(..)`, `bot.modal(..)` |
-| `REST.put(Routes.applicationCommands(..), { body })` | `bot.command(builder, execute)`; the host registers them at start (`setCommands(..)` at run time) |
+| `new Client({ intents })` + `client.login(token)` | `const client = new Client()` and `export default client` (no `login`: the host starts the bot); intents are the manifest's `events` |
+| `client.on('ready')` | the same (the connection is up, `client.user` is set; `init` fires when the instance starts) |
+| `client.on('interactionCreate', …)` | the same, or `client.commands.add(..)`, `client.components.add(..)`, `client.modals.add(..)` |
+| `REST.put(Routes.applicationCommands(..), { body })` | `client.commands.add(builder, execute)`; the host registers them at start (`client.commands.deploy()` at run time) |
 | `SlashCommandBuilder`, `ContextMenuCommandBuilder`, option builders | same names and methods |
-| `EmbedBuilder` | same, but `setImage`/`setThumbnail`/icons take **attachment ids** (`bot.messages.upload`), never URLs |
+| `EmbedBuilder` | same, but `setImage`/`setThumbnail`/icons take **attachment ids** (`messages.upload` from `@zaun/bot/raw`), never URLs |
 | `ButtonBuilder`, `ButtonStyle`, `ActionRowBuilder`, select menu builders | same names |
 | `ContainerBuilder`, `SectionBuilder`, `TextDisplayBuilder`, `SeparatorBuilder`, `MediaGalleryBuilder`, `ThumbnailBuilder`, `FileBuilder` | same names; Components V2 is switched on for you when you use them |
 | `ModalBuilder` + `TextInputBuilder` in `ActionRowBuilder`s | `ModalBuilder` + `LabelBuilder` (or `.addTextInput(label, input)`), like Discord's newer modals; plus `RadioGroupBuilder`, `CheckboxGroupBuilder`, `CheckboxBuilder`, `FileUploadBuilder` |
 | `interaction.reply({ content, embeds, components, ephemeral })` | same (`ephemeral: true`, not `flags`) |
 | `deferReply`, `editReply`, `deleteReply`, `followUp`, `showModal`, `update`, `deferUpdate` | same |
-| `interaction.options.getString/getInteger/getUser/getSubcommand/getFocused` | same (`getUser` returns the Zaun member) |
+| `interaction.options.getString/getInteger/getUser/getSubcommand/getFocused` | same (`getUser` is the member's identity, `getMember` the member) |
 | `interaction.fields.getTextInputValue` | same, plus `getStringSelectValues`, `getRadioValue`, `getCheckbox`, `getUploadedFiles` |
 | `autocomplete: interaction.respond(choices)` | same; call it before the first `await` |
 | `PermissionFlagsBits.ManageMessages` | same object with Zaun's bits (`TimeoutMembers` for `ModerateMembers`) |
-| `interaction.user.id` | `interaction.userId` (`interaction.member.memberId`) |
-| `channel.send(..)`, `message.react(..)` | `bot.messages.send(channelId, ..)`, `bot.messages.react(channelId, messageId, emoji)` |
-| `allowedMentions` | `mentions: { members, roles, everyone }` (explicit; `mentionsFromContent: true` to read `<@id>` from text the bot wrote) |
+| `interaction.user.id` | same (a member id; `interaction.member.id`) |
+| `channel.send(..)`, `message.react(..)` | same; by id, `await client.channels.fetch(id)`, then `channel.send(..)` once `channel.isTextBased()` |
+| `allowedMentions` | same (`users`, `roles`, `parse`), but nobody is notified by default; or `mentions: { members, roles, everyone }` (explicit; `mentionsFromContent: true` to read `<@id>` from text the bot wrote) |
 | `userMention(id)`, `roleMention(id)`, `${member}` | same names; `` `${member}` `` is `<@member_id>` |
-| `message.mentions.users.has(id)`, `message.mentions.has(member)` | `message.mentions.hasMember(id)`, `message.mentions.includes(memberId, roleIds)`, `ctx.mentionsMe(message)` |
-| `client.on('messageCreate')`, `guildMemberAdd`, `guildMemberRemove` | `messageCreate`, `memberAdd`, `memberRemove` (subscribe in the manifest's `events`) |
-| `messageUpdate(old, new)`, `guildBanAdd`, `guildBanRemove`, `voiceStateUpdate`, `inviteCreate` | `messageUpdate` (`message.before` is the old text), `memberBan`, `memberUnban`, `voiceStateUpdate`, `inviteCreate` / `inviteUse` |
-| `guild.members.ban(id, { reason, deleteMessageSeconds })`, `member.ban(..)`, `guild.bans.remove(id)` | `bot.community.ban(id, { reason, deleteMessageSeconds })`, `member.ban(..)`, `bot.community.unban(id, reason)` |
-| `channel.bulkDelete(ids)`, `guild.fetchAuditLogs({ type, user, before, limit })` | `bot.messages.bulkDelete(channelId, ids)` (and `purge`), `bot.audit.list({ action, actor, before, limit })` |
-| `message.pin()`, `message.unpin()`, `channel.messages.fetchPins()` | `message.pin()`, `message.unpin()`, `bot.messages.pins(channelId, { before, limit })` (`PIN_MESSAGES`, ≤ 250 per channel) |
-| `setTimeout` | `bot.timers.after(ms, tag)` + `bot.on('timer')` |
-| `fetch` | `bot.http.fetch(url)` to granted hosts |
-| a database | `bot.storage.getJSON/setJSON` (granted bytes) |
+| `message.mentions.users.has(id)`, `message.mentions.has(member)` | `message.mentions.hasMember(id)`, `message.mentions.includes(memberId, roleIds)`, `message.mentionsMe()` |
+| `client.on('messageCreate')`, `guildMemberAdd`, `guildMemberRemove` | the same (subscribe in the manifest's `events`); role changes and timeouts arrive as `guildMemberUpdate` |
+| `messageUpdate(old, new)`, `guildBanAdd`, `guildBanRemove`, `voiceStateUpdate`, `inviteCreate` | the same (`old.content` is the text before the edit), plus `inviteUse` |
+| `guild.members.ban(id, { reason, deleteMessageSeconds })`, `member.ban(..)`, `guild.bans.remove(id)` | the same, on `client.community` (or `client.guild`) |
+| `channel.bulkDelete(ids)`, `guild.fetchAuditLogs({ type, user, before, limit })` | the same (`channel.bulkDelete(n, filter?)` too, and `channel.messages.purge`) |
+| `message.pin()`, `message.unpin()`, `channel.messages.fetchPins()` | `message.pin()`, `message.unpin()`, `channel.messages.fetchPins({ before, limit })` (`PIN_MESSAGES`, ≤ 250 per channel) |
+| `setTimeout` | `client.timers.after(ms, tag)` + `client.on('timer')` |
+| `fetch` | `client.http.fetch(url)` to granted hosts |
+| a database | `client.storage.getJSON/setJSON` (granted bytes) |
 
 ## Same numbers
 

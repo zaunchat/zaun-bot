@@ -4,7 +4,7 @@
  * ```ts
  * const pages = Pages.of(lines, 10);
  * i.reply(pages.reply('page', 'warns', 0));
- * bot.component('page:', (i) => {
+ * client.components.add('page:', (i) => {
  *   const [key, page] = splitCustomId(i.customId).args;
  *   i.update(pagesFor(key).reply('page', key, Number(page)));
  * });

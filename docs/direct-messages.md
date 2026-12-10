@@ -38,18 +38,19 @@ TypeScript:
 
 ```ts
 // To a member you hold (an event's member, a command's invoker):
-const { channelId, messageId } = member.send('Hi! Your report was received.');
+const sent = await member.send('Hi! Your report was received.');   // a Message: sent.channelId, sent.id
 
 // From a command, to the person who used it:
-interaction.member.send({ content: 'Here are your details', embeds: [details] });
-interaction.reply({ content: 'Check your direct messages.', ephemeral: true });
+await interaction.member.send({ content: 'Here are your details', embeds: [details] });
+await interaction.reply({ content: 'Check your direct messages.', ephemeral: true });
 
-// By id only: ctx.dm(memberId, ...) or bot.messages.dm(memberId, ...)
-// Lower level: bot.dms.open(memberId), bot.dms.close(channelId), bot.dms.listOpen()
+// By id only: (await client.users.fetch(memberId)).send('...')
+// The DM channel itself: const dm = await member.createDM(); await dm.send('...'); await dm.delete() closes it
+// Lower level: import { dms } from '@zaun/bot/raw': dms.open(memberId), dms.close(channelId), dms.listOpen()
 ```
 
-A refusal (the member turned DMs from bots off) throws `ZaunError` with `code: 'FORBIDDEN'` and
-`detail: 'dms_closed'`.
+A refusal (the member turned DMs from bots off) rejects with `ZaunAPIError` (a `ZaunError`) with
+`code: 'FORBIDDEN'` and `detail: 'dms_closed'`.
 
 `ctx.dm` opens the DM when there is none (`dm.open`) and sends. The lower-level calls are in
 `zaun_bot::dms`: `open(member_id)`, `close(channel_id)`, `list_open()`. A DM's channel object has
@@ -57,7 +58,8 @@ kind `dm` and `participants` (the bot's member and the person).
 
 Replies, reactions, embeds, components and modals all work in a DM, and so do the bot's own
 slash commands (only that bot's commands work there). `on_message_create` gets `is_dm: true`
-for messages in a DM.
+for messages in a DM (TypeScript: `message.isDM` on `messageCreate`; `dmCreate` and `dmDelete`
+for the DM opening and closing).
 
 ## The member decides
 

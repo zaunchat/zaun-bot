@@ -76,22 +76,21 @@ zbot pack --unsigned             # → com.example.hello-0.1.0.zbot (development
 ```
 
 ```ts
-import { ActionRowBuilder, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder } from '@zaun/bot';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, SlashCommandBuilder } from '@zaun/bot';
 
-const bot = new Bot();
+const client = new Client();
 
-bot.command(new SlashCommandBuilder().setName('hello').setDescription('Say hello'), (interaction) => {
+client.commands.add(new SlashCommandBuilder().setName('hello').setDescription('Say hello'), (interaction) =>
   interaction.reply({
     content: 'Hello!',
     components: [new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('wave').setLabel('Wave back').setEmoji('👋').setStyle(ButtonStyle.Primary),
     )],
-  });
-});
+  }));
 
-bot.component('wave', (interaction) => interaction.reply({ content: '👋', ephemeral: true }));
+client.components.add('wave', (interaction) => interaction.reply({ content: '👋', ephemeral: true }));
 
-export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onTimer, onVoiceEvent, onReview } = bot.exports();
+export default client;
 ```
 
 If you know discord.js, you already know this API: see
@@ -176,7 +175,7 @@ credential (no interaction tokens). See
 | Language | Tier | Status |
 |---|---|---|
 | Rust (`crates/zaun-bot`) | 1 | works; 75–300 KB components |
-| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **ready**: discord.js-style builders and handlers; ~24 MB components (the JavaScript engine is inside), compiled once per host |
+| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **ready**: a discord.js-style `Client`, objects and builders; ~24 MB components (the JavaScript engine is inside), compiled once per host |
 | Go | experimental | planned (wit-bindgen-go, wasip1 + adapter) |
 | Python | experimental | planned (componentize-py) |
 
@@ -191,7 +190,7 @@ crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
 sdk/js/               TypeScript SDK @zaun/bot (MIT OR Apache-2.0)
 examples/rust/        ping, poll-buttons, feedback-modal, music, welcome-dm
-examples/ts/          the same five bots in TypeScript
+examples/ts/          the same six bots in TypeScript
 docs/                 guides and references
 ```
 

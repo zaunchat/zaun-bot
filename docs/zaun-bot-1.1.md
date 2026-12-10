@@ -34,8 +34,7 @@ unchanged.
 | `http.fetch-stream/read-stream/close-stream` | runtime only | `network` / `local_network` | 4 open, 1 MiB a read, 10 s wait, 256 MiB, 60 s idle | [HTTP](storage-timers-http.md#streamed-responses-zaunbot-11) |
 
 In Rust each interface is a module of raw calls (`zaun_bot::roles`, `zaun_bot::automod`, …);
-in TypeScript, an object exported from `@zaun/bot/raw` (and from `@zaun/bot` as the namespace
-`raw`: `raw.roles`, …) (`roles`, `voiceModeration`, `automod`,
+in TypeScript, an object exported from `@zaun/bot/raw` (`roles`, `voiceModeration`, `automod`,
 `invites`, `attachments`, `reactions`, `search`, `communitySettings`, `access`, `presences`,
 `expressions`), and the new functions of 1.0 interfaces join `messages`, `community`, `audit`,
 `storage` and `http`. The object layer has methods for them on its objects

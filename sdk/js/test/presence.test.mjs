@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Activity, Bot, ZaunError } from '../dist/index.js';
+import { Activity, Client, ZaunError } from '../dist/index.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
 
 test('presence.set sends the status and the built activity', () => {
-  const bot = new Bot();
+  const bot = new Client();
   bot.presence.set('dnd', Activity.listening('lofi radio').setDetails('Track').setState('Artist').setStartedAt(5));
   assert.deepEqual(host.last('presence.set').args, [
     'dnd',
@@ -28,7 +28,7 @@ test('activity builders cover every kind and never mutate', () => {
 });
 
 test('status text: set, set with emoji and expiry, clear; refusals throw ZaunError', () => {
-  const bot = new Bot();
+  const bot = new Client();
   bot.presence.setStatusText('Type /help');
   assert.deepEqual(host.last('presence.setStatusText').args, ['Type /help', undefined, undefined]);
   bot.presence.setStatus('Away', '🌙', 1000);
@@ -39,14 +39,14 @@ test('status text: set, set with emoji and expiry, clear; refusals throw ZaunErr
   assert.throws(() => bot.presence.setStatusText('x'), ZaunError);
 });
 
-test('ctx.setPresence from an event listener, and presenceUpdate carries the activity', () => {
-  const bot = new Bot();
+test('client.presence from an event listener, and presenceUpdate carries the activity', () => {
+  const bot = new Client();
   const seen = [];
-  bot.on('presenceUpdate', (p, ctx) => {
-    seen.push(p.status, p.activity?.kind);
-    ctx.setPresence('online', Activity.watching('the members'));
+  bot.on('presenceUpdate', (_old, p) => {
+    seen.push(p.status, p.activities[0]?.name);
+    bot.presence.set('online', Activity.watching('the members'));
   });
   bot.exports().onEvent({ tag: 'presence-updated', val: { memberId: 'M1', status: 'online', activity: { kind: 'playing', name: 'chess' } } });
-  assert.deepEqual(seen, ['online', 'playing']);
+  assert.deepEqual(seen, ['online', 'chess']);
   assert.deepEqual(host.last('presence.set').args, ['online', { kind: 'watching', name: 'the members' }]);
 });

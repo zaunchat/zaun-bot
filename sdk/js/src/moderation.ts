@@ -1,7 +1,7 @@
 /** Moderation: bans, bulk deletion and purging a channel's recent messages. */
 
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { call } from './errors.js';
-import { Message, message } from './message-object.js';
 import * as w from './wit.js';
 
 /** The most ids one host bulk delete takes, and the most messages one history page holds. */
@@ -44,11 +44,11 @@ export function bulkDelete(channelId: string, messageIds: readonly string[]): st
  * matches until `n` are gone or history ends. Returns the ids deleted. A filter that matches
  * little reads far back; bound it (by `createdAt`, say) when the channel is long.
  */
-export function purge(channelId: string, n: number, filter: (m: Message) => boolean = () => true): string[] {
+export function purge(channelId: string, n: number, filter: (m: wit.Message) => boolean = () => true): string[] {
   const deleted: string[] = [];
   let before: bigint | undefined;
   while (deleted.length < n) {
-    const page = call(() => w.messages.history(channelId, before, BULK_MAX)).map((m) => message(m));
+    const page = call(() => w.messages.history(channelId, before, BULK_MAX));
     if (page.length === 0) break;
     page.sort((a, b) => (a.sequence < b.sequence ? 1 : a.sequence > b.sequence ? -1 : 0));
     before = page.at(-1)?.sequence;

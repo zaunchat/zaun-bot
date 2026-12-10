@@ -2,7 +2,6 @@
 
 import type * as wit from 'zaun:bot/types@1.1.0';
 import { ZaunValidationError } from '../../errors.js';
-import { CommandInteractionOptionResolver as Values } from '../../interactions/options.js';
 import type { Client } from '../client.js';
 import { Attachment } from '../structures/attachment.js';
 import type { Channel } from '../structures/channels.js';
@@ -10,13 +9,13 @@ import type { GuildMember } from '../structures/member.js';
 import type { Role } from '../structures/role.js';
 import type { User } from '../structures/user.js';
 
+function missing(name: string): never {
+  throw new ZaunValidationError(`options.${name}`, 'is required but was not given');
+}
+
 /** The options the invoker filled in, the sub-command path, and their resolved objects. */
 export class CommandInteractionOptionResolver {
-  private readonly values: Values;
-
-  constructor(readonly client: Client, private readonly command: wit.CommandData, private readonly channelId?: string) {
-    this.values = new Values(command);
-  }
+  constructor(readonly client: Client, private readonly command: wit.CommandData, private readonly channelId?: string) {}
 
   /** Every option as received (a sub-command's are flattened). */
   get data(): readonly wit.ReceivedOption[] {
@@ -25,34 +24,42 @@ export class CommandInteractionOptionResolver {
 
   getSubcommand(required?: true): string;
   getSubcommand(required: boolean): string | null;
-  getSubcommand(required = true): string | null { return this.values.getSubcommand(required); }
-  getSubcommandGroup(required = false): string | null { return this.values.getSubcommandGroup(required); }
+  getSubcommand(required = true): string | null { return this.command.subCommand ?? (required ? missing('subcommand') : null); }
+  getSubcommandGroup(required = false): string | null { return this.command.group ?? (required ? missing('subcommand group') : null); }
 
   getString(name: string, required: true): string;
   getString(name: string, required?: boolean): string | null;
-  getString(name: string, required = false): string | null { return this.values.getString(name, required); }
+  getString(name: string, required = false): string | null { return this.value(name, required, (v) => (v.tag === 'text' ? v.val : undefined)); }
   getInteger(name: string, required: true): number;
   getInteger(name: string, required?: boolean): number | null;
-  getInteger(name: string, required = false): number | null { return this.values.getInteger(name, required); }
+  getInteger(name: string, required = false): number | null { return this.value(name, required, (v) => (v.tag === 'integer' ? Number(v.val) : undefined)); }
   getNumber(name: string, required: true): number;
   getNumber(name: string, required?: boolean): number | null;
-  getNumber(name: string, required = false): number | null { return this.values.getNumber(name, required); }
+  getNumber(name: string, required = false): number | null { return this.value(name, required, (v) => (v.tag === 'number' ? v.val : v.tag === 'integer' ? Number(v.val) : undefined)); }
   getBoolean(name: string, required: true): boolean;
   getBoolean(name: string, required?: boolean): boolean | null;
-  getBoolean(name: string, required = false): boolean | null { return this.values.getBoolean(name, required); }
+  getBoolean(name: string, required = false): boolean | null { return this.value(name, required, (v) => (v.tag === 'boolean' ? v.val : undefined)); }
 
   /** The option being typed (autocomplete). */
   getFocused(): string;
   getFocused(full: true): { name: string; value: string };
   getFocused(full = false): string | { name: string; value: string } {
-    return full ? this.values.getFocused(true) : this.values.getFocused();
+    const o = this.command.options.find((x) => x.focused);
+    const value = !o ? '' : o.value.tag === 'text' || o.value.tag === 'id' ? o.value.val : String(o.value.val);
+    return full ? { name: o?.name ?? '', value } : value;
+  }
+
+  private value<T>(name: string, required: boolean, pick: (v: wit.OptionValue) => T | undefined): T | null {
+    const o = this.command.options.find((x) => x.name === name);
+    const v = o ? pick(o.value) : undefined;
+    if (v === undefined) return required ? missing(name) : null;
+    return v;
   }
 
   private id(name: string, required: boolean): string | null {
     const o = this.command.options.find((x) => x.name === name);
     if (o?.value.tag === 'id') return o.value.val;
-    if (required) throw new ZaunValidationError(`options.${name}`, 'is required but was not given');
-    return null;
+    return required ? missing(name) : null;
   }
 
   /** A user option's identity. */

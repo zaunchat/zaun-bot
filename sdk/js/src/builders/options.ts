@@ -88,7 +88,7 @@ export class OptionBuilder {
     this.maxLength = int('options.max_length', n, 1, Limits.optionLength);
     return this;
   }
-  /** Suggest values as the invoker types (`bot.on('autocomplete')`); not with choices. */
+  /** Suggest values as the invoker types (the command's `autocomplete` handler); not with choices. */
   setAutocomplete(autocomplete = true): this {
     this.autocomplete = autocomplete;
     return this;

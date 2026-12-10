@@ -2,7 +2,7 @@
 // over again (zaun-host 0.9.0 replayed the channels' history to bots on restart).
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, Client, MemoryStorage, SEEN_KEPT, SEEN_KEY, Seen } from '../dist/index.js';
+import { Client, MemoryStorage, SEEN_KEPT, SEEN_KEY, Seen } from '../dist/index.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
@@ -42,17 +42,6 @@ test('Seen: without storage it remembers in memory', () => {
   assert.equal(seen.firstTime(created('m1')), true);
   assert.equal(seen.firstTime(created('m1')), false);
   assert.equal(host.calls.filter((c) => c.fn === 'storage.set').length, 0);
-});
-
-test('the classic Bot emits a replayed messageCreate and messageDelete once', () => {
-  const bot = new Bot();
-  bot.seen = new Seen(new MemoryStorage());
-  const got = [];
-  bot.on('messageCreate', (m) => got.push(`c ${m.messageId ?? m.id}`));
-  bot.on('messageDelete', (_c, id) => got.push(`d ${id}`));
-  const ex = bot.exports();
-  for (const e of [created('m1'), created('m1'), deleted('m1'), deleted('m1'), created('m2')]) ex.onEvent(e);
-  assert.equal(got.length, 3, JSON.stringify(got));
 });
 
 test('the Client emits a replayed messageCreate and messageDelete once', () => {

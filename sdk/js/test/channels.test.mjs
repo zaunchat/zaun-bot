@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, EVERYONE_ROLE_ID as EVERYONE, PermissionFlagsBits as ChannelBits, ZaunError, channels, memberOverride, roleOverride } from '../dist/index.js';
+import { EVERYONE_ROLE_ID as EVERYONE, PermissionFlagsBits as ChannelBits, ZaunError } from '../dist/index.js';
+import { channels, memberOverride, roleOverride } from '../dist/raw.js';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
 
 test('a private channel: @everyone denied, one member and the bot allowed', () => {
   const talk = ChannelBits.ViewChannel | ChannelBits.SendMessages;
-  const bot = new Bot();
-  bot.channels.create({ kind: 'text', name: 'ticket-0001', parentId: 'CAT', overrides: [
+  channels.create({ kind: 'text', name: 'ticket-0001', parentId: 'CAT', overrides: [
     roleOverride(EVERYONE, 0n, ChannelBits.ViewChannel), memberOverride('M1', talk),
   ] });
   const [body] = host.last('channels.create').args;
