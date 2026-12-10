@@ -31,7 +31,15 @@ pub fn run(path: &Path) -> Outcome {
     if let Some(d) = &m.description {
         r.line(format!("  {d}"));
     }
-    r.line(format!("  world      {}", h.world));
+    let built = crate::package::built_world(&pkg.component);
+    if built == h.world {
+        r.line(format!("  world      {}", h.world));
+    } else {
+        r.line(format!(
+            "  world      {} (minimum host world; built for {built})",
+            h.world
+        ));
+    }
     r.line(format!(
         "  component  {} KiB, sha3-256 {}",
         pkg.component.len() / 1024,

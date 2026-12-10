@@ -15,15 +15,31 @@ use crate::manifest::{self, Manifest};
 use crate::output::{Failure, Outcome, Report};
 use crate::{clock, hostcheck, keys};
 
-/// The world this `zbot`'s templates build for: zaun:bot 1.0, the first of the one additive
-/// 1.x world (ADR-0021). A package's header names the world its component imports (see
-/// [`world_of`]).
-pub const WORLD: &str = "zaun:bot/bot@1.0.0";
+/// The world this `zbot`'s templates build for: zaun:bot 1.1 (ADR-0021: one additive world
+/// per major). A package's header names the world its component needs (see [`world_of`]).
+pub const WORLD: &str = "zaun:bot/bot@1.1.0";
 
 /// The world `wasm` was built for, read from the `zaun:bot` interfaces it imports; [`WORLD`]
 /// when it imports none (a host then runs it as the current world).
-pub fn world_of(wasm: &[u8]) -> String {
+pub fn built_world(wasm: &[u8]) -> String {
     zaun_registry::package::component_world(wasm).unwrap_or_else(|| WORLD.to_owned())
+}
+
+/// The world a header names for `wasm`: a 0.x world as built; for 1.x, the oldest 1.x world
+/// that has every `zaun:bot` function it imports (`1.m.0`, never newer than the build), so
+/// hosts of that minor or newer install it.
+pub fn world_of(wasm: &[u8]) -> String {
+    let built = built_world(wasm);
+    let version = built
+        .strip_prefix("zaun:bot/bot@")
+        .and_then(crate::gates::version);
+    match version {
+        Some(v) if v[0] == 1 => {
+            let [major, minor, _] = crate::minimum::of(wasm, v);
+            format!("zaun:bot/bot@{major}.{minor}.0")
+        }
+        _ => built,
+    }
 }
 
 /// A package just built.

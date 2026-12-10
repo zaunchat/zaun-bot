@@ -1647,6 +1647,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "toml",
+ "wasmparser 0.263.0",
  "zaun-community-protocol",
  "zaun-registry",
 ]
