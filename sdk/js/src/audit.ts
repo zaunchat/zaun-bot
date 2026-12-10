@@ -14,11 +14,17 @@ export interface AuditQuery {
   action?: string;
   /** A member id: only what they did. */
   actor?: string;
+  /** One target, as `AuditEntry.targetId` gives it (`query` only, zaun:bot 1.1). */
+  target?: string;
 }
 
 /** Reads the audit log, newest first. Entries about channels the bot cannot see are left out. */
 export const audit = {
   list(query: AuditQuery = {}): wit.AuditEntry[] {
     return call(() => w.audit.list(query.before, query.limit ?? 50, query.action, query.actor));
+  },
+  /** `list` with every filter, `target` included (zaun:bot 1.1). */
+  query(query: AuditQuery = {}): wit.AuditEntry[] {
+    return call(() => w.audit.query({ ...query, limit: query.limit ?? 50 }));
   },
 };

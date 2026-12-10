@@ -13,3 +13,4 @@ export const bulkDelete = (...a) => host.call('messages.bulkDelete', a);
 export const pin = (...a) => host.call('messages.pin', a);
 export const unpin = (...a) => host.call('messages.unpin', a);
 export const pins = (...a) => host.call('messages.pins', a);
+export const get = (...a) => host.call('messages.get', a);

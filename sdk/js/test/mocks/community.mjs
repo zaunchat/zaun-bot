@@ -13,3 +13,5 @@ export const kick = (...a) => host.call('community.kick', a);
 export const ban = (...a) => host.call('community.ban', a);
 export const unban = (...a) => host.call('community.unban', a);
 export const setDisplayName = (...a) => host.call('community.setDisplayName', a);
+export const searchMembers = (...a) => host.call('community.searchMembers', a);
+export const membersWithRole = (...a) => host.call('community.membersWithRole', a);
