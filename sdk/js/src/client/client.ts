@@ -27,6 +27,7 @@ import { voice } from '../voice.js';
 import type { voiceTypes } from '../wit.js';
 import { CommandRegistry } from './commands.js';
 import { dispatchEvent } from './dispatch.js';
+import { Seen } from '../seen.js';
 import type { ClientEvents } from './events.js';
 import { createInteraction, type Interaction } from './interactions/index.js';
 import { LimitedCollection } from './limited.js';
@@ -80,6 +81,8 @@ export class Client {
   config: ReadonlyMap<string, string> = new Map();
   /** @internal Messages seen in events. */
   readonly _messages: LimitedCollection<string, Message>;
+  /** The message events already handled: one the host hands over again is not emitted twice. */
+  seen = new Seen();
   private readonly listeners = new Map<keyof ClientEvents, { fn: Listener<never>; once: boolean }[]>();
   private reviewer: ReviewHandler | undefined;
 
@@ -202,7 +205,9 @@ export class Client {
         this.config = new Map(config);
         this.emit('config', this.config, this);
       },
-      onEvent: (event: wit.Event): void => dispatchEvent(this, event),
+      onEvent: (event: wit.Event): void => {
+        if (this.seen.firstTime(event)) dispatchEvent(this, event);
+      },
       onInteraction: (interaction: wit.Interaction): void => void this.interaction(interaction),
       onAutocomplete: (interaction: wit.Interaction): wit.Choice[] => {
         const i = this.interaction(interaction);

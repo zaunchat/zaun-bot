@@ -139,7 +139,8 @@ export_bot!(App<Polls>);
   remembers the last 64 such events under the storage key `zaun-bot:seen` (about 1.5 KB of
   `storage_bytes`), or only in memory without storage. Edits, reactions and member events can
   really happen twice and always pass. A bot with its own `Bot` impl can use
-  `framework::Seen` the same way.
+  `framework::Seen` the same way. In TypeScript the `Client` and the classic `Bot` do the same
+  (`Seen`, same key and format; `client.seen` / `bot.seen`).
 - **Typed options:**
   - `cmd.get::<u32>("n")` returns `None` if the option is absent, of another kind or out of range.
   - `cmd.require::<String>("q")?` gives a "Missing option" error.

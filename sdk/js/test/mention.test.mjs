@@ -63,7 +63,10 @@ test('ctx.mentionsMe: by id or everyone without a host call; by role with one', 
   bot.on('messageCreate', (m, ctx) => seen.push(ctx.mentionsMe(m)));
   const ex = bot.exports();
   ex.onEvent({ tag: 'ready', val: { botId: 'B1', memberId: A, communityId: 'CM' } });
-  const send = (mentions) => ex.onEvent({ tag: 'message-created', val: { message: raw(mentions), isDm: false } });
+  // Each a message of its own: one message delivered twice is handled once (seen.test.mjs).
+  let n = 0;
+  const send = (mentions) => ex.onEvent({ tag: 'message-created',
+    val: { message: { ...raw(mentions), messageId: `MSG${++n}` }, isDm: false } });
   send({ everyone: false, members: [A], roles: [] });
   send({ everyone: true, members: [], roles: [] });
   send({ everyone: false, members: [], roles: [] });

@@ -18,6 +18,7 @@ import { channels } from './channels.js';
 import { dms } from './dms.js';
 import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
+import { Seen } from './seen.js';
 import { voice } from './voice.js';
 import { audio } from './audio.js';
 import type { ReviewHandler } from './review.js';
@@ -87,6 +88,8 @@ export class Bot {
   readonly presence = presence;
   /** Who the bot is, once the host's `ready` event arrived. */
   me: Me | undefined;
+  /** The message events already handled: one the host hands over again is not emitted twice. */
+  seen = new Seen();
   /** Commands by name. */
   readonly commands = new Map<string, Command>();
   /**
@@ -291,6 +294,7 @@ export class Bot {
       },
       onEvent: (event: wit.Event): void => {
         if (event.tag === 'ready') this.me = event.val;
+        if (!this.seen.firstTime(event)) return;
         emitEvent(this, event, new EventContext(this.me));
       },
       onInteraction: (interaction: wit.Interaction): void => this.interaction(interaction),

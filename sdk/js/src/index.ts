@@ -34,6 +34,7 @@ export { parseDuration, formatDuration, describeDuration, DurationError, utc, ag
 export { Rng } from './rng.js';
 export { makeCustomId, splitCustomId, CUSTOM_ID_SEPARATOR } from './custom-id.js';
 export { Store, MemoryStorage, type StorageBackend } from './store.js';
+export { Seen, SEEN_KEY, SEEN_KEPT, type SeenBackend } from './seen.js';
 export { Scheduler, SCHEDULER_NAMESPACE, type TimerBackend, type Fired } from './scheduler.js';
 export { Pages } from './pages.js';
 export { UserError, errorSentence, type Guards } from './guards.js';
