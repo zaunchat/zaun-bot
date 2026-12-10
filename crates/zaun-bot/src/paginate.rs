@@ -13,7 +13,7 @@
 //! let reply = pages.reply("page", "warns", 2);
 //! ```
 
-use crate::{ActionRow, Button, Reply};
+use crate::{CreateActionRow, CreateButton, CreateMessage};
 
 /// A list split into pages of text. Always at least one (maybe empty) page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,7 +92,7 @@ impl Pages {
     /// ◀ "Page n of N" ▶: buttons with custom ids `"<route>:<key>:<page>"` for the pages
     /// before and after `index`, disabled at the ends. `None` for a single page.
     #[must_use]
-    pub fn buttons(&self, route: &str, key: &str, index: usize) -> Option<ActionRow> {
+    pub fn buttons(&self, route: &str, key: &str, index: usize) -> Option<CreateActionRow> {
         let n = self.len();
         if n < 2 {
             return None;
@@ -100,18 +100,18 @@ impl Pages {
         let i = index.min(n - 1);
         let id = |p: usize| format!("{route}:{key}:{p}");
         let label = format!("Page {} of {n}", i + 1);
-        Some(ActionRow::buttons([
-            Button::secondary(id(i.saturating_sub(1)), "◀").disabled(i == 0),
-            Button::secondary(format!("{route}:{key}:{i}:at"), label).disabled(true),
-            Button::secondary(id(i + 1), "▶").disabled(i + 1 >= n),
+        Some(CreateActionRow::buttons([
+            CreateButton::secondary(id(i.saturating_sub(1)), "◀").disabled(i == 0),
+            CreateButton::secondary(format!("{route}:{key}:{i}:at"), label).disabled(true),
+            CreateButton::secondary(id(i + 1), "▶").disabled(i + 1 >= n),
         ]))
     }
 
     /// Page `index` as a message with its buttons: answer the first view with it, and a
     /// button click with `ctx.update_message(pages.reply(…))`.
     #[must_use]
-    pub fn reply(&self, route: &str, key: &str, index: usize) -> Reply {
-        let reply = Reply::new().content(self.page(index));
+    pub fn reply(&self, route: &str, key: &str, index: usize) -> CreateMessage {
+        let reply = CreateMessage::new().content(self.page(index));
         match self.buttons(route, key, index) {
             Some(row) => reply.row(row),
             None => reply,

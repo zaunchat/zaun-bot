@@ -2,10 +2,9 @@
 //! [`Event::Other`](crate::types::Event::Other), and [`RawEvent::automod_alert`] reads it.
 //!
 //! ```ignore
-//! fn on_raw(&mut self, _: EventContext, event: RawEvent) {
-//!     if let Some(alert) = event.automod_alert() {
-//!         log_info!("{} matched {}", alert.member_id, alert.rule_name);
-//!     }
+//! // EventHandler::automod_action gets each alert; in a low-level `Bot`, read them from raw events:
+//! if let Some(alert) = event.automod_alert() {
+//!     log_info!("{} matched {}", alert.member_id, alert.rule_name);
 //! }
 //! ```
 

@@ -1,7 +1,7 @@
 //! Interactions built by hand, for tests that run natively (no host).
 #![allow(dead_code)]
 
-use zaun_bot::Context;
+use zaun_bot::InteractionContext;
 use zaun_bot::types::{
     CommandData, CommandKind, ComponentData, Member, ModalData, OptionKind, OptionValue,
     ReceivedOption, Resolved,
@@ -23,8 +23,8 @@ pub fn member(id: &str, roles: &[&str]) -> Member {
     }
 }
 
-pub fn ctx(member_id: &str, roles: &[&str], app_permissions: u64) -> Context {
-    Context {
+pub fn ctx(member_id: &str, roles: &[&str], app_permissions: u64) -> InteractionContext {
+    InteractionContext {
         id: "I1".to_owned(),
         bot_id: "BOT".to_owned(),
         channel_id: "C1".to_owned(),
@@ -87,5 +87,58 @@ pub fn modal(custom_id: &str) -> ModalData {
         custom_id: custom_id.to_owned(),
         components: vec![],
         resolved: resolved(),
+    }
+}
+
+use zaun_bot::Interaction;
+use zaun_bot::types::InteractionData;
+
+pub fn i_command(ctx: InteractionContext, data: CommandData) -> Interaction {
+    Interaction::new(ctx, InteractionData::Command(data))
+}
+
+pub fn i_button(ctx: InteractionContext, custom_id: &str) -> Interaction {
+    Interaction::new(ctx, InteractionData::Component(component(custom_id)))
+}
+
+pub fn i_modal(ctx: InteractionContext, custom_id: &str) -> Interaction {
+    Interaction::new(ctx, InteractionData::ModalSubmit(modal(custom_id)))
+}
+
+pub fn i_autocomplete(ctx: InteractionContext, data: CommandData) -> Interaction {
+    Interaction::new(ctx, InteractionData::Autocomplete(data))
+}
+
+/// A `Context` for a bot whose `ready` said it is member `B`.
+pub fn bot_ctx() -> zaun_bot::Context {
+    zaun_bot::Context {
+        me: Some(zaun_bot::types::Ready {
+            bot_id: "BOT".into(),
+            member_id: B.into(),
+            community_id: "COMMUNITY".into(),
+        }),
+    }
+}
+
+pub fn message(id: &str, channel: &str, author: &str, content: &str) -> zaun_bot::types::Message {
+    zaun_bot::types::Message {
+        message_id: id.into(),
+        channel_id: channel.into(),
+        sequence: 1,
+        author_id: author.into(),
+        created_at: 0,
+        edited_at: None,
+        content: content.into(),
+        embeds: vec![],
+        components: vec![],
+        flags: 0,
+        reply_to: None,
+        mentions: zaun_bot::types::Mentions {
+            everyone: false,
+            members: vec![],
+            roles: vec![],
+        },
+        attachments: vec![],
+        interaction: None,
     }
 }

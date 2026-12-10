@@ -108,7 +108,7 @@ impl CommandData {
     }
 
     /// The member a user (or mentionable) option names, from the interaction's resolved data.
-    /// For a member the host did not resolve, ask [`crate::community::get_member`].
+    /// For a member the host did not resolve, ask [`crate::raw::community::get_member`].
     #[must_use]
     pub fn member(&self, name: &str) -> Option<&Member> {
         let id = self.id(name)?;

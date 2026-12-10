@@ -1,4 +1,4 @@
-//! Command options: [`CommandOptionBuilder`] to declare them, [`Options`] to read them.
+//! Command options: [`CreateCommandOption`] to declare them, [`Options`] to read them.
 
 use crate::types::{
     Choice, ChoiceValue, CommandData, CommandOption, ModalData, OptionKind, OptionValue,
@@ -6,9 +6,9 @@ use crate::types::{
 
 /// Builds a [`CommandOption`].
 #[derive(Debug, Clone)]
-pub struct CommandOptionBuilder(pub(crate) CommandOption);
+pub struct CreateCommandOption(pub(crate) CommandOption);
 
-impl CommandOptionBuilder {
+impl CreateCommandOption {
     /// An option of `kind`. `name`: 1–32 lowercase; `description`: 1–100.
     #[must_use]
     pub fn new(kind: OptionKind, name: impl Into<String>, description: impl Into<String>) -> Self {

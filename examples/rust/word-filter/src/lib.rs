@@ -1,4 +1,4 @@
-//! A word filter on `on_review`: a post or edit with a blocked word is refused (its sender sees
+//! A word filter on `review`: a post or edit with a blocked word is refused (its sender sees
 //! the reason), one with a flagged word is published and reported to the moderators. The
 //! word lists are the owner's settings.
 //!
@@ -6,7 +6,7 @@
 //! everyone, moderators and the owner included; skipping them is this bot's choice, made from
 //! the author's permissions the item carries.
 //!
-//! Display names too (`names.rs`): on `on_member_join` and `on_member_update`, a name with a
+//! Display names too (`names.rs`): on `member_add` and `member_update`, a name with a
 //! blocked word gets `name_action` (`kick`, `timeout` or `report`), and a flagged one is
 //! reported; reports go to the bot's log and to `name_log_channel` when set.
 
@@ -62,27 +62,29 @@ fn visible_text(item: &ReviewItem) -> String {
     text
 }
 
-impl Bot for WordFilter {
-    fn on_start(&mut self, config: &Config) {
+impl EventHandler for WordFilter {
+    fn start(&mut self, _: &Context, config: &Config) -> Result {
         self.configure(config);
+        Ok(())
     }
 
-    fn on_config(&mut self, config: &Config) {
+    fn config_update(&mut self, _: &Context, config: &Config) -> Result {
         self.configure(config);
+        Ok(())
     }
 
-    fn on_member_join(&mut self, ctx: EventContext, member: Member) {
+    fn member_add(&mut self, ctx: &Context, member: Member) -> Result {
         self.names.joined(&member);
-        self.names
-            .check(&ctx, &member, &self.blocked, &self.flagged);
+        self.names.check(ctx, &member, &self.blocked, &self.flagged);
+        Ok(())
     }
 
-    fn on_member_update(&mut self, ctx: EventContext, member: Member) {
-        self.names
-            .check(&ctx, &member, &self.blocked, &self.flagged);
+    fn member_update(&mut self, ctx: &Context, member: Member) -> Result {
+        self.names.check(ctx, &member, &self.blocked, &self.flagged);
+        Ok(())
     }
 
-    fn on_review(&mut self, item: ReviewItem) -> Verdict {
+    fn review(&mut self, _: &Context, item: ReviewItem) -> Verdict {
         if item.author_has(MANAGE_MESSAGES) {
             return Verdict::Allow;
         }

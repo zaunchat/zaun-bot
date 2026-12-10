@@ -4,9 +4,10 @@
 mod common;
 
 use common::{A, B, command, component, ctx, member, modal};
+use zaun_bot::Bot;
 use zaun_bot::framework::{App, Framework, HandlerResult, Router};
 use zaun_bot::prelude::*;
-use zaun_bot::types::{MemberRoles, MemberTimeout, VoiceStateChange};
+use zaun_bot::types::{Event, InteractionData};
 
 fn role(id: &str, position: u32, permissions: u64) -> Role {
     Role {
@@ -160,22 +161,24 @@ struct OnePlace {
     seen: Vec<String>,
 }
 
-impl Bot for OnePlace {
-    fn on_interaction_create(&mut self, _: Context, interaction: InteractionData) {
+impl EventHandler for OnePlace {
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
         self.seen.push(match interaction {
-            InteractionData::Command(c) => format!("command {}", c.name),
-            InteractionData::Component(c) => format!("component {}", c.custom_id),
-            InteractionData::ModalSubmit(m) => format!("modal {}", m.custom_id),
-            InteractionData::Autocomplete(_) => "autocomplete".into(),
+            Interaction::Command(c) => format!("command {}", c.name()),
+            Interaction::Button(c) => format!("button {}", c.custom_id()),
+            Interaction::Select(c) => format!("select {}", c.custom_id()),
+            Interaction::Modal(m) => format!("modal {}", m.custom_id()),
+            Interaction::Autocomplete(_) => "autocomplete".into(),
         });
+        Ok(())
     }
 }
 
 impl Framework for OnePlace {
     fn router() -> Router<Self> {
         Router::new().command(
-            SlashCommand::new("routed", "Routed"),
-            |s: &mut Self, _: &Context, _: &CommandData| -> HandlerResult {
+            CreateCommand::new("routed", "Routed"),
+            |s: &mut Self, _: &Context, _: &CommandInteraction| -> HandlerResult {
                 s.seen.push("router".into());
                 Ok(())
             },
@@ -184,19 +187,22 @@ impl Framework for OnePlace {
 }
 
 #[test]
-fn on_interaction_create_sees_every_kind() {
+fn interaction_create_sees_every_kind() {
     let mut bot = OnePlace::default();
     bot.on_interaction_create(
         ctx(A, &[], 0),
         InteractionData::Command(command("x", None, None, vec![])),
     );
     bot.on_interaction_create(ctx(A, &[], 0), InteractionData::Component(component("b")));
+    let mut select = component("s");
+    select.component_type = 3;
+    bot.on_interaction_create(ctx(A, &[], 0), InteractionData::Component(select));
     bot.on_interaction_create(ctx(A, &[], 0), InteractionData::ModalSubmit(modal("m")));
-    assert_eq!(bot.seen, ["command x", "component b", "modal m"]);
+    assert_eq!(bot.seen, ["command x", "button b", "select s", "modal m"]);
 }
 
 #[test]
-fn app_routes_first_then_falls_through_to_on_interaction_create() {
+fn app_routes_first_then_falls_through_to_interaction_create() {
     let mut app = App::<OnePlace>::default();
     app.on_interaction_create(
         ctx(A, &[], 0),
@@ -207,5 +213,5 @@ fn app_routes_first_then_falls_through_to_on_interaction_create() {
         InteractionData::Command(command("other", None, None, vec![])),
     );
     app.on_interaction_create(ctx(A, &[], 0), InteractionData::Component(component("b")));
-    assert_eq!(app.state.seen, ["router", "command other", "component b"]);
+    assert_eq!(app.state.seen, ["router", "command other", "button b"]);
 }

@@ -2,7 +2,7 @@
 //! [`export_bot!`](crate::export_bot); not a public API.
 
 use crate::types::{Choice, Interaction, InteractionData, Registration};
-use crate::{Bot, Config, Context};
+use crate::{Bot, Config, InteractionContext};
 
 /// `init`: asks the bot for its commands.
 pub fn init<B: Bot>(bot: &mut B, config: Vec<(String, String)>) -> Registration {
@@ -20,12 +20,12 @@ pub fn config<B: Bot>(bot: &mut B, config: Vec<(String, String)>) {
 
 /// `on-interaction`: hands it to [`Bot::on_interaction_create`].
 pub fn interaction<B: Bot>(bot: &mut B, interaction: Interaction) {
-    let (ctx, data) = Context::split(interaction);
+    let (ctx, data) = InteractionContext::split(interaction);
     bot.on_interaction_create(ctx, data);
 }
 
 /// [`Bot::on_interaction_create`]'s default: routes by interaction type.
-pub fn split_interaction<B: Bot>(bot: &mut B, ctx: Context, data: InteractionData) {
+pub fn split_interaction<B: Bot>(bot: &mut B, ctx: InteractionContext, data: InteractionData) {
     match data {
         InteractionData::Command(command) => bot.on_command(ctx, command),
         InteractionData::Component(component) => bot.on_component(ctx, component),
@@ -37,30 +37,35 @@ pub fn split_interaction<B: Bot>(bot: &mut B, ctx: Context, data: InteractionDat
 
 /// `on-autocomplete`: at most 25 choices reach the host.
 pub fn autocomplete<B: Bot>(bot: &mut B, interaction: Interaction) -> Vec<Choice> {
-    let (ctx, data) = Context::split(interaction);
-    let mut choices = match data {
-        InteractionData::Autocomplete(command) | InteractionData::Command(command) => {
-            bot.on_autocomplete(ctx, command)
-        }
-        InteractionData::Component(_) | InteractionData::ModalSubmit(_) => Vec::new(),
-    };
+    let (ctx, data) = InteractionContext::split(interaction);
+    let mut choices = bot.on_autocomplete_raw(ctx, data);
     choices.truncate(25);
     choices
 }
 
 std::thread_local! {
-    /// The bot's identity from its `ready` event, for every later [`EventContext`].
+    /// The bot's identity from its `ready` event, for every later [`Context`](crate::Context).
     static ME: std::cell::RefCell<Option<crate::types::Ready>> =
         const { std::cell::RefCell::new(None) };
+    /// The message events handed over already, for bots that ask ([`Bot::DEDUPE_EVENTS`]).
+    static SEEN: std::cell::RefCell<crate::framework::Seen> =
+        std::cell::RefCell::new(crate::framework::Seen::default());
 }
 
-/// `on-event`: remembers `ready`, then calls [`Bot::on_event`] with an [`EventContext`](crate::EventContext).
+/// The identity from the last `ready`, if any.
+#[must_use]
+pub fn me() -> Option<crate::types::Ready> {
+    ME.with_borrow(Clone::clone)
+}
+
+/// `on-event`: remembers `ready`, drops a message event handed over again when the bot asks
+/// for it, then calls [`Bot::on_event`] with a [`Context`](crate::Context).
 pub fn event<B: Bot>(bot: &mut B, event: crate::types::Event) {
     if let crate::types::Event::Ready(r) = &event {
         ME.with_borrow_mut(|me| *me = Some(r.clone()));
     }
-    let ctx = crate::EventContext {
-        me: ME.with_borrow(Clone::clone),
-    };
-    bot.on_event(ctx, event);
+    if B::DEDUPE_EVENTS && !SEEN.with_borrow_mut(|seen| seen.first_time(&event)) {
+        return;
+    }
+    bot.on_event(crate::Context::current(), event);
 }

@@ -1,12 +1,12 @@
-//! [`Button`] (§8.14, type 2).
+//! [`CreateButton`] (§8.14, type 2).
 
 use crate::types::{self, ButtonStyle};
 
 /// Builds a [`types::Button`].
 #[derive(Debug, Clone)]
-pub struct Button(types::Button);
+pub struct CreateButton(types::Button);
 
-impl Button {
+impl CreateButton {
     fn styled(style: ButtonStyle, custom_id: Option<String>, label: String) -> Self {
         Self(types::Button {
             id: None,

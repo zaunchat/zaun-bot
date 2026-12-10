@@ -1,13 +1,13 @@
 //! Application command builders (§8.14).
 
-use crate::CommandOptionBuilder;
+use crate::CreateCommandOption;
 use crate::types::{ApplicationCommand, CommandEntry, CommandKind, SubCommand as WitSub};
 
 /// Builds an [`ApplicationCommand`]: a slash command, or a user or message context command.
 #[derive(Debug, Clone)]
-pub struct SlashCommand(ApplicationCommand);
+pub struct CreateCommand(ApplicationCommand);
 
-impl SlashCommand {
+impl CreateCommand {
     fn of(kind: CommandKind, name: String, description: String) -> Self {
         Self(ApplicationCommand {
             kind,
@@ -41,7 +41,7 @@ impl SlashCommand {
 
     /// Adds an option (≤ 25; required ones first).
     #[must_use]
-    pub fn option(mut self, option: CommandOptionBuilder) -> Self {
+    pub fn option(mut self, option: CreateCommandOption) -> Self {
         self.0
             .options
             .push(CommandEntry::ValueOption(option.build()));
@@ -50,14 +50,14 @@ impl SlashCommand {
 
     /// Adds a sub-command.
     #[must_use]
-    pub fn sub_command(mut self, sub: SubCommand) -> Self {
+    pub fn sub_command(mut self, sub: CreateSubCommand) -> Self {
         self.0.options.push(CommandEntry::SubCommand(sub.0));
         self
     }
 
     /// Adds a group of sub-commands.
     #[must_use]
-    pub fn group(mut self, group: SubCommandGroup) -> Self {
+    pub fn group(mut self, group: CreateSubCommandGroup) -> Self {
         self.0.options.push(CommandEntry::Group(group.0));
         self
     }
@@ -103,9 +103,9 @@ impl SlashCommand {
 
 /// Builds a sub-command.
 #[derive(Debug, Clone)]
-pub struct SubCommand(WitSub);
+pub struct CreateSubCommand(WitSub);
 
-impl SubCommand {
+impl CreateSubCommand {
     /// A sub-command (`/name sub`).
     #[must_use]
     pub fn new(name: impl Into<String>, description: impl Into<String>) -> Self {
@@ -120,7 +120,7 @@ impl SubCommand {
 
     /// Adds an option.
     #[must_use]
-    pub fn option(mut self, option: CommandOptionBuilder) -> Self {
+    pub fn option(mut self, option: CreateCommandOption) -> Self {
         self.0.options.push(option.build());
         self
     }
@@ -128,9 +128,9 @@ impl SubCommand {
 
 /// Builds a group of sub-commands (`/name group sub`).
 #[derive(Debug, Clone)]
-pub struct SubCommandGroup(crate::types::SubCommandGroup);
+pub struct CreateSubCommandGroup(crate::types::SubCommandGroup);
 
-impl SubCommandGroup {
+impl CreateSubCommandGroup {
     /// A group.
     #[must_use]
     pub fn new(name: impl Into<String>, description: impl Into<String>) -> Self {
@@ -145,7 +145,7 @@ impl SubCommandGroup {
 
     /// Adds a sub-command.
     #[must_use]
-    pub fn sub_command(mut self, sub: SubCommand) -> Self {
+    pub fn sub_command(mut self, sub: CreateSubCommand) -> Self {
         self.0.sub_commands.push(sub.0);
         self
     }

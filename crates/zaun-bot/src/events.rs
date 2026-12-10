@@ -1,50 +1,69 @@
-//! [`EventContext`]: what an event handler can do, and the dispatch of [`Event`]s to the
-//! typed handlers of [`Bot`].
+//! [`Context`]: the bot itself, handed to every handler; and the dispatch of [`Event`]s to the
+//! typed handlers of the low-level [`Bot`] trait.
 
-use crate::types::{Event, HostError, Id, Message, MessageBody, Ready};
-use crate::{Bot, Reply, messages};
+use crate::host::{log, messages};
+use crate::types::{Event, HostError, Id, Message, Ready};
+use crate::{Bot, ChannelHandle, Community, CreateMessage};
 
-/// What an event handler can do: send, reply, react, delete and send direct messages. Every
-/// call is an ordinary command on the bot's member, checked by the host.
+/// The bot as its handlers see it: who it is, its community, its log. Every handler gets one
+/// (`ctx: &Context`).
+///
+/// Host calls need no context in Zaun (the host knows which bot calls), so the objects act on
+/// their own (`message.reply("pong")?`); the context is for what belongs to the bot as a whole.
 #[derive(Debug, Clone, Default)]
-pub struct EventContext {
-    /// Who and where the bot is, once `on_ready` has run (always, for every later event).
+pub struct Context {
+    /// Who and where the bot is, once `ready` has run (always, for every later event and
+    /// interaction; `None` only in `start`).
     pub me: Option<Ready>,
 }
 
-impl EventContext {
-    /// Sends a message to a channel. Returns its id.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn send(&self, channel_id: &str, reply: impl Into<Reply>) -> Result<Id, HostError> {
-        let body: MessageBody = reply.into().build();
-        messages::send(channel_id, &body, None)
+impl Context {
+    /// The context of the current call (the identity from the last `ready`).
+    #[must_use]
+    pub fn current() -> Self {
+        Self {
+            me: crate::run::me(),
+        }
     }
 
-    /// Replies to a message, in its channel.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn reply_to(&self, message: &Message, reply: impl Into<Reply>) -> Result<Id, HostError> {
-        let body: MessageBody = reply.into().build();
-        messages::send(&message.channel_id, &body, Some(&message.message_id))
+    /// Who and where the bot is (`None` before `ready`).
+    #[must_use]
+    pub const fn me(&self) -> Option<&Ready> {
+        self.me.as_ref()
     }
 
-    /// Adds a reaction.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn react(&self, message: &Message, emoji: &str) -> Result<(), HostError> {
-        messages::react(&message.channel_id, &message.message_id, emoji)
+    /// The community the bot runs in: its managers (`members()`, `channels()`, `roles()`, …).
+    #[must_use]
+    pub fn community(&self) -> Community {
+        Community {
+            id: self.me.as_ref().map(|me| me.community_id.clone()),
+        }
     }
 
-    /// Deletes a message (the bot's own, or any with `MANAGE_MESSAGES`).
+    /// A channel by id, to send to or read from without fetching it first.
+    #[must_use]
+    pub fn channel(&self, channel_id: impl Into<Id>) -> ChannelHandle {
+        ChannelHandle::new(channel_id)
+    }
+
+    /// The bot's log (`zaun-host bot logs`). Never write secrets or message content there.
+    #[must_use]
+    pub const fn log(&self) -> Log {
+        Log
+    }
+
+    /// Sends a message to a channel (as a reply when the message says
+    /// [`reply_to`](CreateMessage::reply_to)). Returns its id.
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn delete_message(&self, message: &Message) -> Result<(), HostError> {
-        messages::delete(&message.channel_id, &message.message_id)
+    pub fn send(
+        &self,
+        channel_id: &str,
+        message: impl Into<CreateMessage>,
+    ) -> Result<Id, HostError> {
+        let (body, reply_to) = message.into().into_parts();
+        messages::send(channel_id, &body, reply_to.as_deref())
     }
 
     /// Sends a direct message to a member (capability `dms`). Returns the DM's channel id and
@@ -53,9 +72,12 @@ impl EventContext {
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn dm(&self, member_id: &str, reply: impl Into<Reply>) -> Result<(Id, Id), HostError> {
-        let body: MessageBody = reply.into().build();
-        messages::dm(member_id, &body)
+    pub fn dm(
+        &self,
+        member_id: &str,
+        message: impl Into<CreateMessage>,
+    ) -> Result<(Id, Id), HostError> {
+        messages::dm(member_id, &message.into().build())
     }
 
     /// Whether `member_id` is the bot itself (to ignore its own messages).
@@ -77,13 +99,37 @@ impl EventContext {
             return true;
         }
         !m.roles.is_empty()
-            && crate::community::get_member(&me.member_id)
+            && crate::host::community::get_member(&me.member_id)
                 .is_ok_and(|mine| m.includes(&me.member_id, &mine.role_ids))
     }
 }
 
+/// The bot's log, from [`Context::log`]. Lines go to the host's log for this bot, which the
+/// community's operator reads.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Log;
+
+impl Log {
+    /// An `info` line.
+    pub fn info(&self, line: impl AsRef<str>) {
+        log::write(log::Level::Info, line.as_ref());
+    }
+    /// A `warn` line.
+    pub fn warn(&self, line: impl AsRef<str>) {
+        log::write(log::Level::Warn, line.as_ref());
+    }
+    /// An `error` line.
+    pub fn error(&self, line: impl AsRef<str>) {
+        log::write(log::Level::Error, line.as_ref());
+    }
+    /// A `debug` line.
+    pub fn debug(&self, line: impl AsRef<str>) {
+        log::write(log::Level::Debug, line.as_ref());
+    }
+}
+
 /// Calls the [`Bot`] handler for `event`.
-pub fn dispatch<B: Bot>(bot: &mut B, ctx: EventContext, event: Event) {
+pub fn dispatch<B: Bot>(bot: &mut B, ctx: Context, event: Event) {
     match event {
         Event::Ready(r) => bot.on_ready(ctx, r),
         Event::MessageCreated(m) => bot.on_message_create(ctx, m.message, m.is_dm),

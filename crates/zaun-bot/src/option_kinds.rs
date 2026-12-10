@@ -1,10 +1,10 @@
-//! More [`CommandOptionBuilder`] constructors and settings: every option kind, numeric
+//! More [`CreateCommandOption`] constructors and settings: every option kind, numeric
 //! choices, single bounds and channel kinds.
 
-use crate::CommandOptionBuilder;
+use crate::CreateCommandOption;
 use crate::types::{Choice, ChoiceValue, OptionKind};
 
-impl CommandOptionBuilder {
+impl CreateCommandOption {
     /// A true/false option.
     #[must_use]
     pub fn boolean(name: impl Into<String>, description: impl Into<String>) -> Self {

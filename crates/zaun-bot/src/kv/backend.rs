@@ -35,19 +35,19 @@ pub trait Backend {
     ) -> Result<Vec<String>, HostError>;
 }
 
-/// The host's storage (capability `storage_bytes`): [`crate::storage`].
+/// The host's storage (capability `storage_bytes`): [`crate::raw::storage`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HostStorage;
 
 impl Backend for HostStorage {
     fn get(&self, key: &str) -> Result<Option<Vec<u8>>, HostError> {
-        crate::storage::get(key)
+        crate::host::storage::get(key)
     }
     fn set(&self, key: &str, value: &[u8]) -> Result<(), HostError> {
-        crate::storage::set(key, value)
+        crate::host::storage::set(key, value)
     }
     fn delete(&self, key: &str) -> Result<(), HostError> {
-        crate::storage::delete(key)
+        crate::host::storage::delete(key)
     }
     fn list_keys(
         &self,
@@ -55,7 +55,7 @@ impl Backend for HostStorage {
         after: Option<&str>,
         limit: u32,
     ) -> Result<Vec<String>, HostError> {
-        crate::storage::list_keys(prefix, after, limit)
+        crate::host::storage::list_keys(prefix, after, limit)
     }
 }
 

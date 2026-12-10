@@ -1,12 +1,12 @@
-//! [`Reply`]'s mentions: who the message notifies. Each id is kept once; more than 50 members or
+//! [`CreateMessage`]'s mentions: who the message notifies. Each id is kept once; more than 50 members or
 //! 20 roles is refused (`BAD_REQUEST`). The host drops `@everyone` and roles that are not
 //! mentionable unless the bot has `MENTION_EVERYONE`, and members not in the community.
 
-use crate::Reply;
+use crate::CreateMessage;
 use crate::mention::{self, push_unique};
 use crate::types::{Id, Mentions};
 
-impl Reply {
+impl CreateMessage {
     fn mentions_mut(&mut self) -> &mut Mentions {
         self.0.mentions.get_or_insert_with(mention::none)
     }

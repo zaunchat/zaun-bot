@@ -10,7 +10,7 @@
 //! ```
 
 use crate::Permissions;
-use crate::channels;
+use crate::host::channels;
 use crate::types::{Channel, HostError, OverrideTarget, PermissionOverride};
 
 /// Bits to allow, deny, or hand back to the roles, applied over an override's current bits.

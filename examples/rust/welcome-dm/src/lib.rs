@@ -2,11 +2,11 @@
 //! answers what they write back, answers a mention in a channel by mentioning its author back,
 //! and offers `/dm-me` to open the conversation on demand.
 //!
-//! Written on the object layer: methods on what the handlers hold (`member.send`,
-//! `message.reply`), every interaction in one `on_interaction_create`, and a [`Cache`] kept
-//! from the events, which knows the bot's own roles for mentions.
+//! The objects act on their own (`member.send`, `message.reply`, `cmd.reply`), and a [`Cache`]
+//! kept from every event knows the bot's own roles for mentions.
 
 use zaun_bot::prelude::*;
+use zaun_bot::types::Event;
 
 const RULES: &str = "1. Be kind. 2. No spam. 3. Have fun.";
 
@@ -18,88 +18,103 @@ struct Welcome {
     cache: Cache,
 }
 
-fn rules_button() -> ActionRow {
-    ActionRow::new().button(Button::secondary("rules", "Show the rules"))
+fn rules_button() -> CreateActionRow {
+    CreateActionRow::new().button(CreateButton::secondary("rules", "Show the rules"))
 }
 
-impl Bot for Welcome {
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        vec![SlashCommand::new("dm-me", "Get a direct message from the welcome bot").build()]
+impl EventHandler for Welcome {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        vec![CreateCommand::new(
+            "dm-me",
+            "Get a direct message from the welcome bot",
+        )]
     }
 
-    fn on_event(&mut self, ctx: EventContext, event: Event) {
-        self.cache.apply(&event);
-        zaun_bot::dispatch(self, ctx, event);
+    fn before_event(&mut self, _: &Context, event: &Event) -> Result {
+        self.cache.apply(event);
+        Ok(())
     }
 
-    fn on_ready(&mut self, _: EventContext, me: Ready) {
-        log_info!("welcome bot {} is up", me.member_id);
+    fn ready(&mut self, ctx: &Context, me: Ready) -> Result {
+        ctx.log()
+            .info(format!("welcome bot {} is up", me.member_id));
+        Ok(())
     }
 
-    fn on_member_join(&mut self, _ctx: EventContext, member: Member) {
+    fn member_add(&mut self, ctx: &Context, member: Member) -> Result {
         if member.is_bot() {
-            return;
+            return Ok(());
         }
         let text = format!(
             "Welcome, {}! Reply here if you have a question.",
             member.display_name
         );
-        match member.send(Reply::from(text).row(rules_button())) {
+        match member.send(CreateMessage::from(text).row(rules_button())) {
             Ok(_) => self.greeted += 1,
             // The member turned DMs from bots off: respect it.
-            Err(e) => log_info!("no welcome DM for {}: {}", member.member_id, e.code),
+            Err(e) => ctx.log().info(format!(
+                "no welcome DM for {}: {}",
+                member.member_id, e.code
+            )),
         }
+        Ok(())
     }
 
-    fn on_message_create(&mut self, ctx: EventContext, message: Message, is_dm: bool) {
-        if ctx.is_me(&message.author_id) {
-            return;
+    /// In a channel: answer whoever mentions the bot (by name or by one of its roles; not
+    /// `@everyone`), and mention them back so they are notified.
+    fn message_create(&mut self, ctx: &Context, message: Message) -> Result {
+        if ctx.is_me(&message.author_id) || message.mentions.everyone {
+            return Ok(());
         }
-        if !is_dm {
-            // In a channel, answer whoever mentions the bot (by name or by one of its roles; not
-            // `@everyone`), and mention them back so they are notified.
-            let mine = self
-                .cache
-                .me()
-                .and_then(|me| self.cache.member(&me.member_id));
-            let named = match mine {
-                Some(me) => message.mentions.includes(&me.member_id, &me.role_ids),
-                None => ctx.mentions_me(&message),
-            };
-            if named && !message.mentions.everyone {
-                let author = &message.author_id;
-                let text = format!(
-                    "Hi {}! Use /dm-me to talk in private.",
-                    mention::member(author)
-                );
-                let _ = message.reply(Reply::from(text).mention_member(author.clone()));
-            }
-            return;
+        let mine = self
+            .cache
+            .me()
+            .and_then(|me| self.cache.member(&me.member_id));
+        let named = match mine {
+            Some(me) => message.mentions.includes(&me.member_id, &me.role_ids),
+            None => ctx.mentions_me(&message),
+        };
+        if named {
+            let author = &message.author_id;
+            let text = format!(
+                "Hi {}! Use /dm-me to talk in private.",
+                mention::member(author)
+            );
+            message.reply(CreateMessage::from(text).mention_member(author.clone()))?;
+        }
+        Ok(())
+    }
+
+    /// In the DM: answer what the member wrote.
+    fn direct_message(&mut self, ctx: &Context, message: Message) -> Result {
+        if ctx.is_me(&message.author_id) {
+            return Ok(());
         }
         let answer = if message.content.trim().eq_ignore_ascii_case("rules") {
             RULES
         } else {
             "Thanks! A moderator will read this soon."
         };
-        let _ = message.reply(answer);
+        message.reply(answer)?;
+        Ok(())
     }
 
-    fn on_interaction_create(&mut self, ctx: Context, interaction: InteractionData) {
-        self.cache.remember(ctx.member.clone());
-        let _ = match interaction {
-            InteractionData::Command(c) if c.name == "dm-me" => {
-                let answer = match ctx
-                    .member
-                    .send(Reply::from("Hi! What can I help you with?").row(rules_button()))
-                {
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        self.cache.remember(interaction.member().clone());
+        match interaction {
+            Interaction::Command(cmd) if cmd.name() == "dm-me" => {
+                let hello =
+                    CreateMessage::from("Hi! What can I help you with?").row(rules_button());
+                let answer = match cmd.member().send(hello) {
                     Ok(_) => "Check your direct messages.",
                     Err(_) => "I can't message you: you have direct messages from bots turned off.",
                 };
-                ctx.reply_ephemeral(answer)
+                cmd.reply(CreateReply::new().content(answer).ephemeral(true))?;
             }
-            InteractionData::Component(c) if c.custom_id == "rules" => ctx.update_message(RULES),
-            _ => Ok(None),
-        };
+            Interaction::Button(click) if click.custom_id() == "rules" => click.update(RULES)?,
+            _ => {}
+        }
+        Ok(())
     }
 }
 

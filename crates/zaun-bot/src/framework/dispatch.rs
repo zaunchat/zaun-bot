@@ -2,22 +2,22 @@
 
 use super::router::{Route, Router};
 use super::{BotError, HandlerResult};
-use crate::Context;
 use crate::custom_id;
-use crate::types::{Choice, CommandData, ComponentData, ModalData};
+use crate::types::Choice;
+use crate::{Context, Interaction, InteractionContext};
 
 /// The default error report: an ephemeral answer, or an ephemeral follow-up when the
 /// interaction was answered already; host errors also go to the bot's log.
-pub fn reply_error(ctx: &Context, error: &BotError) {
+pub fn reply_error(ctx: &InteractionContext, error: &BotError) {
     if error.host_error().is_some() {
-        crate::log::write(
-            crate::log::Level::Warn,
+        crate::host::log::write(
+            crate::host::log::Level::Warn,
             &format!("interaction {}: {error}", ctx.id),
         );
     }
     let text = error.message();
     if ctx.reply_ephemeral(text).is_err() {
-        let _ = ctx.followup(crate::Reply::from(text).ephemeral());
+        let _ = ctx.followup(crate::CreateMessage::from(text).ephemeral(true));
     }
 }
 
@@ -38,90 +38,72 @@ fn best<'r, H>(routes: &'r mut [Route<H>], path: &str) -> Option<&'r mut Route<H
 }
 
 impl<S> Router<S> {
-    fn finish(&self, ctx: &Context, result: HandlerResult) {
+    fn finish(&self, ctx: &InteractionContext, result: HandlerResult) {
         if let Err(e) = result {
             (self.on_error)(ctx, &e);
         }
     }
 
-    /// Runs the command's route. Gives the command back when no route takes it (to the
-    /// bot's own [`Bot::on_command`](crate::Bot::on_command), say).
-    pub fn dispatch_command(
+    /// Runs the route that takes `interaction`: a command by its path, a click, select or
+    /// modal by its custom id's name, an autocomplete by its command's path (its choices go to
+    /// [`respond`](crate::AutocompleteInteraction::respond)). Gives the interaction back when
+    /// no route takes it, for [`EventHandler::interaction_create`](crate::EventHandler::interaction_create).
+    pub fn dispatch(
         &mut self,
-        state: &mut S,
-        ctx: Context,
-        cmd: CommandData,
-    ) -> Option<(Context, CommandData)> {
-        let now = (self.clock)();
-        let path = cmd.path();
-        let Some(route) = best(&mut self.commands, &path) else {
-            return Some((ctx, cmd));
-        };
-        let result = route
-            .guards
-            .pass(&ctx, now)
-            .and_then(|()| (route.handler)(state, &ctx, &cmd));
-        self.finish(&ctx, result);
-        None
-    }
-
-    /// Runs the route named by the custom id. Gives the click back when no route takes it.
-    pub fn dispatch_component(
-        &mut self,
-        state: &mut S,
-        ctx: Context,
-        data: ComponentData,
-    ) -> Option<(Context, ComponentData)> {
-        let now = (self.clock)();
-        let (name, args) = custom_id::split(&data.custom_id);
-        let Some(route) = self.components.iter_mut().find(|r| r.key == name) else {
-            return Some((ctx, data));
-        };
-        let result = route
-            .guards
-            .pass(&ctx, now)
-            .and_then(|()| (route.handler)(state, &ctx, &data, args));
-        self.finish(&ctx, result);
-        None
-    }
-
-    /// Runs the route named by the modal's custom id. Gives the submit back when no route
-    /// takes it.
-    pub fn dispatch_modal(
-        &mut self,
-        state: &mut S,
-        ctx: Context,
-        data: ModalData,
-    ) -> Option<(Context, ModalData)> {
-        let now = (self.clock)();
-        let (name, args) = custom_id::split(&data.custom_id);
-        let Some(route) = self.modals.iter_mut().find(|r| r.key == name) else {
-            return Some((ctx, data));
-        };
-        let result = route
-            .guards
-            .pass(&ctx, now)
-            .and_then(|()| (route.handler)(state, &ctx, &data, args));
-        self.finish(&ctx, result);
-        None
-    }
-
-    /// The choices for the option being typed; `None` when no route takes the command.
-    pub fn dispatch_autocomplete(
-        &self,
         state: &mut S,
         ctx: &Context,
-        cmd: &CommandData,
-    ) -> Option<Vec<Choice>> {
-        let path = cmd.path();
-        let (_, handler) = self
-            .autocomplete
-            .iter()
-            .filter(|(key, _)| under(&path, key))
-            .max_by_key(|(key, _)| key.len())?;
-        let mut choices = handler(state, ctx, cmd);
-        choices.truncate(25);
-        Some(choices)
+        interaction: Interaction,
+    ) -> Option<Interaction> {
+        let now = (self.clock)();
+        let ran = match &interaction {
+            Interaction::Command(cmd) => best(&mut self.commands, &cmd.path()).map(|route| {
+                route
+                    .guards
+                    .pass(cmd.context(), now)
+                    .and_then(|()| (route.handler)(state, ctx, cmd))
+            }),
+            Interaction::Button(c) | Interaction::Select(c) => {
+                let (name, args) = custom_id::split(c.custom_id());
+                self.components
+                    .iter_mut()
+                    .find(|r| r.key == name)
+                    .map(|route| {
+                        route
+                            .guards
+                            .pass(c.context(), now)
+                            .and_then(|()| (route.handler)(state, ctx, c, args))
+                    })
+            }
+            Interaction::Modal(m) => {
+                let (name, args) = custom_id::split(m.custom_id());
+                self.modals.iter_mut().find(|r| r.key == name).map(|route| {
+                    route
+                        .guards
+                        .pass(m.context(), now)
+                        .and_then(|()| (route.handler)(state, ctx, m, args))
+                })
+            }
+            Interaction::Autocomplete(a) => {
+                let path = a.path();
+                self.autocomplete
+                    .iter()
+                    .filter(|(key, _)| under(&path, key))
+                    .max_by_key(|(key, _)| key.len())
+                    .map(|(_, handler)| {
+                        let mut choices = handler(state, ctx, a);
+                        choices.truncate(25);
+                        a.respond(choices);
+                        Ok(())
+                    })
+            }
+        };
+        match ran {
+            Some(result) => {
+                self.finish(interaction.context(), result);
+                None
+            }
+            None => Some(interaction),
+        }
     }
 }
 

@@ -6,7 +6,7 @@
 //! bot's own choice, from what the item says about its author:
 //!
 //! ```ignore
-//! fn on_review(&mut self, item: ReviewItem) -> Verdict {
+//! fn review(&mut self, _: &Context, item: ReviewItem) -> Verdict {
 //!     if item.author_has(permissions::MANAGE_MESSAGES) {
 //!         return Verdict::Allow;
 //!     }

@@ -1,10 +1,11 @@
-//! [`Context`]: one interaction and the ways to answer it.
+//! [`InteractionContext`]: one interaction and the ways to answer it, under the interaction
+//! objects ([`crate::Interaction`]) and the low-level [`Bot`](crate::Bot) trait.
 
-use crate::interactions;
+use crate::host::interactions;
 use crate::types::{
     HostError, Id, Interaction, InteractionData, Member, Message, MessageBody, Modal, Response,
 };
-use crate::{Modal as ModalBuilder, Reply};
+use crate::{CreateMessage, CreateModal as ModalBuilder};
 
 /// The interaction being handled, without its data (handlers get the data separately).
 ///
@@ -15,7 +16,7 @@ use crate::{Modal as ModalBuilder, Reply};
 /// After it, use [`followup`](Self::followup) and [`edit_original`](Self::edit_original) for
 /// 15 minutes.
 #[derive(Debug, Clone)]
-pub struct Context {
+pub struct InteractionContext {
     /// The interaction id.
     pub id: Id,
     /// The bot's id in this community.
@@ -34,7 +35,7 @@ pub struct Context {
     pub created_at: u64,
 }
 
-impl Context {
+impl InteractionContext {
     /// Splits an interaction into its context and data.
     #[must_use]
     pub fn split(i: Interaction) -> (Self, InteractionData) {
@@ -63,7 +64,7 @@ impl Context {
     ///
     /// # Errors
     /// See [`respond`](Self::respond).
-    pub fn reply(&self, reply: impl Into<Reply>) -> Result<Option<Id>, HostError> {
+    pub fn reply(&self, reply: impl Into<CreateMessage>) -> Result<Option<Id>, HostError> {
         self.respond(Response::Message(reply.into().build()))
     }
 
@@ -71,8 +72,11 @@ impl Context {
     ///
     /// # Errors
     /// See [`respond`](Self::respond).
-    pub fn reply_ephemeral(&self, reply: impl Into<Reply>) -> Result<Option<Id>, HostError> {
-        self.respond(Response::Message(reply.into().ephemeral().build()))
+    pub fn reply_ephemeral(
+        &self,
+        reply: impl Into<CreateMessage>,
+    ) -> Result<Option<Id>, HostError> {
+        self.respond(Response::Message(reply.into().ephemeral(true).build()))
     }
 
     /// Shows "thinking…" and buys 15 minutes; finish with [`edit_original`](Self::edit_original).
@@ -95,7 +99,7 @@ impl Context {
     ///
     /// # Errors
     /// See [`respond`](Self::respond).
-    pub fn update_message(&self, reply: impl Into<Reply>) -> Result<Option<Id>, HostError> {
+    pub fn update_message(&self, reply: impl Into<CreateMessage>) -> Result<Option<Id>, HostError> {
         self.respond(Response::UpdateMessage(reply.into().build()))
     }
 
@@ -111,7 +115,7 @@ impl Context {
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn followup(&self, reply: impl Into<Reply>) -> Result<Option<Id>, HostError> {
+    pub fn followup(&self, reply: impl Into<CreateMessage>) -> Result<Option<Id>, HostError> {
         interactions::followup(&self.id, &reply.into().build())
     }
 
@@ -119,7 +123,7 @@ impl Context {
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn edit_original(&self, reply: impl Into<Reply>) -> Result<(), HostError> {
+    pub fn edit_original(&self, reply: impl Into<CreateMessage>) -> Result<(), HostError> {
         let body: MessageBody = reply.into().build();
         interactions::edit_original(&self.id, &body)
     }
@@ -139,9 +143,13 @@ impl Context {
     /// # Errors
     /// The host's refusal (`FORBIDDEN` with reason `dms_closed` when the member does not take
     /// DMs from bots).
-    pub fn dm(&self, member_id: &str, reply: impl Into<Reply>) -> Result<(Id, Id), HostError> {
+    pub fn dm(
+        &self,
+        member_id: &str,
+        reply: impl Into<CreateMessage>,
+    ) -> Result<(Id, Id), HostError> {
         let body: MessageBody = reply.into().build();
-        crate::messages::dm(member_id, &body)
+        crate::host::messages::dm(member_id, &body)
     }
 }
 
@@ -151,8 +159,8 @@ impl From<ModalBuilder> for Modal {
     }
 }
 
-/// Presence shortcuts, for handlers that already hold a [`Context`].
-impl Context {
+/// Presence shortcuts, for handlers that already hold a [`InteractionContext`].
+impl InteractionContext {
     /// Sets the bot's status and activity ([`crate::presence::set`]).
     pub fn set_presence(
         &self,

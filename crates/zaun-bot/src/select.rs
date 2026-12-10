@@ -1,18 +1,18 @@
-//! [`Select`] menus (types 3, 5–8) and [`ActionRow`] (type 1).
+//! [`CreateSelectMenu`] menus (types 3, 5–8) and [`CreateActionRow`] (type 1).
 
-use crate::Button;
+use crate::CreateButton;
 use crate::types::{self, EntityKind, RowItem, SelectOption};
 
 /// Builds a select menu: string options or members, roles, mentionables or channels.
 #[derive(Debug, Clone)]
-pub enum Select {
+pub enum CreateSelectMenu {
     /// Type 3.
     Strings(types::StringSelect),
     /// Types 5–8.
     Entities(types::EntitySelect),
 }
 
-impl Select {
+impl CreateSelectMenu {
     /// A string select with these `(label, value)` options (≤ 25).
     #[must_use]
     pub fn strings(custom_id: impl Into<String>, options: &[(&str, &str)]) -> Self {
@@ -107,9 +107,9 @@ impl Select {
 
 /// Builds a [`types::ActionRow`]: up to 5 buttons, or one select.
 #[derive(Debug, Clone, Default)]
-pub struct ActionRow(Vec<RowItem>);
+pub struct CreateActionRow(Vec<RowItem>);
 
-impl ActionRow {
+impl CreateActionRow {
     /// An empty row.
     #[must_use]
     pub fn new() -> Self {
@@ -118,7 +118,7 @@ impl ActionRow {
 
     /// A row of buttons.
     #[must_use]
-    pub fn buttons(buttons: impl IntoIterator<Item = Button>) -> Self {
+    pub fn buttons(buttons: impl IntoIterator<Item = CreateButton>) -> Self {
         Self(
             buttons
                 .into_iter()
@@ -129,13 +129,13 @@ impl ActionRow {
 
     /// A row holding one select.
     #[must_use]
-    pub fn select(select: Select) -> Self {
+    pub fn select(select: CreateSelectMenu) -> Self {
         Self(vec![select.row_item()])
     }
 
     /// Adds a button.
     #[must_use]
-    pub fn button(mut self, button: Button) -> Self {
+    pub fn button(mut self, button: CreateButton) -> Self {
         self.0.push(RowItem::Button(button.build()));
         self
     }

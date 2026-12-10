@@ -1,29 +1,30 @@
 //! [`Scheduler`]: named timers with a payload that survive restarts.
 //!
-//! Host timers ([`crate::timers`]) die with the instance. A scheduler keeps each timer's due
-//! time and payload in storage, re-arms them on start, and on [`Bot::on_timer`] tells which
-//! one fired. Needs the `timers` and `storage_bytes` capabilities.
+//! Host timers ([`crate::raw::timers`]) die with the instance. A scheduler keeps each timer's due
+//! time and payload in storage, re-arms them on start, and on
+//! [`EventHandler::timer`](crate::EventHandler::timer) tells which one fired. Needs the `timers` and `storage_bytes` capabilities.
 //!
 //! ```ignore
 //! #[derive(Default)]
 //! struct Reminders { timers: Scheduler }
 //!
-//! impl Bot for Reminders {
-//!     fn on_start(&mut self, _: &Config) {
-//!         let _ = self.timers.restore(); // re-arms what was pending before a restart
+//! impl EventHandler for Reminders {
+//!     fn start(&mut self, _: &Context, _: &Config) -> Result {
+//!         self.timers.restore()?; // re-arms what was pending before a restart
+//!         Ok(())
 //!     }
-//!     fn on_command(&mut self, ctx: Context, cmd: CommandData) {
-//!         let _ = self.timers.schedule("r:42", Duration::from_secs(600), "channel|text");
+//!     fn interaction_create(&mut self, _: &Context, _: Interaction) -> Result {
+//!         self.timers.schedule("r:42", Duration::from_secs(600), "channel|text")?;
+//!         Ok(())
 //!     }
-//!     fn on_timer(&mut self, id: u64, tag: String) {
+//!     fn timer(&mut self, _: &Context, id: u64, tag: String) -> Result {
 //!         if let Some(fired) = self.timers.fired(id, &tag) {
 //!             // fired.name == "r:42", fired.payload == "channel|text"
 //!         }
+//!         Ok(())
 //!     }
 //! }
 //! ```
-//!
-//! [`Bot::on_timer`]: crate::Bot::on_timer
 
 use std::collections::HashMap;
 use std::time::Duration;

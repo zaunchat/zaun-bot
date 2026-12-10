@@ -3,17 +3,18 @@
 //!
 //! ```ignore
 //! // `/purge 20` from one member: their last 20 messages in this channel.
-//! let author = ctx.member.member_id.clone();
-//! let gone = ctx.purge(20, |m| m.author_id == author)?;
+//! let author = cmd.member().member_id.clone();
+//! let gone = cmd.context().purge(20, |m| m.author_id == author)?;
 //! ```
 
+use crate::InteractionContext;
+use crate::host::{community, messages};
 use crate::types::{HostError, Id, Message};
-use crate::{Context, community, messages};
 
-/// The most ids one [`messages::bulk_delete`] takes, and the most messages one history page
+/// The most ids one [`crate::raw::messages::bulk_delete`] takes, and the most messages one history page
 /// holds.
 pub const BULK_MAX: usize = 100;
-/// [`BULK_MAX`] as the `limit` of [`messages::history`].
+/// [`BULK_MAX`] as the `limit` of [`crate::raw::messages::history`].
 const HISTORY_PAGE: u32 = 100;
 /// The most seconds of a banned member's messages a ban deletes (seven days).
 pub const BAN_DELETE_SECONDS_MAX: u32 = 604_800;
@@ -70,7 +71,7 @@ pub fn purge(
     crate::purge::run(n, filter, page, |ids| bulk_delete(channel_id, &ids))
 }
 
-impl Context {
+impl InteractionContext {
     /// [`purge`] in the interaction's channel: the `n` most recent messages `filter` keeps.
     ///
     /// # Errors

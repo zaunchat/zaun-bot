@@ -13,17 +13,15 @@ const RATE: u32 = 48_000;
 const CHUNK: u64 = 24_000;
 
 /// The command this module answers.
-pub fn command() -> ApplicationCommand {
-    SlashCommand::new("tone", "Play a test tone (the low-level audio API)")
+pub fn command() -> CreateCommand {
+    CreateCommand::new("tone", "Play a test tone (the low-level audio API)")
         .option(
-            CommandOptionBuilder::integer("hz", "Pitch, 50 to 2000 (default 440)")
+            CreateCommandOption::integer("hz", "Pitch, 50 to 2000 (default 440)")
                 .range(50.0, 2000.0),
         )
         .option(
-            CommandOptionBuilder::integer("seconds", "Length, 1 to 10 (default 2)")
-                .range(1.0, 10.0),
+            CreateCommandOption::integer("seconds", "Length, 1 to 10 (default 2)").range(1.0, 10.0),
         )
-        .build()
 }
 
 /// A tone being written.
@@ -61,13 +59,13 @@ impl Tone {
 }
 
 /// Answers `/tone`: opens a 48 kHz mono PCM stream and writes the first second.
-pub fn start(ctx: &Context, command: &CommandData) -> Option<Tone> {
-    let hz = command.int("hz").unwrap_or(440).clamp(50, 2000);
-    let seconds = command.int("seconds").unwrap_or(2).clamp(1, 10);
+pub fn start(cmd: &CommandInteraction) -> Option<Tone> {
+    let hz = cmd.get::<i64>("hz").unwrap_or(440).clamp(50, 2000);
+    let seconds = cmd.get::<i64>("seconds").unwrap_or(2).clamp(1, 10);
     let opened = Audio::open_pcm(RATE, 1, Some("Test tone"));
     let ok = opened.is_ok();
     done(
-        ctx,
+        cmd,
         "encode audio yet (PCM needs an Opus encoder); /play still works",
         opened.map(|()| format!("Playing {hz} Hz for {seconds} s. 🎵")),
     );

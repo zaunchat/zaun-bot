@@ -2,7 +2,7 @@
 //! themselves need a host.
 
 use zaun_bot::Permissions;
-use zaun_bot::roles::{NewRole, RoleEdit};
+use zaun_bot::raw::roles::{NewRole, RoleEdit};
 use zaun_bot::types::RawEvent;
 
 #[test]

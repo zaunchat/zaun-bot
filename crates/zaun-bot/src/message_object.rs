@@ -1,10 +1,9 @@
-//! zaun:bot 1.1 methods on messages, attachments and channels: a message by id, the one it
-//! replies to, who reacted and removing reactions, attachment bytes, and a member's
-//! permissions in a channel.
+//! zaun:bot 1.1 methods on messages, attachments and channels: a message read again, the one it
+//! replies to, attachment bytes, and permissions in a channel.
 
 use crate::Permissions;
-use crate::types::{Attachment, Channel, HostError, Id, Message};
-use crate::{access, attachments, messages, reactions};
+use crate::host::{access, attachments, messages};
+use crate::types::{Attachment, Channel, HostError, Message};
 
 impl Message {
     /// Reads it again from the host.
@@ -25,35 +24,6 @@ impl Message {
             .as_deref()
             .map(|id| messages::get(&self.channel_id, id))
             .transpose()
-    }
-
-    /// Members who reacted with `emoji`, up to `limit` (1-100) after `after`.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn reactors(
-        &self,
-        emoji: &str,
-        after: Option<&str>,
-        limit: u32,
-    ) -> Result<Vec<Id>, HostError> {
-        reactions::list(&self.channel_id, &self.message_id, emoji, after, limit)
-    }
-
-    /// Removes one member's reaction (`MANAGE_MESSAGES`; the bot's own: [`Message::unreact`]).
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn remove_reaction(&self, emoji: &str, member_id: &str) -> Result<(), HostError> {
-        reactions::remove(&self.channel_id, &self.message_id, emoji, member_id)
-    }
-
-    /// Removes every reaction, or every one with `emoji` (`MANAGE_MESSAGES`).
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn clear_reactions(&self, emoji: Option<&str>) -> Result<(), HostError> {
-        reactions::clear(&self.channel_id, &self.message_id, emoji)
     }
 
     /// The bytes of one of its attachments (up to 16 MiB; see [`Attachment::download`]).
@@ -86,14 +56,6 @@ impl Attachment {
 }
 
 impl Channel {
-    /// One message by id.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn message(&self, message_id: &str) -> Result<Message, HostError> {
-        messages::get(&self.channel_id, message_id)
-    }
-
     /// A member's permissions here, overrides included, as the host computes them.
     ///
     /// # Errors

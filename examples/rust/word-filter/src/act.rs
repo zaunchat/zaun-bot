@@ -1,8 +1,6 @@
 //! What a blocked display name gets, and whether the bot may give it.
 
-use zaun_bot::community;
 use zaun_bot::prelude::*;
-use zaun_bot::types::Id;
 
 /// `name_action`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -27,7 +25,7 @@ impl Action {
             other => {
                 let line =
                     format!("name_action \"{other}\" is not available to bots yet; only reporting");
-                zaun_bot::log::write(zaun_bot::log::Level::Warn, &line);
+                zaun_bot::Log.warn(line);
                 Self::Report
             }
         }
@@ -70,9 +68,10 @@ fn top(roles: &[Role], role_ids: &[Id]) -> u32 {
 /// Whether the bot (`me`) ranks above `member`, read from the host now; `None` when the host
 /// cannot say (hosts that do not offer `list-roles` yet answer `UNSUPPORTED`). Then the host
 /// decides: it refuses the action on a member at or above the bot, and on the owner.
-pub fn outranks(me: &str, member: &Member) -> Option<bool> {
-    let roles = community::list_roles().ok()?;
-    let mine = community::get_member(me).ok()?;
+pub fn outranks(ctx: &Context, me: &str, member: &Member) -> Option<bool> {
+    let community = ctx.community();
+    let roles = community.roles().fetch_all().ok()?;
+    let mine = community.members().fetch(me).ok()?;
     Some(top(&roles, &mine.role_ids) > top(&roles, &member.role_ids))
 }
 

@@ -1,7 +1,7 @@
 //! [`Store`]: the bot's key-value storage with namespaces, text, counters and (feature
 //! `json`) typed values.
 //!
-//! The raw [`crate::storage`] interface stays: a store only prefixes keys (`"polls:"`) and
+//! The raw [`crate::raw::storage`] interface stays: a store only prefixes keys (`"polls:"`) and
 //! encodes values. Needs the `storage_bytes` capability, like the raw calls.
 //!
 //! ```ignore

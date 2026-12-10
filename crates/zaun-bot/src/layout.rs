@@ -1,7 +1,7 @@
 //! Components V2 layout: [`TextDisplay`], [`Section`], [`Container`].
 
 use crate::types::{self, ContainerChild, SectionAccessory, SeparatorSpacing};
-use crate::{ActionRow, Button};
+use crate::{CreateActionRow, CreateButton};
 
 /// A Components V2 text block (markdown, ≤ 4 000 per message in all).
 #[derive(Debug, Clone)]
@@ -27,7 +27,7 @@ impl Section {
     /// A section of `texts` with a button accessory.
     #[must_use]
     #[allow(clippy::new_ret_no_self)]
-    pub fn with_button(texts: &[&str], button: Button) -> types::Section {
+    pub fn with_button(texts: &[&str], button: CreateButton) -> types::Section {
         types::Section {
             id: None,
             components: texts.iter().map(|t| TextDisplay::new(*t)).collect(),
@@ -74,7 +74,7 @@ impl Container {
 
     /// Adds a row of buttons or a select.
     #[must_use]
-    pub fn row(mut self, row: ActionRow) -> Self {
+    pub fn row(mut self, row: CreateActionRow) -> Self {
         self.children.push(ContainerChild::ActionRow(row.build()));
         self
     }

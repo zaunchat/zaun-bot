@@ -24,13 +24,13 @@ pub struct HostTimers;
 
 impl Timers for HostTimers {
     fn after(&self, ms: u64, tag: &str) -> Result<u64, HostError> {
-        crate::timers::after(ms, tag)
+        crate::raw::timers::after(ms, tag)
     }
     fn every(&self, ms: u64, tag: &str) -> Result<u64, HostError> {
-        crate::timers::every(ms, tag)
+        crate::raw::timers::every(ms, tag)
     }
     fn cancel(&self, id: u64) {
-        crate::timers::cancel(id);
+        crate::raw::timers::cancel(id);
     }
 }
 

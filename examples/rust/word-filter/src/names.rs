@@ -7,7 +7,6 @@
 use std::collections::HashMap;
 
 use zaun_bot::prelude::*;
-use zaun_bot::types::Id;
 
 use crate::WordFilter;
 use crate::act::{self, Action};
@@ -60,7 +59,7 @@ impl Names {
     /// Checks `member`'s display name against the word lists, at its join or a change.
     pub fn check(
         &mut self,
-        ctx: &EventContext,
+        ctx: &Context,
         member: &Member,
         blocked: &[String],
         flagged: &[String],
@@ -77,7 +76,7 @@ impl Names {
                 None => return,
             },
         };
-        if act::outranks(&me.member_id, member) == Some(false) {
+        if act::outranks(ctx, &me.member_id, member) == Some(false) {
             log_info!("name of {} left alone: not below the bot", member.member_id);
             return;
         }
@@ -89,7 +88,9 @@ impl Names {
         );
         log_info!("{line}");
         if let Some(channel) = &self.log_channel
-            && let Err(e) = ctx.send(channel, Reply::from(line).silent())
+            && let Err(e) = ctx
+                .channel(channel.as_str())
+                .send(CreateMessage::from(line).silent())
         {
             log_info!("could not post to the log channel: {}", e.code);
         }

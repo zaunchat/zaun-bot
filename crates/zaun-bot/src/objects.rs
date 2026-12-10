@@ -1,22 +1,43 @@
 //! Methods on the members and messages handlers receive, so a handler acts on what it holds:
-//! `ctx.member.send("Here are your details")`, `message.reply("pong")`, `message.pin()`,
-//! `member.kick(None)`, `member.ban(None, None)`.
+//! `member.send("Here are your details")`, `message.reply("pong")`, `message.pin()`,
+//! `member.kick(None)`, `member.roles().add(id)`, `member.ban(None, None)`.
 //! Every call is an ordinary command on the bot's member, checked by the host.
 
+use crate::CreateMessage;
+use crate::host::{community, messages};
+use crate::managers::{ChannelHandle, MemberRoleManager, MemberVoice, ReactionManager};
 use crate::types::{HostError, Id, Member, Message, MessageBody, Timestamp};
-use crate::{Reply, community, messages};
 
-fn body(reply: impl Into<Reply>) -> MessageBody {
+fn body(reply: impl Into<CreateMessage>) -> MessageBody {
     reply.into().build()
 }
 
 impl Member {
+    /// Its id.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.member_id
+    }
+
+    /// Its roles: `ids`, `has`, `add`, `remove` (and [`Member::set_roles`] for a whole set).
+    #[must_use]
+    pub const fn roles(&self) -> MemberRoleManager<'_> {
+        MemberRoleManager { member: self }
+    }
+
+    /// Its voice: the channel it is in, and moderation (`set_mute`, `set_deaf`, `set_channel`,
+    /// `disconnect`).
+    #[must_use]
+    pub const fn voice(&self) -> MemberVoice<'_> {
+        MemberVoice { member: self }
+    }
+
     /// Sends the member a direct message (capability `dms`), opening the DM when needed.
     /// Returns the DM's channel id and the message id.
     ///
     /// # Errors
     /// `FORBIDDEN` with detail `dms_closed` when the member does not take DMs from bots.
-    pub fn send(&self, reply: impl Into<Reply>) -> Result<(Id, Id), HostError> {
+    pub fn send(&self, reply: impl Into<CreateMessage>) -> Result<(Id, Id), HostError> {
         messages::dm(&self.member_id, &body(reply))
     }
 
@@ -33,7 +54,7 @@ impl Member {
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn set_display_name(&self, display_name: &str) -> Result<(), HostError> {
+    pub fn set_nickname(&self, display_name: &str) -> Result<(), HostError> {
         community::set_display_name(&self.member_id, display_name)
     }
 
@@ -59,22 +80,6 @@ impl Member {
         community::timeout(&self.member_id, until, reason)
     }
 
-    /// Gives the member a role below the bot's own (`MANAGE_ROLES`).
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn add_role(&self, role_id: &str) -> Result<(), HostError> {
-        community::add_role(&self.member_id, role_id)
-    }
-
-    /// Takes a role away (`MANAGE_ROLES`).
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn remove_role(&self, role_id: &str) -> Result<(), HostError> {
-        community::remove_role(&self.member_id, role_id)
-    }
-
     /// Whether the member had `role_id` when the bot saw it.
     #[must_use]
     pub fn has_role(&self, role_id: &str) -> bool {
@@ -89,11 +94,32 @@ impl Member {
 }
 
 impl Message {
+    /// Its id.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.message_id
+    }
+
+    /// Its channel, to send to or read from.
+    #[must_use]
+    pub fn channel(&self) -> ChannelHandle {
+        ChannelHandle::new(self.channel_id.clone())
+    }
+
+    /// Its reactions: who reacted, and removing them (zaun:bot 1.1 but `add`/`remove_own`).
+    #[must_use]
+    pub fn reactions(&self) -> ReactionManager {
+        ReactionManager {
+            channel_id: self.channel_id.clone(),
+            message_id: self.message_id.clone(),
+        }
+    }
+
     /// Replies in the same channel. Returns the reply's id.
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn reply(&self, reply: impl Into<Reply>) -> Result<Id, HostError> {
+    pub fn reply(&self, reply: impl Into<CreateMessage>) -> Result<Id, HostError> {
         messages::send(&self.channel_id, &body(reply), Some(&self.message_id))
     }
 
@@ -101,7 +127,7 @@ impl Message {
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn edit(&self, reply: impl Into<Reply>) -> Result<(), HostError> {
+    pub fn edit(&self, reply: impl Into<CreateMessage>) -> Result<(), HostError> {
         messages::edit(&self.channel_id, &self.message_id, &body(reply))
     }
 

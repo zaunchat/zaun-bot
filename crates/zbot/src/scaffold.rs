@@ -10,15 +10,23 @@ const RUST_LIB: &str = r#"use zaun_bot::prelude::*;
 #[derive(Default)]
 struct MyBot;
 
-impl Bot for MyBot {
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        vec![SlashCommand::new("ping", "Check that the bot is alive").build()]
+impl EventHandler for MyBot {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        vec![CreateCommand::new("ping", "Check that the bot is alive")]
     }
 
-    fn on_command(&mut self, ctx: Context, command: CommandData) {
-        if command.name == "ping" {
-            let _ = ctx.reply("pong");
+    fn ready(&mut self, ctx: &Context, ready: Ready) -> Result {
+        ctx.log().info(format!("up as {}", ready.member_id));
+        Ok(())
+    }
+
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        if let Interaction::Command(cmd) = interaction
+            && cmd.name() == "ping"
+        {
+            cmd.reply("pong")?;
         }
+        Ok(())
     }
 }
 

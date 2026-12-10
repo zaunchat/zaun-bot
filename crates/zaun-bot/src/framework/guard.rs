@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use super::router::{Last, Router};
 use super::{BotError, HandlerResult};
-use crate::{Context, Permissions};
+use crate::{InteractionContext, Permissions};
 
 /// A custom guard.
-pub(super) type CheckFn = Box<dyn Fn(&Context) -> HandlerResult>;
+pub(super) type CheckFn = Box<dyn Fn(&InteractionContext) -> HandlerResult>;
 
 /// What a route checks before its handler runs.
 #[derive(Default)]
@@ -24,7 +24,7 @@ pub(super) struct Guards {
 
 impl Guards {
     /// Runs every guard; on success records the use for the cooldown.
-    pub fn pass(&mut self, ctx: &Context, now: u64) -> HandlerResult {
+    pub fn pass(&mut self, ctx: &InteractionContext, now: u64) -> HandlerResult {
         if !self.roles.is_empty() && !self.roles.iter().any(|r| ctx.member.role_ids.contains(r)) {
             let names: Vec<String> = self.roles.iter().map(|r| crate::mention::role(r)).collect();
             return Err(BotError::user(format!(
@@ -97,7 +97,7 @@ impl<S> Router<S> {
 
     /// The last route runs only when `check` passes; its error is the answer.
     #[must_use]
-    pub fn check(self, check: impl Fn(&Context) -> HandlerResult + 'static) -> Self {
+    pub fn check(self, check: impl Fn(&InteractionContext) -> HandlerResult + 'static) -> Self {
         self.guard(|g| g.check = Some(Box::new(check)))
     }
 }

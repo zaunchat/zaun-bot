@@ -5,7 +5,7 @@
 //! `404` when nothing matches. `url` is an Ogg Opus or WebM Opus stream on the same server,
 //! so the bot's `local_network` grant covers both requests.
 
-use zaun_bot::http::{self, HttpError, Request};
+use zaun_bot::raw::http::{self, HttpError, Request};
 
 /// Something to play.
 pub struct Found {

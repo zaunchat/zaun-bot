@@ -1,12 +1,12 @@
-//! [`EmbedBuilder`].
+//! [`CreateEmbed`].
 
 use crate::types::{Embed, EmbedAuthor, EmbedField, EmbedFooter, Id};
 
 /// Builds an [`Embed`] (§8.5). Pictures are attachment ids of the same message.
 #[derive(Debug, Clone)]
-pub struct EmbedBuilder(Embed);
+pub struct CreateEmbed(Embed);
 
-impl Default for EmbedBuilder {
+impl Default for CreateEmbed {
     fn default() -> Self {
         Self(Embed {
             title: None,
@@ -23,7 +23,7 @@ impl Default for EmbedBuilder {
     }
 }
 
-impl EmbedBuilder {
+impl CreateEmbed {
     /// An empty embed; give it at least a title, description, field, author or footer.
     #[must_use]
     pub fn new() -> Self {
@@ -124,8 +124,8 @@ impl EmbedBuilder {
     }
 }
 
-impl From<EmbedBuilder> for Embed {
-    fn from(b: EmbedBuilder) -> Self {
+impl From<CreateEmbed> for Embed {
+    fn from(b: CreateEmbed) -> Self {
         b.build()
     }
 }

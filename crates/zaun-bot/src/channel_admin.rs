@@ -1,4 +1,4 @@
-//! Creating, editing and deleting channels, and their permission overrides ([`channels`],
+//! Creating, editing and deleting channels, and their permission overrides ([`crate::raw::channels`],
 //! zaun:bot 1.0). Each call is an ordinary command on the bot's member: it needs
 //! `MANAGE_CHANNELS`, and `MANAGE_ROLES` for overrides, and an override may change only bits
 //! the bot holds, for roles below its own and members below it (or itself).
@@ -18,7 +18,7 @@
 //!     .create()?;
 //! ```
 
-pub use crate::channels;
+pub use crate::host::channels;
 pub use crate::types::{ChannelEdit, NewChannel, OverrideTarget, PermissionOverride};
 
 use crate::types::{Channel, HostError};
@@ -120,7 +120,7 @@ impl NewChannel {
         self
     }
 
-    /// Creates it ([`channels::create`]).
+    /// Creates it ([`crate::raw::channels::create`]).
     ///
     /// # Errors
     /// The host's refusal: `FORBIDDEN` without `MANAGE_CHANNELS` (or for an override the bot
@@ -173,7 +173,7 @@ impl ChannelEdit {
         self
     }
 
-    /// Applies it to `channel_id` ([`channels::edit`]).
+    /// Applies it to `channel_id` ([`crate::raw::channels::edit`]).
     ///
     /// # Errors
     /// The host's refusal.

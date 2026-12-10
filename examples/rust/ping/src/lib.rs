@@ -1,5 +1,4 @@
-//! `/ping` → "pong", with the round trip the bot saw. Shows "Listening to /ping" as its
-//! activity.
+//! `/ping` → "pong". Shows "Listening to /ping" as its activity.
 
 use zaun_bot::prelude::*;
 use zaun_bot::presence;
@@ -7,21 +6,23 @@ use zaun_bot::presence;
 #[derive(Default)]
 struct Ping;
 
-impl Bot for Ping {
-    fn on_start(&mut self, _: &Config) {
+impl EventHandler for Ping {
+    fn start(&mut self, _: &Context, _: &Config) -> Result {
         presence::set(Status::Online, Activity::listening("/ping"));
+        Ok(())
     }
 
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        vec![SlashCommand::new("ping", "Check that the bot is alive").build()]
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        vec![CreateCommand::new("ping", "Check that the bot is alive")]
     }
 
-    fn on_command(&mut self, ctx: Context, command: CommandData) {
-        if command.name == "ping"
-            && let Err(e) = ctx.reply("pong 🏓")
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        if let Interaction::Command(cmd) = interaction
+            && cmd.name() == "ping"
         {
-            log_info!("reply refused: {}", e.code);
+            cmd.reply("pong 🏓")?;
         }
+        Ok(())
     }
 }
 

@@ -1,26 +1,45 @@
-//! [`Reply`]: a message body builder.
+//! [`CreateMessage`] (also [`CreateReply`]): what a message, a reply or an interaction answer
+//! says.
 
 use crate::types::{Component, Embed, Id, MessageBody, MessageFlags};
-use crate::{ActionRow, Container, EmbedBuilder};
+use crate::{Container, CreateActionRow, CreateEmbed};
 
-/// Builds a [`MessageBody`]. `Reply::from("text")` is the common case.
+/// A message to send: text, embeds, components, attachments, mentions and flags, and for a
+/// channel message the message it replies to. Every method that sends takes
+/// `impl Into<CreateMessage>`, so `"text"`, a `String` and a [`CreateEmbed`] work as they are.
+///
+/// ```
+/// # use zaun_bot::prelude::*;
+/// let answer = CreateReply::new().content("done").ephemeral(true);
+/// let post = CreateMessage::new()
+///     .content("New poll")
+///     .embed(CreateEmbed::new().title("Lunch?"))
+///     .row(CreateActionRow::buttons([CreateButton::primary("vote:yes", "Yes")]));
+/// # let _ = (answer, post);
+/// ```
 #[derive(Debug, Clone)]
-pub struct Reply(pub(crate) MessageBody);
+pub struct CreateMessage(pub(crate) MessageBody, pub(crate) Option<Id>);
 
-impl Default for Reply {
+/// The same builder, named for interaction answers (`interaction.reply(..)`), as in serenity.
+pub type CreateReply = CreateMessage;
+
+impl Default for CreateMessage {
     fn default() -> Self {
-        Self(MessageBody {
-            content: None,
-            embeds: Vec::new(),
-            components: Vec::new(),
-            attachments: Vec::new(),
-            mentions: None,
-            flags: MessageFlags::empty(),
-        })
+        Self(
+            MessageBody {
+                content: None,
+                embeds: Vec::new(),
+                components: Vec::new(),
+                attachments: Vec::new(),
+                mentions: None,
+                flags: MessageFlags::empty(),
+            },
+            None,
+        )
     }
 }
 
-impl Reply {
+impl CreateMessage {
     /// An empty body.
     #[must_use]
     pub fn new() -> Self {
@@ -43,7 +62,7 @@ impl Reply {
 
     /// Adds a row of buttons or one select.
     #[must_use]
-    pub fn row(mut self, row: ActionRow) -> Self {
+    pub fn row(mut self, row: CreateActionRow) -> Self {
         self.0.components.push(Component::ActionRow(row.build()));
         self
     }
@@ -68,11 +87,31 @@ impl Reply {
         self
     }
 
-    /// Only the invoker sees it (interaction answers only).
+    /// Only the invoker sees it (interaction answers only; a channel message ignores it).
     #[must_use]
-    pub fn ephemeral(mut self) -> Self {
-        self.0.flags |= MessageFlags::EPHEMERAL;
+    pub fn ephemeral(mut self, ephemeral: bool) -> Self {
+        self.0.flags.set(MessageFlags::EPHEMERAL, ephemeral);
         self
+    }
+
+    /// Answers message `message_id` of the same channel (channel messages only: an
+    /// interaction answer has no reply-to, and ignores it).
+    #[must_use]
+    pub fn reply_to(mut self, message_id: impl Into<Id>) -> Self {
+        self.1 = Some(message_id.into());
+        self
+    }
+
+    /// Adds embeds (≤ 10 in all).
+    #[must_use]
+    pub fn embeds<E: Into<Embed>>(self, embeds: impl IntoIterator<Item = E>) -> Self {
+        embeds.into_iter().fold(self, Self::embed)
+    }
+
+    /// Adds rows of buttons or selects (≤ 5).
+    #[must_use]
+    pub fn components(self, rows: impl IntoIterator<Item = CreateActionRow>) -> Self {
+        rows.into_iter().fold(self, Self::row)
     }
 
     /// Delivers without notifying anyone.
@@ -82,34 +121,46 @@ impl Reply {
         self
     }
 
-    /// Attaches a file uploaded with [`crate::messages::upload`].
+    /// Attaches a file uploaded with [`crate::raw::messages::upload`].
     #[must_use]
     pub fn attachment(mut self, id: impl Into<Id>) -> Self {
         self.0.attachments.push(id.into());
         self
     }
 
-    /// The finished body.
+    /// The finished body (without its reply-to: [`reply_to_id`](Self::reply_to_id)).
     #[must_use]
     pub fn build(self) -> MessageBody {
         self.0
     }
+
+    /// The message it answers, if any.
+    #[must_use]
+    pub fn reply_to_id(&self) -> Option<&str> {
+        self.1.as_deref()
+    }
+
+    /// The body and the reply-to.
+    #[must_use]
+    pub fn into_parts(self) -> (MessageBody, Option<Id>) {
+        (self.0, self.1)
+    }
 }
 
-impl From<&str> for Reply {
+impl From<&str> for CreateMessage {
     fn from(text: &str) -> Self {
         Self::new().content(text)
     }
 }
 
-impl From<String> for Reply {
+impl From<String> for CreateMessage {
     fn from(text: String) -> Self {
         Self::new().content(text)
     }
 }
 
-impl From<EmbedBuilder> for Reply {
-    fn from(embed: EmbedBuilder) -> Self {
+impl From<CreateEmbed> for CreateMessage {
+    fn from(embed: CreateEmbed) -> Self {
         Self::new().embed(embed)
     }
 }

@@ -4,27 +4,27 @@ use zaun_bot::prelude::*;
 use zaun_bot::voice::{LoopMode, PlayerStatus};
 
 /// The buttons under the now-playing message.
-pub fn controls() -> ActionRow {
-    ActionRow::buttons([
-        Button::secondary("music:pause", "Pause").emoji("⏸️"),
-        Button::secondary("music:resume", "Resume").emoji("▶️"),
-        Button::primary("music:skip", "Skip").emoji("⏭️"),
-        Button::danger("music:stop", "Stop").emoji("⏹️"),
+pub fn controls() -> CreateActionRow {
+    CreateActionRow::buttons([
+        CreateButton::secondary("music:pause", "Pause").emoji("⏸️"),
+        CreateButton::secondary("music:resume", "Resume").emoji("▶️"),
+        CreateButton::primary("music:skip", "Skip").emoji("⏭️"),
+        CreateButton::danger("music:stop", "Stop").emoji("⏹️"),
     ])
 }
 
 /// A short reply only the invoker sees.
-pub fn note(ctx: &Context, text: impl Into<String>) {
-    let _ = ctx.reply(Reply::new().content(text).ephemeral());
+pub fn note(cmd: &CommandInteraction, text: impl Into<String>) {
+    let _ = cmd.reply(CreateMessage::new().content(text).ephemeral(true));
 }
 
 /// Answers privately with `result`'s text, or why `what` failed. `UNSUPPORTED` is a host
 /// that predates the call: say so plainly, nothing else is wrong.
-pub fn done(ctx: &Context, what: &str, result: Result<String, HostError>) {
+pub fn done(cmd: &CommandInteraction, what: &str, result: Result<String, HostError>) {
     match result {
-        Ok(text) => note(ctx, text),
-        Err(e) if e.is_unsupported() => note(ctx, format!("This host can't {what}.")),
-        Err(e) => note(ctx, format!("Could not {what}: {e}")),
+        Ok(text) => note(cmd, text),
+        Err(e) if e.is_unsupported() => note(cmd, format!("This host can't {what}.")),
+        Err(e) => note(cmd, format!("Could not {what}: {e}")),
     }
 }
 

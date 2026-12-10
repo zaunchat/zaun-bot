@@ -3,20 +3,24 @@
 use super::guard::Guards;
 use super::{BotError, HandlerResult};
 use crate::custom_id::Args;
-use crate::types::{ApplicationCommand, Choice, CommandData, ComponentData, ModalData};
-use crate::{Context, SlashCommand};
+use crate::types::{ApplicationCommand, Choice};
+use crate::{
+    AutocompleteInteraction, CommandInteraction, ComponentInteraction, Context, CreateCommand,
+    InteractionContext, ModalInteraction,
+};
 
 /// Answers a command.
-pub type CommandFn<S> = Box<dyn Fn(&mut S, &Context, &CommandData) -> HandlerResult>;
+pub type CommandFn<S> = Box<dyn Fn(&mut S, &Context, &CommandInteraction) -> HandlerResult>;
 /// Answers a click or select; gets the custom id's arguments after its name.
 pub type ComponentFn<S> =
-    Box<dyn for<'a> Fn(&mut S, &Context, &ComponentData, Args<'a>) -> HandlerResult>;
+    Box<dyn for<'a> Fn(&mut S, &Context, &ComponentInteraction, Args<'a>) -> HandlerResult>;
 /// Answers a modal submit; gets the custom id's arguments after its name.
-pub type ModalFn<S> = Box<dyn for<'a> Fn(&mut S, &Context, &ModalData, Args<'a>) -> HandlerResult>;
-/// Suggests choices for the option being typed (`cmd.focused()`).
-pub type AutocompleteFn<S> = Box<dyn Fn(&mut S, &Context, &CommandData) -> Vec<Choice>>;
+pub type ModalFn<S> =
+    Box<dyn for<'a> Fn(&mut S, &Context, &ModalInteraction, Args<'a>) -> HandlerResult>;
+/// Suggests choices for the option being typed (`i.query()`).
+pub type AutocompleteFn<S> = Box<dyn Fn(&mut S, &Context, &AutocompleteInteraction) -> Vec<Choice>>;
 /// Reports a handler's error to the invoker.
-pub type ErrorFn = Box<dyn Fn(&Context, &BotError)>;
+pub type ErrorFn = Box<dyn Fn(&InteractionContext, &BotError)>;
 
 pub(super) struct Route<H> {
     pub key: String,
@@ -74,8 +78,8 @@ impl<S> Router<S> {
     #[must_use]
     pub fn command(
         mut self,
-        definition: SlashCommand,
-        handler: impl Fn(&mut S, &Context, &CommandData) -> HandlerResult + 'static,
+        definition: CreateCommand,
+        handler: impl Fn(&mut S, &Context, &CommandInteraction) -> HandlerResult + 'static,
     ) -> Self {
         let def = definition.build();
         let name = def.name.clone();
@@ -86,7 +90,7 @@ impl<S> Router<S> {
     /// Registers a command definition whose handlers are added with [`on`](Self::on) (one
     /// per sub-command).
     #[must_use]
-    pub fn define(mut self, definition: SlashCommand) -> Self {
+    pub fn define(mut self, definition: CreateCommand) -> Self {
         self.definitions.push(definition.build());
         self
     }
@@ -99,7 +103,7 @@ impl<S> Router<S> {
     pub fn on(
         mut self,
         path: &str,
-        handler: impl Fn(&mut S, &Context, &CommandData) -> HandlerResult + 'static,
+        handler: impl Fn(&mut S, &Context, &CommandInteraction) -> HandlerResult + 'static,
     ) -> Self {
         let route = Route {
             key: path.to_owned(),
@@ -117,7 +121,8 @@ impl<S> Router<S> {
     pub fn component(
         mut self,
         name: &str,
-        handler: impl for<'a> Fn(&mut S, &Context, &ComponentData, Args<'a>) -> HandlerResult + 'static,
+        handler: impl for<'a> Fn(&mut S, &Context, &ComponentInteraction, Args<'a>) -> HandlerResult
+        + 'static,
     ) -> Self {
         let route = Route {
             key: name.to_owned(),
@@ -134,7 +139,8 @@ impl<S> Router<S> {
     pub fn modal(
         mut self,
         name: &str,
-        handler: impl for<'a> Fn(&mut S, &Context, &ModalData, Args<'a>) -> HandlerResult + 'static,
+        handler: impl for<'a> Fn(&mut S, &Context, &ModalInteraction, Args<'a>) -> HandlerResult
+        + 'static,
     ) -> Self {
         let route = Route {
             key: name.to_owned(),
@@ -152,7 +158,7 @@ impl<S> Router<S> {
     pub fn autocomplete(
         mut self,
         path: &str,
-        handler: impl Fn(&mut S, &Context, &CommandData) -> Vec<Choice> + 'static,
+        handler: impl Fn(&mut S, &Context, &AutocompleteInteraction) -> Vec<Choice> + 'static,
     ) -> Self {
         self.autocomplete.push((path.to_owned(), Box::new(handler)));
         self
@@ -161,7 +167,7 @@ impl<S> Router<S> {
     /// Replaces how errors are reported (the default answers ephemerally, or follows up when
     /// the interaction was already answered, and logs host errors).
     #[must_use]
-    pub fn on_error(mut self, report: impl Fn(&Context, &BotError) + 'static) -> Self {
+    pub fn on_error(mut self, report: impl Fn(&InteractionContext, &BotError) + 'static) -> Self {
         self.on_error = Box::new(report);
         self
     }

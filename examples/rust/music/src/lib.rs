@@ -17,7 +17,7 @@ mod ui;
 use ui::{controls, note, queue_text};
 use zaun_bot::prelude::*;
 use zaun_bot::types::OptionKind;
-use zaun_bot::voice::{PlayerStatus, VoiceEvent};
+use zaun_bot::voice::PlayerStatus;
 
 #[derive(Default)]
 struct Music {
@@ -40,73 +40,111 @@ impl Music {
         Ok((found.url, title.map_or(found.title, str::to_owned)))
     }
 
-    fn play(&self, ctx: &Context, command: &CommandData) {
-        let Some(song) = command.str("song") else {
-            return;
-        };
-        if let Err(why) = join_caller(ctx) {
-            return note(ctx, why);
-        }
-        let (url, title) = match self.find(song, command.str("title")) {
-            Ok(found) => found,
-            Err(why) => return note(ctx, format!("Could not play: {why}.")),
-        };
+    fn play(&self, cmd: &CommandInteraction) -> Result {
+        let song = cmd.option("song").string()?;
+        join_caller(cmd)?;
+        let (url, title) = self
+            .find(song, cmd.option("title").string().ok())
+            .map_err(|why| Error::user(format!("Could not play: {why}.")))?;
         let done = if Voice::state().status == PlayerStatus::Idle {
             Voice::play_url(&url, Some(&title)).map(|()| format!("Playing **{title}**"))
         } else {
             Voice::enqueue_url(&url, Some(&title)).map(|n| format!("Queued **{title}** (#{n})"))
         };
         match done {
-            Ok(text) => {
-                let _ = ctx.reply(Reply::new().content(text).row(controls()));
-            }
-            Err(e) => note(ctx, format!("Could not play: {}", e.code)),
+            Ok(text) => cmd.reply(CreateMessage::new().content(text).row(controls()))?,
+            Err(e) => return Err(Error::user(format!("Could not play: {}", e.code))),
+        };
+        Ok(())
+    }
+
+    fn command(&mut self, cmd: &CommandInteraction) -> Result {
+        if queue::handle(cmd) || player::handle(cmd) {
+            return Ok(());
         }
+        match cmd.name() {
+            "join" => {
+                let channel = cmd
+                    .option("channel")
+                    .id()
+                    .map_err(|_| "Pick a voice channel.")?;
+                Voice::join(channel)
+                    .map_err(|e| Error::user(format!("Could not join: {}", e.code)))?;
+                cmd.reply(CreateMessage::new().content("Joined. 🎶").row(controls()))?;
+            }
+            "play" => self.play(cmd)?,
+            "tone" => {
+                join_caller(cmd)?;
+                self.tone = tone::start(cmd);
+            }
+            "queue" => note(cmd, queue_text()),
+            "skip" => {
+                Voice::skip();
+                note(cmd, "Skipped.");
+            }
+            "pause" => {
+                Voice::pause();
+                note(cmd, "Paused.");
+            }
+            "resume" => {
+                Voice::resume();
+                note(cmd, "Resumed.");
+            }
+            "stop" => {
+                Voice::stop();
+                note(cmd, "Stopped, queue cleared.");
+            }
+            "leave" => {
+                Voice::leave();
+                note(cmd, "Bye. 👋");
+            }
+            _ => {}
+        }
+        Ok(())
     }
 }
 
 /// Joins the caller's voice channel when the bot is in none. Hosts before WIT 0.2.0 do not
 /// say where the caller is: then the bot asks for `/join`, as it always did.
-fn join_caller(ctx: &Context) -> Result<(), String> {
+fn join_caller(cmd: &CommandInteraction) -> Result {
     if Voice::state().channel.is_some() {
         return Ok(());
     }
-    let Some(channel) = &ctx.member.voice_channel else {
-        return Err("Join a voice channel first (or use /join).".to_owned());
+    let Some(channel) = cmd.member().voice().channel_id() else {
+        return Err("Join a voice channel first (or use /join).".into());
     };
-    Voice::join(channel).map_err(|e| format!("Could not join your channel: {}", e.code))
+    Voice::join(channel)
+        .map_err(|e| Error::user(format!("Could not join your channel: {}", e.code)))
 }
 
-impl Bot for Music {
-    fn on_start(&mut self, config: &Config) {
+impl EventHandler for Music {
+    fn start(&mut self, _: &Context, config: &Config) -> Result {
         self.media = config.get("media_server").map(str::to_owned);
+        Ok(())
     }
 
-    fn on_config(&mut self, config: &Config) {
-        self.on_start(config);
+    fn config_update(&mut self, ctx: &Context, config: &Config) -> Result {
+        self.start(ctx, config)
     }
 
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
         let channel =
-            CommandOptionBuilder::new(OptionKind::Channel, "channel", "A voice channel").required();
-        let song = CommandOptionBuilder::string("song", "A song to search for, or an audio URL")
+            CreateCommandOption::new(OptionKind::Channel, "channel", "A voice channel").required();
+        let song = CreateCommandOption::string("song", "A song to search for, or an audio URL")
             .required()
             .length(1, 500);
-        let title = CommandOptionBuilder::string("title", "What to call it").length(1, 80);
+        let title = CreateCommandOption::string("title", "What to call it").length(1, 80);
         vec![
-            SlashCommand::new("join", "Join a voice channel")
-                .option(channel)
-                .build(),
-            SlashCommand::new("play", "Play now, or queue if something is playing")
+            CreateCommand::new("join", "Join a voice channel").option(channel),
+            CreateCommand::new("play", "Play now, or queue if something is playing")
                 .option(song)
-                .option(title)
-                .build(),
-            SlashCommand::new("queue", "What is playing and what comes next").build(),
-            SlashCommand::new("skip", "Skip the current track").build(),
-            SlashCommand::new("pause", "Pause").build(),
-            SlashCommand::new("resume", "Resume").build(),
-            SlashCommand::new("stop", "Stop and clear the queue").build(),
-            SlashCommand::new("leave", "Leave the voice channel").build(),
+                .option(title),
+            CreateCommand::new("queue", "What is playing and what comes next"),
+            CreateCommand::new("skip", "Skip the current track"),
+            CreateCommand::new("pause", "Pause"),
+            CreateCommand::new("resume", "Resume"),
+            CreateCommand::new("stop", "Stop and clear the queue"),
+            CreateCommand::new("leave", "Leave the voice channel"),
         ]
         .into_iter()
         .chain(queue::commands())
@@ -115,61 +153,26 @@ impl Bot for Music {
         .collect()
     }
 
-    fn on_command(&mut self, ctx: Context, command: CommandData) {
-        if queue::handle(&ctx, &command) || player::handle(&ctx, &command) {
-            return;
-        }
-        match command.name.as_str() {
-            "join" => match command.str("channel").map(Voice::join) {
-                Some(Ok(())) => {
-                    let _ = ctx.reply(Reply::new().content("Joined. 🎶").row(controls()));
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        match interaction {
+            Interaction::Command(cmd) => self.command(&cmd),
+            Interaction::Button(click) => {
+                match click.custom_id() {
+                    "music:pause" => Voice::pause(),
+                    "music:resume" => Voice::resume(),
+                    "music:skip" => Voice::skip(),
+                    "music:stop" => Voice::stop(),
+                    _ => return Ok(()),
                 }
-                Some(Err(e)) => note(&ctx, format!("Could not join: {}", e.code)),
-                None => note(&ctx, "Pick a voice channel."),
-            },
-            "play" => self.play(&ctx, &command),
-            "tone" => match join_caller(&ctx) {
-                Ok(()) => self.tone = tone::start(&ctx, &command),
-                Err(why) => note(&ctx, why),
-            },
-            "queue" => note(&ctx, queue_text()),
-            "skip" => {
-                Voice::skip();
-                note(&ctx, "Skipped.");
+                click.update(CreateMessage::new().content(queue_text()).row(controls()))?;
+                Ok(())
             }
-            "pause" => {
-                Voice::pause();
-                note(&ctx, "Paused.");
-            }
-            "resume" => {
-                Voice::resume();
-                note(&ctx, "Resumed.");
-            }
-            "stop" => {
-                Voice::stop();
-                note(&ctx, "Stopped, queue cleared.");
-            }
-            "leave" => {
-                Voice::leave();
-                note(&ctx, "Bye. 👋");
-            }
-            _ => {}
+            _ => Ok(()),
         }
     }
 
-    fn on_component(&mut self, ctx: Context, component: ComponentData) {
-        match component.custom_id.as_str() {
-            "music:pause" => Voice::pause(),
-            "music:resume" => Voice::resume(),
-            "music:skip" => Voice::skip(),
-            "music:stop" => Voice::stop(),
-            _ => return,
-        }
-        let _ = ctx.update_message(Reply::new().content(queue_text()).row(controls()));
-    }
-
-    fn on_voice_event(&mut self, event: VoiceEvent) {
-        use zaun_bot::presence::{Activity, Status, set};
+    fn voice_event(&mut self, ctx: &Context, event: VoiceEvent) -> Result {
+        use zaun_bot::presence::set;
         match event {
             // Members see "Listening to <track>" next to the bot while it plays.
             VoiceEvent::TrackStart(title) => set(
@@ -177,7 +180,7 @@ impl Bot for Music {
                 Activity::listening(title.unwrap_or_else(|| "music".into())),
             ),
             VoiceEvent::TrackEnd(_) => set(Status::Online, None),
-            VoiceEvent::TrackError(e) => log_info!("track failed: {e}"),
+            VoiceEvent::TrackError(e) => ctx.log().warn(format!("track failed: {e}")),
             // The low-level stream wants more audio, or it closed.
             VoiceEvent::AudioLow(_) => {
                 if let Some(tone) = &mut self.tone {
@@ -189,10 +192,12 @@ impl Bot for Music {
             VoiceEvent::MemberLeft(_) if Voice::state().participants.is_empty() => Voice::leave(),
             VoiceEvent::Ended(why) => {
                 set(Status::Online, None);
-                log_info!("left voice: {}", why.unwrap_or_default());
+                ctx.log()
+                    .info(format!("left voice: {}", why.unwrap_or_default()));
             }
             _ => {}
         }
+        Ok(())
     }
 }
 

@@ -41,7 +41,7 @@ impl Role {
 }
 
 impl Member {
-    /// Its roles among `roles` (the community's, from [`crate::community::list_roles`]),
+    /// Its roles among `roles` (the community's, from [`crate::raw::community::list_roles`]),
     /// `@everyone` included.
     #[must_use]
     pub fn roles_in<'a>(&self, roles: &'a [Role]) -> Vec<&'a Role> {
@@ -92,7 +92,7 @@ impl Member {
             .cloned()
             .collect();
         for id in missing {
-            self.add_role(&id)?;
+            crate::host::community::add_role(&self.member_id, &id)?;
             self.role_ids.push(id);
         }
         let extra: Vec<String> = self
@@ -102,7 +102,7 @@ impl Member {
             .cloned()
             .collect();
         for id in extra {
-            self.remove_role(&id)?;
+            crate::host::community::remove_role(&self.member_id, &id)?;
             self.role_ids.retain(|r| *r != id);
         }
         Ok(())

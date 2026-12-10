@@ -7,22 +7,18 @@ use zaun_bot::voice::PlayerStatus;
 use crate::ui::{controls, done, note};
 
 /// The commands this module answers.
-pub fn commands() -> Vec<ApplicationCommand> {
-    let to = CommandOptionBuilder::string("to", "Where to jump: 1:30, or seconds")
+pub fn commands() -> Vec<CreateCommand> {
+    let to = CreateCommandOption::string("to", "Where to jump: 1:30, or seconds")
         .required()
         .length(1, 8);
     vec![
-        SlashCommand::new("nowplaying", "What is playing, and how far along").build(),
-        SlashCommand::new("seek", "Jump within the current track")
-            .option(to)
-            .build(),
-        SlashCommand::new("volume", "Set the volume")
-            .option(
-                CommandOptionBuilder::integer("percent", "0 to 200; 100 is normal")
-                    .required()
-                    .range(0.0, 200.0),
-            )
-            .build(),
+        CreateCommand::new("nowplaying", "What is playing, and how far along"),
+        CreateCommand::new("seek", "Jump within the current track").option(to),
+        CreateCommand::new("volume", "Set the volume").option(
+            CreateCommandOption::integer("percent", "0 to 200; 100 is normal")
+                .required()
+                .range(0.0, 200.0),
+        ),
     ]
 }
 
@@ -62,12 +58,12 @@ pub fn progress_bar(position_ms: u64, duration_ms: Option<u64>) -> String {
 }
 
 /// Answers `/nowplaying` and `/seek`; `false` for other commands.
-pub fn handle(ctx: &Context, command: &CommandData) -> bool {
-    match command.name.as_str() {
+pub fn handle(cmd: &CommandInteraction) -> bool {
+    match cmd.name() {
         "nowplaying" => {
             let state = Voice::state();
             let Some(title) = state.current.filter(|_| state.status != PlayerStatus::Idle) else {
-                note(ctx, "Nothing is playing.");
+                note(cmd, "Nothing is playing.");
                 return true;
             };
             let paused = if state.status == PlayerStatus::Paused {
@@ -79,20 +75,20 @@ pub fn handle(ctx: &Context, command: &CommandData) -> bool {
                 "🎶 **{title}**{paused}\n{}",
                 progress_bar(state.position_ms, state.duration_ms)
             );
-            let _ = ctx.reply(Reply::new().content(text).row(controls()));
+            let _ = cmd.reply(CreateMessage::new().content(text).row(controls()));
         }
         "seek" => {
-            let Some(ms) = command.str("to").and_then(parse_clock) else {
-                note(ctx, "Write the time as 1:30 or as seconds.");
+            let Some(ms) = cmd.option("to").string().ok().and_then(parse_clock) else {
+                note(cmd, "Write the time as 1:30 or as seconds.");
                 return true;
             };
             let sought = Voice::seek(ms).map(|()| format!("Jumped to {}.", clock(ms)));
-            done(ctx, "seek in this track (live streams never can)", sought);
+            done(cmd, "seek in this track (live streams never can)", sought);
         }
         "volume" => {
-            let percent = u16::try_from(command.int("percent").unwrap_or(100)).unwrap_or(100);
+            let percent = u16::try_from(cmd.get::<i64>("percent").unwrap_or(100)).unwrap_or(100);
             let set = Voice::set_volume(percent).map(|()| format!("Volume {percent} %. 🔊"));
-            done(ctx, "change the volume yet (it needs an Opus encoder)", set);
+            done(cmd, "change the volume yet (it needs an Opus encoder)", set);
         }
         _ => return false,
     }

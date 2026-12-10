@@ -8,17 +8,17 @@ pub const EVERYONE_ROLE_ID: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 
 impl Permissions {
     /// What `role_ids` grant at community level, from the community's `roles`
-    /// ([`crate::community::list_roles`]): `@everyone`'s bits, each held role's, and every
+    /// ([`crate::raw::community::list_roles`]): `@everyone`'s bits, each held role's, and every
     /// known bit but [`MANAGE_BOTS`](Self::MANAGE_BOTS) for an `ADMINISTRATOR` (permissions.md
     /// §3 `base`).
     ///
     /// An estimate for showing or pre-checking, never a decision: a bot cannot see the owner
     /// (who holds every permission, often with no role), channel overrides, timeouts or
     /// lockdowns, and the host checks every command anyway. Where the host gives the real
-    /// value, use it: `Context::app_permissions` (the bot's, in the channel) and
+    /// value, use it: `InteractionContext::app_permissions` (the bot's, in the channel) and
     /// `ReviewItem::author_permissions` (the author's). To keep members without a permission
     /// away from a command, set it on the command
-    /// ([`SlashCommand::needs`](crate::SlashCommand::needs)): the host enforces that, owner
+    /// ([`CreateCommand::needs`](crate::CreateCommand::needs)): the host enforces that, owner
     /// and overrides included.
     #[must_use]
     pub fn from_roles(role_ids: &[String], roles: &[Role]) -> Self {
@@ -35,7 +35,7 @@ impl Permissions {
     }
 }
 
-impl crate::Context {
+impl crate::InteractionContext {
     /// The bot's effective permissions in the interaction's channel, as the host computed
     /// them.
     #[must_use]

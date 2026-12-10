@@ -1,10 +1,12 @@
 //! Methods on the [`Channel`]s handlers receive, so a handler acts on what it holds:
-//! `channel.send("hello")?`, `channel.history(None, 50)?`, `channel.set_name("general")?`,
+//! `channel.send("hello")?`, `channel.messages().history(None, 50)?`, `channel.set_name("general")?`,
 //! `channel.delete()?`. Every call is an ordinary command on the bot's member, checked by the
 //! host. Overrides: [`crate::channel_overrides`].
 
-use crate::types::{Channel, ChannelEdit, HostError, Id, Message, PinnedMessage, Timestamp};
-use crate::{Reply, channels, messages};
+use crate::CreateMessage;
+use crate::host::channels;
+use crate::managers::{ChannelHandle, MessageManager};
+use crate::types::{Channel, ChannelEdit, HostError, Id};
 
 /// What kind of channel it is. `Other` keeps a kind a newer host added.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,42 +59,31 @@ impl Channel {
         crate::mention::channel(&self.channel_id)
     }
 
-    /// Posts a message (`SEND_MESSAGES`). Returns its id.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn send(&self, reply: impl Into<Reply>) -> Result<Id, HostError> {
-        messages::send(&self.channel_id, &reply.into().build(), None)
+    /// Its id.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.channel_id
     }
 
-    /// Up to `limit` (1-100) messages before the sequence `before`
-    /// (`READ_MESSAGE_HISTORY`), as [`messages::history`] returns them.
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn history(&self, before: Option<u64>, limit: u32) -> Result<Vec<Message>, HostError> {
-        messages::history(&self.channel_id, before, limit)
+    /// A handle on it (an id, no record).
+    #[must_use]
+    pub fn handle(&self) -> ChannelHandle {
+        ChannelHandle::new(self.channel_id.clone())
     }
 
-    /// Up to `limit` (1-50) pins, newest first, pinned before `before`.
+    /// Posts a message (`SEND_MESSAGES`), as a reply when it says
+    /// [`reply_to`](CreateMessage::reply_to). Returns its id.
     ///
     /// # Errors
     /// The host's refusal.
-    pub fn pins(
-        &self,
-        before: Option<Timestamp>,
-        limit: u32,
-    ) -> Result<Vec<PinnedMessage>, HostError> {
-        messages::pins(&self.channel_id, before, limit)
+    pub fn send(&self, message: impl Into<CreateMessage>) -> Result<Id, HostError> {
+        self.handle().send(message)
     }
 
-    /// Deletes messages at once (`MANAGE_MESSAGES`), 100 per host call; returns the ids
-    /// deleted. See [`crate::moderation::bulk_delete`].
-    ///
-    /// # Errors
-    /// The host's refusal.
-    pub fn bulk_delete(&self, message_ids: &[Id]) -> Result<Vec<Id>, HostError> {
-        crate::moderation::bulk_delete(&self.channel_id, message_ids)
+    /// Its messages: `fetch(id)`, `history`, `pins`, `bulk_delete`.
+    #[must_use]
+    pub fn messages(&self) -> MessageManager {
+        self.handle().messages()
     }
 
     /// Applies `edit` (`MANAGE_CHANNELS`) and keeps the channel as the host now has it.

@@ -1,13 +1,13 @@
-//! [`Modal`] and [`TextInput`] builders (§8.14, types 4, 10, 18).
+//! [`CreateModal`] and [`CreateInputText`] builders (§8.14, types 4, 10, 18).
 
 use crate::types::{self, Label, LabelChild, ModalItem, TextInputStyle};
-use crate::{Select, layout::TextDisplay};
+use crate::{CreateSelectMenu, layout::TextDisplay};
 
 /// Builds a [`types::TextInput`] for a modal.
 #[derive(Debug, Clone)]
-pub struct TextInput(types::TextInput);
+pub struct CreateInputText(types::TextInput);
 
-impl TextInput {
+impl CreateInputText {
     fn styled(custom_id: impl Into<String>, style: TextInputStyle) -> Self {
         Self(types::TextInput {
             id: None,
@@ -64,13 +64,13 @@ impl TextInput {
 
 /// Builds a [`types::Modal`]: 1–5 labelled inputs and text blocks.
 #[derive(Debug, Clone)]
-pub struct Modal {
+pub struct CreateModal {
     custom_id: String,
     title: String,
     items: Vec<ModalItem>,
 }
 
-impl Modal {
+impl CreateModal {
     /// A modal; `title` ≤ 45 scalars.
     #[must_use]
     pub fn new(custom_id: impl Into<String>, title: impl Into<String>) -> Self {
@@ -94,16 +94,16 @@ impl Modal {
 
     /// Adds a text input under `label` (≤ 45).
     #[must_use]
-    pub fn input(self, label: impl Into<String>, input: TextInput) -> Self {
+    pub fn input(self, label: impl Into<String>, input: CreateInputText) -> Self {
         self.labelled(label.into(), LabelChild::TextInput(input.0))
     }
 
     /// Adds a select under `label`.
     #[must_use]
-    pub fn select(self, label: impl Into<String>, select: Select) -> Self {
+    pub fn select(self, label: impl Into<String>, select: CreateSelectMenu) -> Self {
         let child = match select {
-            Select::Strings(s) => LabelChild::StringSelect(s),
-            Select::Entities(s) => LabelChild::EntitySelect(s),
+            CreateSelectMenu::Strings(s) => LabelChild::StringSelect(s),
+            CreateSelectMenu::Entities(s) => LabelChild::EntitySelect(s),
         };
         self.labelled(label.into(), child)
     }

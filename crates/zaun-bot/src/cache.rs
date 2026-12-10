@@ -6,11 +6,14 @@
 //! #[derive(Default)]
 //! struct Greeter { cache: Cache }
 //!
-//! impl Bot for Greeter {
-//!     fn on_event(&mut self, ctx: EventContext, event: Event) {
-//!         self.cache.apply(&event);
-//!         if matches!(event, Event::Ready(_)) { let _ = self.cache.prefetch(); }
-//!         zaun_bot::dispatch(self, ctx, event);
+//! impl EventHandler for Greeter {
+//!     fn before_event(&mut self, _: &Context, event: &Event) -> Result {
+//!         self.cache.apply(event);
+//!         Ok(())
+//!     }
+//!     fn ready(&mut self, _: &Context, _: Ready) -> Result {
+//!         self.cache.prefetch()?;
+//!         Ok(())
 //!     }
 //! }
 //! ```
@@ -116,11 +119,11 @@ impl Cache {
     /// # Errors
     /// The first refusal.
     pub fn prefetch(&mut self) -> Result<(), HostError> {
-        self.channels = crate::community::list_channels()?
+        self.channels = crate::host::community::list_channels()?
             .into_iter()
             .map(|c| (c.channel_id.clone(), c))
             .collect();
-        self.roles = crate::community::list_roles()?
+        self.roles = crate::host::community::list_roles()?
             .into_iter()
             .map(|r| (r.role_id.clone(), r))
             .collect();

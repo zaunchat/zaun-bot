@@ -2,12 +2,12 @@
 //! role's permissions may hold only bits the bot holds itself, never `MANAGE_BOTS`.
 //!
 //! ```ignore
-//! let mods = ctx.community().create_role(&NewRole::named("Moderators").permissions(Permissions::KICK_MEMBERS))?;
+//! let mods = ctx.community().roles().create(&NewRole::named("Moderators").permissions(Permissions::KICK_MEMBERS))?;
 //! role.edit(&RoleEdit::new().color(None))?;   // clears the colour
 //! ```
 
 use crate::Permissions;
-use crate::roles::{self, NewRole, RoleEdit, RolePosition};
+use crate::host::roles::{self, NewRole, RoleEdit, RolePosition};
 use crate::types::{HostError, Role};
 
 impl NewRole {
@@ -108,6 +108,36 @@ impl Role {
         }])?;
         self.position = position;
         Ok(())
+    }
+
+    /// Renames it.
+    ///
+    /// # Errors
+    /// See [`edit`](Self::edit).
+    pub fn set_name(&mut self, name: impl Into<String>) -> Result<(), HostError> {
+        self.edit(&RoleEdit::new().name(name))
+    }
+
+    /// Sets its colour (`0xRRGGBB`); `None` clears it.
+    ///
+    /// # Errors
+    /// See [`edit`](Self::edit).
+    pub fn set_color(&mut self, color: Option<u32>) -> Result<(), HostError> {
+        self.edit(&RoleEdit::new().color(color))
+    }
+
+    /// Sets what it grants.
+    ///
+    /// # Errors
+    /// See [`edit`](Self::edit).
+    pub fn set_permissions(&mut self, permissions: Permissions) -> Result<(), HostError> {
+        self.edit(&RoleEdit::new().permissions(permissions))
+    }
+
+    /// Every member holding it, in pages.
+    #[must_use]
+    pub fn members(&self) -> crate::Members {
+        crate::MemberManager.with_role(&self.role_id)
     }
 
     /// Deletes it, taking it from every member holding it.

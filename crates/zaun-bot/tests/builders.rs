@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use zaun_bot::types::{ChoiceValue, CommandEntry, OptionKind, OptionValue};
-use zaun_bot::{CommandOptionBuilder as Opt, FromOption, Options, Permissions, SlashCommand};
+use zaun_bot::{CreateCommand, CreateCommandOption as Opt, FromOption, Options, Permissions};
 
 mod common;
 use common::*;
@@ -37,18 +37,18 @@ fn every_option_kind_and_its_settings() {
 
 #[test]
 fn needs_sets_default_member_permissions() {
-    let cmd = SlashCommand::new("ban", "Ban")
+    let cmd = CreateCommand::new("ban", "Ban")
         .needs(Permissions::BAN_MEMBERS)
         .build();
     assert_eq!(cmd.default_member_permissions, Some(1 << 8));
     assert_eq!(
-        SlashCommand::new("x", "y")
+        CreateCommand::new("x", "y")
             .owner_only()
             .build()
             .default_member_permissions,
         Some(0)
     );
-    let def = SlashCommand::new("t", "T")
+    let def = CreateCommand::new("t", "T")
         .option(Opt::boolean("on", "On"))
         .build();
     assert!(
@@ -127,7 +127,9 @@ fn modal_values_cover_selects() {
 #[test]
 fn string_select_from_owned_pairs() {
     let rows = vec![("Ticket 1".to_owned(), "t:1".to_owned())];
-    let zaun_bot::Select::Strings(s) = zaun_bot::Select::string_options("cancel", rows) else {
+    let zaun_bot::CreateSelectMenu::Strings(s) =
+        zaun_bot::CreateSelectMenu::string_options("cancel", rows)
+    else {
         panic!("a string select");
     };
     assert_eq!(
