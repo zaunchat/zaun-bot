@@ -22,15 +22,9 @@ export { audio, type AudioFormat, type AudioStreamOptions } from './audio.js';
 export { voice, type LoopMode, type TrackOptions, type VoiceState as PlayerState } from './voice.js';
 export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse, type PinnedMessage } from './api.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
-// zaun:bot 1.1: thin wrappers over the new host interfaces.
-export { roles, type NewRole, type RoleEdit } from './raw/roles.js';
-export { voiceModeration } from './raw/voice-moderation.js';
-export { automod } from './raw/automod.js';
-export { invites } from './raw/invites.js';
-export { attachments, reactions, search, type SearchQuery, type SearchPage } from './raw/content.js';
-export {
-  communitySettings, access, presences, expressions, type CommunityEdit, type ExpressionEdit,
-} from './raw/community.js';
+// The typed wrappers of every host interface, 1.1's included: `raw.roles.create(..)`, or import
+// them from `@zaun/bot/raw`.
+export * as raw from './raw.js';
 export type { HttpStreamHead, HttpInit } from './raw/http-stream.js';
 export { Limits } from './limits.js';
 export {

@@ -2,14 +2,20 @@
 // throw ZaunError (HttpError for http).
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { BotMessage as Message, HttpError, ZaunError, raw } from '../dist/index.js';
 import {
-  BotMessage as Message, HttpError, ZaunError, access, attachments, audit, automod, community, communitySettings, expressions,
+  access, attachments, audit, automod, community, communitySettings, expressions,
   http, invites, messages, presences, reactions, roles, search, storage, voiceModeration,
-} from '../dist/index.js';
+} from '../dist/raw.js';
 import { member } from './fixtures.mjs';
 import { host } from './mocks/host.mjs';
 
 beforeEach(() => host.reset());
+
+test('the root exports the same wrappers as the raw namespace', () => {
+  assert.equal(raw.roles, roles);
+  assert.equal(raw.voiceModeration, voiceModeration);
+});
 
 const forbidden = { error: { code: 'FORBIDDEN', detail: 'hierarchy', retryAfterMs: undefined } };
 const isForbidden = (e) => e instanceof ZaunError && e.code === 'FORBIDDEN' && e.detail === 'hierarchy';
