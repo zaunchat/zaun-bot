@@ -72,6 +72,15 @@ test('member events: add, roles and timeout as updates with the old copy, remove
   assert.ok(!client.community.members.cache.has('M1'));
 });
 
+test('an update of a member the bot had not seen caches it, with a partial old copy', () => {
+  const { client, ex } = readyClient();
+  const updated = record(client, 'guildMemberUpdate');
+  ex.onEvent({ tag: 'member-updated', val: member('M9') });
+  assert.equal(updated[0][0].partial, true);
+  assert.equal(updated[0][1].displayName, 'name-M9');
+  assert.ok(client.community.members.cache.has('M9'));
+});
+
 test('channel and role updates carry the old copy; deletes drop them', () => {
   const { client, ex } = readyClient();
   const chan = record(client, 'channelUpdate');

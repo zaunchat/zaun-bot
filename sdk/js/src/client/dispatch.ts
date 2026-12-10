@@ -25,6 +25,7 @@ function memberChange(client: Client, id: string, change: (m: GuildMember) => vo
   old.partial = now.partial;
   old.communicationDisabledUntilTimestamp = now.communicationDisabledUntilTimestamp;
   change(now);
+  if (!now.partial) client.community.members.cache.set(now.id, now);
   client.emit('guildMemberUpdate', old, now);
 }
 
