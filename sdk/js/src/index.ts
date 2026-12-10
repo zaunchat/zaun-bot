@@ -13,13 +13,13 @@ export { audit, type AuditQuery } from './audit.js';
 export { channels, memberOverride, roleOverride } from './channels.js';
 export { BULK_MAX, BAN_DELETE_SECONDS_MAX, type BanOptions } from './moderation.js';
 export { Member, MemberRoles } from './member.js';
-export { Message } from './message-object.js';
+export { Message as BotMessage } from './message-object.js';
 export {
   MessageMentions, MentionLimits, userMention, memberMention, roleMention, everyoneMention, parseMentions, isId,
 } from './mention.js';
 export { Activity, presence, type PresenceStatus } from './presence.js';
 export { audio, type AudioFormat, type AudioStreamOptions } from './audio.js';
-export { voice, type LoopMode, type TrackOptions, type VoiceState } from './voice.js';
+export { voice, type LoopMode, type TrackOptions, type VoiceState as PlayerState } from './voice.js';
 export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse, type PinnedMessage } from './api.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
 export { Limits } from './limits.js';
@@ -59,5 +59,6 @@ export {
   ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, RadioGroupBuilder,
   CheckboxGroupBuilder, CheckboxBuilder, FileUploadBuilder, type LabelComponent,
 } from './builders/modal.js';
-export * from './interactions/index.js';
+export { ComponentType, interactionFromWit, type AutocompleteChoice } from './interactions/index.js';
+export * from './client/index.js';
 export type { wit } from './wit.js';

@@ -32,6 +32,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./classic": {
+      "types": "./dist/classic.d.ts",
+      "default": "./dist/classic.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

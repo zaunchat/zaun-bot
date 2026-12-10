@@ -8,7 +8,7 @@
 // The host fetches and plays the audio in real time; the bot only says what to play. The media
 // server's address is the `media_server` setting (`[config]` in `zaun-bot.toml`); without one, or
 // when the host refuses `local_network`, `/play` takes direct URLs only.
-import { Activity, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { Activity, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot/classic';
 import { act, bot, controls, queueText, simple } from './bot.js';
 import { resolve, type Found } from './media.js';
 import './player.js';

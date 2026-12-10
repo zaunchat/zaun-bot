@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { Bot, Member, Message, ZaunError } from '../dist/index.js';
+import { Bot, Member, Message, ZaunError } from '../dist/classic.js';
 import { host } from './mocks/host.mjs';
 import { member, slash } from './fixtures.mjs';
 

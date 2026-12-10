@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 import {
   Bot, Member, Message, MessageMentions, ZaunValidationError, everyoneMention, isId, parseMentions,
   roleMention, toBody, userMention,
-} from '../dist/index.js';
+} from '../dist/classic.js';
 import { host } from './mocks/host.mjs';
 import { member } from './fixtures.mjs';
 

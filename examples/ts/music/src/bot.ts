@@ -1,5 +1,5 @@
 // The bot instance and what every command module shares: buttons, the queue text, answers.
-import { ActionRowBuilder, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot';
+import { ActionRowBuilder, Bot, ButtonBuilder, ButtonStyle, SlashCommandBuilder, ZaunError, type Interaction } from '@zaun/bot/classic';
 
 export const bot = new Bot();
 
