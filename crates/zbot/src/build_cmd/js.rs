@@ -42,6 +42,38 @@ fn wit(dir: &Path) -> Result<PathBuf, String> {
         })
 }
 
+/// The `zaun:bot/bot` world's exports, as a TypeScript bot names them.
+const WORLD_EXPORTS: [&str; 8] = [
+    "init",
+    "onConfigChange",
+    "onEvent",
+    "onInteraction",
+    "onAutocomplete",
+    "onTimer",
+    "onVoiceEvent",
+    "onReview",
+];
+
+/// The module esbuild bundles (in `target/`): each world function from the entry's named
+/// exports, else from its default export's `exports()` (`export default client`), so either
+/// form of entry builds. A missing one stops the build with a sentence, not a jco error.
+pub fn shim(entry: &str) -> String {
+    let mut s = format!(
+        "import * as entry from '../{entry}';\n\
+         const ns = entry;\n\
+         const made = ns.default && typeof ns.default.exports === 'function' ? ns.default.exports() : {{}};\n\
+         const pick = (name) => {{\n\
+         \x20 const f = ns[name] ?? made[name];\n\
+         \x20 if (typeof f !== 'function') throw new Error(`{entry} exports no ${{name}}: export default your Client (or Bot), or export const {{ init, ... }} = client.exports()`);\n\
+         \x20 return f;\n\
+         }};\n"
+    );
+    for name in WORLD_EXPORTS {
+        s.push_str(&format!("export const {name} = pick('{name}');\n"));
+    }
+    s
+}
+
 /// Where the component goes.
 pub fn component(dir: &Path) -> PathBuf {
     dir.join("target/bot.wasm")
@@ -59,9 +91,10 @@ pub fn build(dir: &Path, output: Output) -> Result<(), String> {
     let entry = entry(dir)?;
     let wit = wit(dir)?;
     std::fs::create_dir_all(dir.join("target")).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("target/entry.mjs"), shim(entry)).map_err(|e| e.to_string())?;
     status(
         npx(dir, "esbuild").args([
-            entry,
+            "target/entry.mjs",
             "--bundle",
             "--format=esm",
             "--platform=neutral",
@@ -81,4 +114,19 @@ pub fn build(dir: &Path, output: Output) -> Result<(), String> {
             .args(["-o", "target/bot.wasm"]),
         output,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_shim_takes_named_exports_or_the_default_export() {
+        let s = shim("src/index.ts");
+        assert!(s.starts_with("import * as entry from '../src/index.ts';\n"));
+        assert!(s.contains("ns.default.exports()"));
+        for name in WORLD_EXPORTS {
+            assert!(s.contains(&format!("export const {name} = pick('{name}');")));
+        }
+    }
 }
