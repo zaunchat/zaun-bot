@@ -55,6 +55,10 @@ bot.on('timer', ({ id, tag }) => bot.log.info('timer', id, tag));
 `Bot::on_timer(id, tag)` runs when one fires. Timers do not survive an instance restart; store
 what matters and re-arm timers in `commands()` (called at every start).
 
+Both SDKs do this for you, optionally: `kv::Store` / `Store` (namespaced keys, counters, JSON
+values) and `Scheduler` (named timers with a payload, kept in storage and re-armed by
+`restore()` at start). See [SDK helpers](sdk-helpers.md#storage-and-timers).
+
 ## HTTP (`network`)
 
 ```rust

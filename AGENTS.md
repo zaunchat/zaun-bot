@@ -11,9 +11,9 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
 | `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
-| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!` | MIT OR Apache-2.0 |
+| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
-| `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot`, interaction classes | MIT OR Apache-2.0 |
+| `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot` (routes, sub-commands, guards, `UserError`), interaction classes; the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`) | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
 | `examples/rust/*` | example bots, each with a `zaun-bot.toml` (`word-filter` reviews posts, Rust only) | MIT OR Apache-2.0 |
 | `examples/ts/*` | the same five bots in TypeScript (ping, poll-buttons, feedback-modal, music, welcome-dm) | MIT OR Apache-2.0 |
@@ -26,6 +26,7 @@ export PATH="$HOME/.cargo/bin:$PATH"            # toolchain pinned by rust-toolc
 cargo fmt --all --check
 cargo clippy -p zbot --all-targets -- -D warnings
 cargo test -p zbot
+cargo test -p zaun-bot --all-features             # the SDK's helpers and framework, natively
 cargo clippy -p zaun-bot -p example-ping -p example-poll-buttons -p example-feedback-modal -p example-music -p example-welcome-dm -p example-word-filter \
   --target wasm32-wasip2 -- -D warnings
 cargo build --release --target wasm32-wasip2 \
@@ -34,7 +35,17 @@ cargo run -p zbot -- pack examples/rust/ping --unsigned -o /tmp/ping.zbot
 cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
 
-The SDK and examples only build for `wasm32-wasip2`; `zbot` is a native binary.
+The examples only build for `wasm32-wasip2`; `zbot` is a native binary. The SDK crate also
+builds natively for its tests (`crates/zaun-bot/tests/`): the bindings' imports are never
+called there, so test the helpers through their seams (`kv::Memory`, `schedule::Timers`,
+`Router::on_error`, `Router::with_clock`), never through a host call. The `json` feature (serde
+JSON for `kv::Store`) is the SDK's only optional dependency; keep the default build free of
+new dependencies.
+
+Helpers stay world-agnostic: they build on WIT types every world has (`u64` permissions,
+`CommandData`, `Context`, `storage`, `timers`) and never need a WIT change. A permission bit
+added to the protocol goes in both tables (`crates/zaun-bot/src/permissions/bits.rs`,
+`sdk/js/src/permissions.ts`) and both tests' copies of the protocol table.
 
 ### zbot's git dependencies
 

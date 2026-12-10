@@ -10,7 +10,8 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-zaun-bot = { workspace = true }
+zaun-bot = { workspace = true, features = ["json"] }
+serde = { workspace = true, features = ["derive"] }
 
 [lints]
 workspace = true

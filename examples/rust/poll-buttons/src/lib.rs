@@ -1,68 +1,122 @@
-//! `/poll question` posts a yes/no poll; buttons update the counts in place.
+//! `/poll question` posts a yes/no poll; buttons update the counts in place, and its author
+//! can close it.
 //!
-//! Votes live in the instance (lost on restart); a real bot would use `zaun_bot::storage`.
+//! Written with the opt-in framework (`zaun_bot::framework`): a `Router` sends the command
+//! and each button to its own handler, errors become ephemeral answers, and votes live in
+//! storage (`kv::Store`), so they survive a restart.
 
-use std::collections::HashMap;
-
+use serde::{Deserialize, Serialize};
+use zaun_bot::framework::{App, BotError, Framework, HandlerResult, Router};
+use zaun_bot::kv::Store;
 use zaun_bot::prelude::*;
-use zaun_bot::types::OptionKind;
+use zaun_bot::text::{color, plural};
+use zaun_bot::{custom_id, custom_id::Args};
+
+/// One poll, stored under `polls:<interaction id>`.
+#[derive(Serialize, Deserialize, Default)]
+struct Poll {
+    question: String,
+    author: String,
+    yes: Vec<String>,
+    no: Vec<String>,
+    closed: bool,
+}
 
 #[derive(Default)]
-struct Poll {
-    /// Keyed by the poll's question: `(yes, no)` voters.
-    votes: HashMap<String, (Vec<String>, Vec<String>)>,
-}
+struct Polls;
 
-fn render(question: &str, yes: usize, no: usize) -> Reply {
-    Reply::new()
-        .embed(
-            EmbedBuilder::new()
-                .title(question)
-                .field("Yes", yes.to_string(), true)
-                .field("No", no.to_string(), true),
-        )
-        .row(ActionRow::buttons([
-            Button::success(format!("yes:{question}"), "Yes").emoji("👍"),
-            Button::danger(format!("no:{question}"), "No").emoji("👎"),
-        ]))
-}
+impl Bot for Polls {}
 
-impl Bot for Poll {
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        let question = CommandOptionBuilder::new(OptionKind::String, "question", "What to ask")
+impl Framework for Polls {
+    fn router() -> Router<Self> {
+        let question = CommandOptionBuilder::string("question", "What to ask")
             .required()
             .length(1, 80);
-        vec![
-            SlashCommand::new("poll", "Start a yes/no poll")
-                .option(question)
-                .build(),
-        ]
-    }
-
-    fn on_command(&mut self, ctx: Context, command: CommandData) {
-        let Some(question) = command.str("question") else {
-            return;
-        };
-        self.votes.entry(question.to_owned()).or_default();
-        let _ = ctx.reply(render(question, 0, 0));
-    }
-
-    fn on_component(&mut self, ctx: Context, component: ComponentData) {
-        let Some((choice, question)) = component.custom_id.split_once(':') else {
-            return;
-        };
-        let (yes, no) = self.votes.entry(question.to_owned()).or_default();
-        let voter = ctx.member.member_id.clone();
-        yes.retain(|m| *m != voter);
-        no.retain(|m| *m != voter);
-        if choice == "yes" {
-            yes.push(voter)
-        } else {
-            no.push(voter)
-        }
-        let (y, n) = (yes.len(), no.len());
-        let _ = ctx.update_message(render(question, y, n));
+        Router::new()
+            .command(
+                SlashCommand::new("poll", "Start a yes/no poll").option(question),
+                Self::start,
+            )
+            .cooldown(std::time::Duration::from_secs(10))
+            .component("vote", Self::vote)
+            .component("close", Self::close)
     }
 }
 
-export_bot!(Poll);
+fn store() -> Store {
+    Store::new("polls")
+}
+
+fn render(id: &str, poll: &Poll) -> Result<Reply, BotError> {
+    let button = |name: &str, args: &[&str]| {
+        custom_id::make(name, args).map_err(|e| BotError::user(e.to_string()))
+    };
+    let embed = EmbedBuilder::new()
+        .title(poll.question.as_str())
+        .color(if poll.closed {
+            color::GRAY
+        } else {
+            color::GREEN
+        })
+        .field("Yes", plural(poll.yes.len(), "vote", "votes"), true)
+        .field("No", plural(poll.no.len(), "vote", "votes"), true);
+    let closed = poll.closed;
+    Ok(Reply::new().embed(embed).row(ActionRow::buttons([
+        Button::success(button("vote", &[id, "yes"])?, "Yes")
+            .emoji("👍")
+            .disabled(closed),
+        Button::danger(button("vote", &[id, "no"])?, "No")
+            .emoji("👎")
+            .disabled(closed),
+        Button::secondary(button("close", &[id])?, "Close").disabled(closed),
+    ])))
+}
+
+impl Polls {
+    fn start(&mut self, ctx: &Context, cmd: &CommandData) -> HandlerResult {
+        let poll = Poll {
+            question: cmd.require("question")?,
+            author: ctx.member.member_id.clone(),
+            ..Poll::default()
+        };
+        store().save(&ctx.id, &poll)?;
+        ctx.reply(render(&ctx.id, &poll)?)?;
+        Ok(())
+    }
+
+    fn vote(&mut self, ctx: &Context, _: &ComponentData, mut args: Args<'_>) -> HandlerResult {
+        let (Some(id), Some(choice)) = (args.next(), args.next()) else {
+            return Err("That button is broken.".into());
+        };
+        let mut poll: Poll = store().load(id)?.ok_or("This poll is gone.")?;
+        if poll.closed {
+            return Err("This poll is closed.".into());
+        }
+        let voter = &ctx.member.member_id;
+        poll.yes.retain(|m| m != voter);
+        poll.no.retain(|m| m != voter);
+        let side = if choice == "yes" {
+            &mut poll.yes
+        } else {
+            &mut poll.no
+        };
+        side.push(voter.clone());
+        store().save(id, &poll)?;
+        ctx.update_message(render(id, &poll)?)?;
+        Ok(())
+    }
+
+    fn close(&mut self, ctx: &Context, _: &ComponentData, mut args: Args<'_>) -> HandlerResult {
+        let id = args.next().ok_or("That button is broken.")?;
+        let mut poll: Poll = store().load(id)?.ok_or("This poll is gone.")?;
+        if poll.author != ctx.member.member_id {
+            return Err("Only the poll's author can close it.".into());
+        }
+        poll.closed = true;
+        store().save(id, &poll)?;
+        ctx.update_message(render(id, &poll)?)?;
+        Ok(())
+    }
+}
+
+export_bot!(App<Polls>);

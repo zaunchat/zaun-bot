@@ -204,6 +204,7 @@ docs/                 guides and references
 [Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
 [Embeds](docs/embeds.md) · [Mentions](docs/mentions.md) ·
 [Storage, timers, HTTP](docs/storage-timers-http.md) ·
+[SDK helpers and framework](docs/sdk-helpers.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
