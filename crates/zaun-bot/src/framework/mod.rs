@@ -44,8 +44,10 @@ mod dispatch;
 mod error;
 mod guard;
 mod router;
+pub mod seen;
 
 pub use app::{App, Framework};
 pub use dispatch::{reply_error, suggest};
 pub use error::{BotError, HandlerResult, ensure};
 pub use router::{AutocompleteFn, CommandFn, ComponentFn, ErrorFn, ModalFn, Router};
+pub use seen::Seen;

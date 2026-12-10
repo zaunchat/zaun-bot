@@ -133,6 +133,13 @@ export_bot!(App<Polls>);
 - **Fall-through.** An interaction that no route takes, and every event, timer, voice event and
   review, reaches the bot's own `Bot` handlers. A bot can also keep its own `Bot` impl and call
   `router.dispatch_command(..)` / `dispatch_component(..)` itself.
+- **Once per message.** `App` hands a message's creation (`on_message_create`) and its
+  deletion (`on_message_delete`) to the bot once, even if the host delivers the event again
+  (zaun-host 0.9.0 and older replayed every channel's history to bots on each restart). It
+  remembers the last 64 such events under the storage key `zaun-bot:seen` (about 1.5 KB of
+  `storage_bytes`), or only in memory without storage. Edits, reactions and member events can
+  really happen twice and always pass. A bot with its own `Bot` impl can use
+  `framework::Seen` the same way.
 - **Typed options:**
   - `cmd.get::<u32>("n")` returns `None` if the option is absent, of another kind or out of range.
   - `cmd.require::<String>("q")?` gives a "Missing option" error.
