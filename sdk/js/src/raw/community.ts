@@ -14,8 +14,8 @@ export interface CommunityEdit {
   systemChannelId?: string | null;
   /** 0–21 600 s. */
   defaultSlowmodeS?: number;
-  /** What happens to a post when a review bot fails. */
-  reviewFailure?: 'allow' | 'block';
+  /** What happens to a post when a review bot fails. Owner only: a bot's change is `FORBIDDEN`. */
+  reviewFailure?: 'open' | 'closed';
 }
 
 /** `community.get` and `community.update` (`MANAGE_COMMUNITY`). */

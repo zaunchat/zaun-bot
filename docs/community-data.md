@@ -79,10 +79,10 @@ with `Permissions` ([SDK helpers](sdk-helpers.md)).
 
 `get` gives the name, description, icon hash, languages, categories and rules (from the
 owner's signed descriptor), the owner, the admitted member count, the system channel, the
-default slowmode and `review-failure` (`allow` or `block`). `edit` changes only the system
-channel (`Some(None)` / `null` clears it), the default slowmode (0–21 600 s) and
-`review-failure`: the name, description and icon are the owner's signed descriptor, and no bot
-changes them.
+default slowmode and `review-failure` (`open` or `closed`). `edit` changes only the system
+channel (`Some(None)` / `null` clears it) and the default slowmode (0–21 600 s); the WIT also
+takes `review-failure`, but only the owner may change it, so a bot's change is `FORBIDDEN`.
+The name, description and icon are the owner's signed descriptor, and no bot changes them.
 
 ## Custom emoji and stickers (`expressions`)
 

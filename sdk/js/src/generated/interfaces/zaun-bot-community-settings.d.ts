@@ -36,7 +36,8 @@ declare module 'zaun:bot/community-settings@1.1.0' {
     systemChannelId?: Id,
     defaultSlowmodeS: number,
     /**
-     * What happens to a post when a review bot fails: `allow` or `block`.
+     * What happens to a post when a review bot fails: `open` (published) or `closed`
+     * (refused).
      */
     reviewFailure: string,
   }
@@ -54,7 +55,7 @@ declare module 'zaun:bot/community-settings@1.1.0' {
      */
     defaultSlowmodeS?: number,
     /**
-     * `allow` or `block`.
+     * `open` or `closed`. Only the owner changes it: a bot's change is `FORBIDDEN`.
      */
     reviewFailure?: string,
   }

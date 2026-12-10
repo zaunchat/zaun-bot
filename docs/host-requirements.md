@@ -426,7 +426,7 @@ audits it, as for a member):
   (new).
 - `search.messages` → `message.search`; `NOT_GRANTED` without `message_content`.
 - `community-settings.*` → `community.get` (with `member_count`), `community.update` (system
-  channel, default slowmode, `review_failure` only).
+  channel and default slowmode; `review_failure` is the owner's, so a bot gets `FORBIDDEN`).
 - `community.search-members` / `members-with-role` → `member.list` with `query` / `role_id`
   (capability `members`).
 - `access.*` → `member.permissions` (new); capability `members` for members the bot has not
