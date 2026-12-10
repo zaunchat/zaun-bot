@@ -1,6 +1,6 @@
 /** `community.roles`. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
 import { EVERYONE_ROLE_ID } from '../../permissions.js';
 import * as w from '../../wit.js';

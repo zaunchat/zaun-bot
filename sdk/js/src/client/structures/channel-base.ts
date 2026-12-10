@@ -1,6 +1,6 @@
 /** `BaseChannel` and `GuildChannel`: what every channel has, and what community channels add. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { channelMention } from '../../format.js';
 import * as w from '../../wit.js';
 import { request } from '../request.js';

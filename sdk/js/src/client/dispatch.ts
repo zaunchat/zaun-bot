@@ -1,6 +1,6 @@
 /** How WIT events update the client's caches and become client events. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../collection.js';
 import type { Client } from './client.js';
 import type { Channel, DMChannel } from './structures/channels.js';

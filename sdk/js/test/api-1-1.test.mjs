@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
-  HttpError, Message, ZaunError, access, attachments, audit, automod, community, communitySettings, expressions,
+  BotMessage as Message, HttpError, ZaunError, access, attachments, audit, automod, community, communitySettings, expressions,
   http, invites, messages, presences, reactions, roles, search, storage, voiceModeration,
 } from '../dist/index.js';
 import { member } from './fixtures.mjs';

@@ -1,6 +1,6 @@
 /** `community.members` and `community.bans`. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
 import * as w from '../../wit.js';
 import { LimitedCollection } from '../limited.js';

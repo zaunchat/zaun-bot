@@ -1,6 +1,6 @@
 /** `Role`: a community role. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import type { Collection } from '../../collection.js';
 import { roleMention } from '../../mention.js';
 import { EVERYONE_ROLE_ID, Permissions } from '../../permissions.js';

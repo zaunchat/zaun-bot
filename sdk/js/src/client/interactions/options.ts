@@ -1,6 +1,6 @@
 /** `interaction.options`: typed reads of a command's options, as objects. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { ZaunValidationError } from '../../errors.js';
 import { CommandInteractionOptionResolver as Values } from '../../interactions/options.js';
 import type { Client } from '../client.js';

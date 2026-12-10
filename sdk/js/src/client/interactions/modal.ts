@@ -1,6 +1,6 @@
 /** Modal submissions and their fields. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
 import { ModalSubmitFields as Values } from '../../interactions/modal.js';
 import { bodyOf } from '../payload.js';

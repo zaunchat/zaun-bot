@@ -17,7 +17,7 @@
  * client` (or `export const { init, … } = client.exports()`) is the entry point.
  */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import * as api from '../api.js';
 import { audio } from '../audio.js';
 import { Collection } from '../collection.js';

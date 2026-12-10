@@ -1,6 +1,6 @@
 /** `Community` (alias `Guild`): the one community a bot runs in. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../../collection.js';
 import * as w from '../../wit.js';
 import { request } from '../request.js';

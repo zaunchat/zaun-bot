@@ -1,6 +1,6 @@
 /** `VoiceState`: where a member is in voice, and its mutes. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import type { Client } from '../client.js';
 import type { BaseChannel } from './channels.js';
 import type { GuildMember } from './member.js';

@@ -1,6 +1,6 @@
 /** Command interactions: slash and context-menu commands, and autocomplete. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Limits } from '../../limits.js';
 import { count } from '../../validate.js';
 import type { AutocompleteChoice } from '../../interactions/command.js';

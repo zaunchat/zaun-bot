@@ -1,6 +1,6 @@
 /** `client.commands`: the bot's application commands and their handlers. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { Collection } from '../collection.js';
 import type { CommandLike, ContextMenuCommandBuilder } from '../builders/command.js';
 import * as w from '../wit.js';

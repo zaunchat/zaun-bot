@@ -5,7 +5,7 @@
  * restart). The same as the Rust SDK's `framework::Seen`, with the same storage key and format.
  */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { storage } from './api.js';
 
 /** How many events are remembered (about 1.5 KB of storage). */

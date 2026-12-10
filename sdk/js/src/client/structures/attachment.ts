@@ -1,6 +1,6 @@
 /** `Attachment`: a file of a message, described, not downloaded. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 
 /**
  * A message's file. Zaun files have no URL: they travel end-to-end encrypted and are checked by
