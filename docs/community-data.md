@@ -7,6 +7,9 @@ member's: the bot only ever reads channels it can view, under their history rule
 are `host-error`s (`ZaunError` in TypeScript). Moderation calls are in
 [moderation](moderation.md); presence reads in [presence](presence.md#reading-presence-zaunbot-11).
 
+The TypeScript calls below come from `@zaun/bot/raw` (or `raw.` from `@zaun/bot`); the object
+layer's methods for them are in [objects](objects.md#zaunbot-11-in-the-object-layer).
+
 A bot that imports any of these needs a host that runs zaun:bot 1.1.0
 ([host requirements](host-requirements.md#13-zaunbot-110)).
 

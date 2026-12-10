@@ -124,6 +124,35 @@ An "old" object is the cached copy from before the change. When the bot had none
 partial one with only the id and what the event says. For example, `old.content` of an edit is
 the text before it, when the bot reads the message whole.
 
+## zaun:bot 1.1 in the object layer
+
+These need a host that runs zaun:bot 1.1 (zaun-host 0.10.0); on an older one they reject with
+`UNSUPPORTED`.
+
+| Need | TypeScript | Rust |
+|---|---|---|
+| Roles | `community.roles.create({ name, color, permissions })`, `role.edit({ … })`, `setName`, `setColor(null)`, `setPermissions`, `setPosition`, `delete`, `roles.setPositions([...])` | `community.create_role(&NewRole::named(..))`, `role.edit(&RoleEdit::new()..)`, `set_position`, `delete`, `community.reorder_roles` |
+| Voice moderation | `member.voice.setMute()`, `setDeaf()`, `setChannel(channel)`, `disconnect()` | `member.set_mute`, `set_deaf`, `move_to`, `disconnect` |
+| One message | `channel.messages.fetch(id)`, `message.fetch()` (completes a partial one), `message.fetchReference()` | `channel.message(id)`, `message.refresh()`, `message.referenced()` |
+| Reactions | `message.reactions.resolve('👍').users.fetch()`, `.users.remove(user)`, `reaction.remove()` (every one with that emoji), `message.reactions.removeAll()` | `message.reactors(emoji, after, limit)`, `remove_reaction`, `clear_reactions` |
+| Attachment bytes | `attachment.download()`, `read(offset, length)`, `text()` | `attachment.download(channel)`, `read(..)`, `message.download(&attachment)` |
+| The community | `community.fetch()` (then `name`, `ownerId`, `memberCount`, `rules`; done at `ready`), `community.edit({ systemChannel, defaultRateLimitPerUser })` | `community.info()`, `edit_settings` |
+| Finding members | `community.members.search({ query })`, `role.fetchMembers()`, `members.fetchWithRole(id)` | `community.search_members`, `community.members_with_role(id)` (an iterator) |
+| Permissions | `member.permissions` and `member.permissionsIn(channel)`, `channel.permissionsFor(member)`, `client.user.permissionsIn(channel)`: the host's own answer, owner, overrides and timeouts included. `member.rolePermissions` is the old estimate from cached roles | `member.permissions_in(Some(channel))`, `channel.permissions_for(member)`, `channel.my_permissions()` |
+| Presence | `community.presences.fetch(id)` / `fetch()`, `member.presence` | `member.presence()`, `community.presences()` |
+| Invitations | `community.invites.create({ channel, maxUses, maxAge })` (its `url` is the link: post it only where you mean to), `invites.fetch()`, `invite.fetchUses()`, `invite.delete()` | `community.create_invite`, `invites(after, limit)` |
+| Emoji and stickers | `community.emojis` / `community.stickers`: `fetch()`, `create({ attachment, name, contentType })`, `emoji.edit`, `delete` | `community.expressions()` |
+| AutoMod | `client.on('autoModerationActionExecution', (e) => …)`, `autoModerationRuleCreate/Update/Delete`, `community.autoModerationRules.fetch/create`, `rule.edit/delete` | `event.automod_alert()` in `on_raw` (feature `json`), `community.automod_rules()` |
+| Message search | `community.searchMessages({ content, authorIds, … })` | `community.search_messages(&query)` |
+| Audit by target | `community.fetchAuditLogs({ target })` | `community.audit_query(&query)` |
+| Atomic storage | `client.storage.increment(key)`, `compareAndSet`, `setExpiring`, and `update(key, fn)` / `updateJSON(key, fn)`, which retry the read-change-write until no other write came between | `storage::increment`, `compare_and_set`, `set_expiring` |
+| Streamed HTTP | `const s = client.http.stream(url)`, then `for await (const chunk of s)`, `for await (const line of s.lines())`, `s.text()`, `s.close()` | `http::fetch_stream`, `read_stream`, `close_stream` |
+
+`member.permissions` and `permissionsIn` stay synchronous getters and methods, as the rest of
+the API expects. Each read is a host call, and a refusal throws `ZaunAPIError`. Storage and
+HTTP helpers are synchronous too. A stream's reads wait up to 10 s each for bytes, inside the
+call that reads them.
+
 ## Caches
 
 Managers keep what the bot saw. Their `fetch` always asks the host.
@@ -213,6 +242,17 @@ impl Bot for Mods {
 Rust calls return `Result<_, HostError>` and need no context argument: the host knows which
 bot is calling. `?` turns a `HostError` into the router's `BotError`, with the same sentences as
 TypeScript.
+
+## Raw wrappers
+
+The wrappers the object layer is built on, one object per WIT interface (`messages`, `roles`,
+`voiceModeration`, …), take and return plain records and throw synchronously. They come from
+`@zaun/bot/raw`, or from `@zaun/bot` as the namespace `raw` (`raw.roles.create(..)`). The 1.0
+ones (`messages`, `community`, `storage`, `http`, …) are also exported from `@zaun/bot` itself,
+as before. The 1.1 ones (`roles`, `invites`, `presences`, `reactions`, `attachments`, `search`,
+`access`, `expressions`, `automod`, `communitySettings`, `voiceModeration`) are not: their
+lowercase names would sit next to the object layer's `community.roles`, `community.invites`, …,
+which do the same calls. No released version exported them from the root.
 
 ## Names that moved
 
