@@ -25,6 +25,16 @@
 //!
 //! The data shapes follow the Zaun specification §8.13–§8.14, which follow Discord's
 //! interaction model. The WIT world in `wit/` is the source of truth.
+//!
+//! The host's interfaces are re-exported as modules of raw calls: [`messages`], [`community`],
+//! [`channels`], [`storage`], [`http`], [`audit`], … Those added by `zaun:bot` 1.1.0 are
+//! [`roles`], [`voice_moderation`], [`automod`], [`invites`], [`attachments`], [`reactions`],
+//! [`search`], [`community_settings`], [`access`], [`presences`] and [`expressions`], with new
+//! functions in [`messages`] (`get`), [`community`] (`search_members`, `members_with_role`),
+//! [`audit`] (`query`), [`storage`] (`increment`, `compare_and_set`, `set_expiring`) and
+//! [`http`] (`fetch_stream`, `read_stream`, `close_stream`). `zbot pack` writes the oldest
+//! world that has every function a bot imports, so a bot that uses none of them still runs on
+//! a 1.0.0 host.
 
 pub mod audio;
 mod body;
@@ -85,6 +95,11 @@ pub mod bindings {
 pub use bindings::zaun::bot::types;
 pub use bindings::zaun::bot::{
     audit, channels, commands, community, dms, http, interactions, log, messages, storage, timers,
+};
+// zaun:bot 1.1.0: a bot importing any of these needs a host that runs 1.1.0 or newer.
+pub use bindings::zaun::bot::{
+    access, attachments, automod, community_settings, expressions, invites, presences, reactions,
+    roles, search, voice_moderation,
 };
 
 pub use audio::Audio;
