@@ -3,7 +3,7 @@
  * discord.js's `PermissionFlagsBits`, and {@link Permissions}: a set of them.
  */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 
 /** Every assigned bit, by name. Positions are the protocol's, frozen forever. */
 export const PermissionFlagsBits = {

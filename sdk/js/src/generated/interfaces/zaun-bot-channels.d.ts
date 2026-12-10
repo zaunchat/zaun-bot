@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/channels@1.0.0' {
+declare module 'zaun:bot/channels@1.1.0' {
   /**
    * `channel.create`; the new channel.
    *
@@ -34,11 +34,11 @@ declare module 'zaun:bot/channels@1.0.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function setOverrides(channelId: Id, set: Array<PermissionOverride>, remove: Array<OverrideTarget>): void;
-  export type Id = import('zaun:bot/types@1.0.0').Id;
-  export type HostError = import('zaun:bot/types@1.0.0').HostError;
-  export type Channel = import('zaun:bot/types@1.0.0').Channel;
-  export type PermissionOverride = import('zaun:bot/types@1.0.0').PermissionOverride;
-  export type OverrideTarget = import('zaun:bot/types@1.0.0').OverrideTarget;
-  export type NewChannel = import('zaun:bot/types@1.0.0').NewChannel;
-  export type ChannelEdit = import('zaun:bot/types@1.0.0').ChannelEdit;
+  export type Id = import('zaun:bot/types@1.1.0').Id;
+  export type HostError = import('zaun:bot/types@1.1.0').HostError;
+  export type Channel = import('zaun:bot/types@1.1.0').Channel;
+  export type PermissionOverride = import('zaun:bot/types@1.1.0').PermissionOverride;
+  export type OverrideTarget = import('zaun:bot/types@1.1.0').OverrideTarget;
+  export type NewChannel = import('zaun:bot/types@1.1.0').NewChannel;
+  export type ChannelEdit = import('zaun:bot/types@1.1.0').ChannelEdit;
 }

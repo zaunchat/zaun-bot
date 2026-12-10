@@ -1,6 +1,6 @@
 /** `interaction.options`: typed reads of a command's options (discord.js's resolver). */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { ZaunValidationError } from '../errors.js';
 import { Member, member } from '../member.js';
 

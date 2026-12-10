@@ -9,7 +9,7 @@
  * ```
  */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
 import { EventContext, type Me } from './context.js';

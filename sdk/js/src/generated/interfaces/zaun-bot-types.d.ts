@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@1.0.0' {
+declare module 'zaun:bot/types@1.1.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */

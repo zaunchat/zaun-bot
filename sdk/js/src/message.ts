@@ -1,6 +1,6 @@
 /** What a bot sends: content, embeds, components, attachments, mentions and flags. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { ActionRowBuilder } from './builders/components.js';
 import { EmbedBuilder, type EmbedData } from './builders/embed.js';
 import { componentToWit, type TopLevelComponent } from './builders/layout.js';

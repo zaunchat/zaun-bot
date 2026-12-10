@@ -1,41 +1,63 @@
+/// <reference path="./interfaces/zaun-bot-access.d.ts" />
+/// <reference path="./interfaces/zaun-bot-attachments.d.ts" />
 /// <reference path="./interfaces/zaun-bot-audio.d.ts" />
 /// <reference path="./interfaces/zaun-bot-audit.d.ts" />
+/// <reference path="./interfaces/zaun-bot-automod.d.ts" />
 /// <reference path="./interfaces/zaun-bot-channels.d.ts" />
 /// <reference path="./interfaces/zaun-bot-commands.d.ts" />
+/// <reference path="./interfaces/zaun-bot-community-settings.d.ts" />
 /// <reference path="./interfaces/zaun-bot-community.d.ts" />
 /// <reference path="./interfaces/zaun-bot-dms.d.ts" />
+/// <reference path="./interfaces/zaun-bot-expressions.d.ts" />
 /// <reference path="./interfaces/zaun-bot-http.d.ts" />
 /// <reference path="./interfaces/zaun-bot-interactions.d.ts" />
+/// <reference path="./interfaces/zaun-bot-invites.d.ts" />
 /// <reference path="./interfaces/zaun-bot-log.d.ts" />
 /// <reference path="./interfaces/zaun-bot-messages.d.ts" />
 /// <reference path="./interfaces/zaun-bot-presence.d.ts" />
+/// <reference path="./interfaces/zaun-bot-presences.d.ts" />
+/// <reference path="./interfaces/zaun-bot-reactions.d.ts" />
+/// <reference path="./interfaces/zaun-bot-roles.d.ts" />
+/// <reference path="./interfaces/zaun-bot-search.d.ts" />
 /// <reference path="./interfaces/zaun-bot-storage.d.ts" />
 /// <reference path="./interfaces/zaun-bot-timers.d.ts" />
 /// <reference path="./interfaces/zaun-bot-types.d.ts" />
+/// <reference path="./interfaces/zaun-bot-voice-moderation.d.ts" />
 /// <reference path="./interfaces/zaun-bot-voice.d.ts" />
-declare module 'zaun:bot/bot@1.0.0' {
-  export type Event = import('zaun:bot/types@1.0.0').Event;
-  export type Interaction = import('zaun:bot/types@1.0.0').Interaction;
-  export type Choice = import('zaun:bot/types@1.0.0').Choice;
-  export type Registration = import('zaun:bot/types@1.0.0').Registration;
-  export type ReviewItem = import('zaun:bot/types@1.0.0').ReviewItem;
-  export type Verdict = import('zaun:bot/types@1.0.0').Verdict;
-  export type VoiceEvent = import('zaun:bot/voice@1.0.0').VoiceEvent;
-  export type * as ZaunBotAudio100 from 'zaun:bot/audio@1.0.0'; // import zaun:bot/audio@1.0.0
-  export type * as ZaunBotAudit100 from 'zaun:bot/audit@1.0.0'; // import zaun:bot/audit@1.0.0
-  export type * as ZaunBotChannels100 from 'zaun:bot/channels@1.0.0'; // import zaun:bot/channels@1.0.0
-  export type * as ZaunBotCommands100 from 'zaun:bot/commands@1.0.0'; // import zaun:bot/commands@1.0.0
-  export type * as ZaunBotCommunity100 from 'zaun:bot/community@1.0.0'; // import zaun:bot/community@1.0.0
-  export type * as ZaunBotDms100 from 'zaun:bot/dms@1.0.0'; // import zaun:bot/dms@1.0.0
-  export type * as ZaunBotHttp100 from 'zaun:bot/http@1.0.0'; // import zaun:bot/http@1.0.0
-  export type * as ZaunBotInteractions100 from 'zaun:bot/interactions@1.0.0'; // import zaun:bot/interactions@1.0.0
-  export type * as ZaunBotLog100 from 'zaun:bot/log@1.0.0'; // import zaun:bot/log@1.0.0
-  export type * as ZaunBotMessages100 from 'zaun:bot/messages@1.0.0'; // import zaun:bot/messages@1.0.0
-  export type * as ZaunBotPresence100 from 'zaun:bot/presence@1.0.0'; // import zaun:bot/presence@1.0.0
-  export type * as ZaunBotStorage100 from 'zaun:bot/storage@1.0.0'; // import zaun:bot/storage@1.0.0
-  export type * as ZaunBotTimers100 from 'zaun:bot/timers@1.0.0'; // import zaun:bot/timers@1.0.0
-  export type * as ZaunBotTypes100 from 'zaun:bot/types@1.0.0'; // import zaun:bot/types@1.0.0
-  export type * as ZaunBotVoice100 from 'zaun:bot/voice@1.0.0'; // import zaun:bot/voice@1.0.0
+declare module 'zaun:bot/bot@1.1.0' {
+  export type Event = import('zaun:bot/types@1.1.0').Event;
+  export type Interaction = import('zaun:bot/types@1.1.0').Interaction;
+  export type Choice = import('zaun:bot/types@1.1.0').Choice;
+  export type Registration = import('zaun:bot/types@1.1.0').Registration;
+  export type ReviewItem = import('zaun:bot/types@1.1.0').ReviewItem;
+  export type Verdict = import('zaun:bot/types@1.1.0').Verdict;
+  export type VoiceEvent = import('zaun:bot/voice@1.1.0').VoiceEvent;
+  export type * as ZaunBotAccess110 from 'zaun:bot/access@1.1.0'; // import zaun:bot/access@1.1.0
+  export type * as ZaunBotAttachments110 from 'zaun:bot/attachments@1.1.0'; // import zaun:bot/attachments@1.1.0
+  export type * as ZaunBotAudio110 from 'zaun:bot/audio@1.1.0'; // import zaun:bot/audio@1.1.0
+  export type * as ZaunBotAudit110 from 'zaun:bot/audit@1.1.0'; // import zaun:bot/audit@1.1.0
+  export type * as ZaunBotAutomod110 from 'zaun:bot/automod@1.1.0'; // import zaun:bot/automod@1.1.0
+  export type * as ZaunBotChannels110 from 'zaun:bot/channels@1.1.0'; // import zaun:bot/channels@1.1.0
+  export type * as ZaunBotCommands110 from 'zaun:bot/commands@1.1.0'; // import zaun:bot/commands@1.1.0
+  export type * as ZaunBotCommunitySettings110 from 'zaun:bot/community-settings@1.1.0'; // import zaun:bot/community-settings@1.1.0
+  export type * as ZaunBotCommunity110 from 'zaun:bot/community@1.1.0'; // import zaun:bot/community@1.1.0
+  export type * as ZaunBotDms110 from 'zaun:bot/dms@1.1.0'; // import zaun:bot/dms@1.1.0
+  export type * as ZaunBotExpressions110 from 'zaun:bot/expressions@1.1.0'; // import zaun:bot/expressions@1.1.0
+  export type * as ZaunBotHttp110 from 'zaun:bot/http@1.1.0'; // import zaun:bot/http@1.1.0
+  export type * as ZaunBotInteractions110 from 'zaun:bot/interactions@1.1.0'; // import zaun:bot/interactions@1.1.0
+  export type * as ZaunBotInvites110 from 'zaun:bot/invites@1.1.0'; // import zaun:bot/invites@1.1.0
+  export type * as ZaunBotLog110 from 'zaun:bot/log@1.1.0'; // import zaun:bot/log@1.1.0
+  export type * as ZaunBotMessages110 from 'zaun:bot/messages@1.1.0'; // import zaun:bot/messages@1.1.0
+  export type * as ZaunBotPresence110 from 'zaun:bot/presence@1.1.0'; // import zaun:bot/presence@1.1.0
+  export type * as ZaunBotPresences110 from 'zaun:bot/presences@1.1.0'; // import zaun:bot/presences@1.1.0
+  export type * as ZaunBotReactions110 from 'zaun:bot/reactions@1.1.0'; // import zaun:bot/reactions@1.1.0
+  export type * as ZaunBotRoles110 from 'zaun:bot/roles@1.1.0'; // import zaun:bot/roles@1.1.0
+  export type * as ZaunBotSearch110 from 'zaun:bot/search@1.1.0'; // import zaun:bot/search@1.1.0
+  export type * as ZaunBotStorage110 from 'zaun:bot/storage@1.1.0'; // import zaun:bot/storage@1.1.0
+  export type * as ZaunBotTimers110 from 'zaun:bot/timers@1.1.0'; // import zaun:bot/timers@1.1.0
+  export type * as ZaunBotTypes110 from 'zaun:bot/types@1.1.0'; // import zaun:bot/types@1.1.0
+  export type * as ZaunBotVoiceModeration110 from 'zaun:bot/voice-moderation@1.1.0'; // import zaun:bot/voice-moderation@1.1.0
+  export type * as ZaunBotVoice110 from 'zaun:bot/voice@1.1.0'; // import zaun:bot/voice@1.1.0
   /**
   * Called once per instance start with the bot's configuration: the keys its manifest
   * declares in `[config]`, each with the owner's value or else the declared default (keys

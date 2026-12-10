@@ -1,6 +1,6 @@
 /** `EmbedBuilder` (spec §8.5): pictures are attachments of the same message, never URLs. */
 
-import type * as wit from 'zaun:bot/types@1.0.0';
+import type * as wit from 'zaun:bot/types@1.1.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { color, count, httpsUrl, scalars, text } from '../validate.js';

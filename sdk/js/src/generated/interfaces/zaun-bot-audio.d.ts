@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/audio@1.0.0' {
+declare module 'zaun:bot/audio@1.1.0' {
   /**
    * Opens the stream in the bot's voice channel, pausing the player. `CONFLICT` when the
    * bot is in no voice channel or a stream is open; `UNSUPPORTED` for a format the host
@@ -36,7 +36,7 @@ declare module 'zaun:bot/audio@1.0.0' {
    * resumes. Nothing happens without a stream.
    */
   export function close(drain: boolean): void;
-  export type HostError = import('zaun:bot/types@1.0.0').HostError;
+  export type HostError = import('zaun:bot/types@1.1.0').HostError;
   /**
    * PCM the host encodes to Opus.
    */
