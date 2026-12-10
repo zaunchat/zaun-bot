@@ -20,6 +20,8 @@ import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
 import { voice } from './voice.js';
 import { audio } from './audio.js';
 import type { ReviewHandler } from './review.js';
+import { GuardState, UserError, errorSentence, type Guards } from './guards.js';
+import type { PermissionsResolvable } from './permissions.js';
 import {
   AutocompleteInteraction, MessageComponentInteraction,
   ModalSubmitInteraction, interactionFromWit, type Interaction,
@@ -29,11 +31,29 @@ import {
 type Maybe<_T> = unknown;
 type Match = string | RegExp | ((customId: string) => boolean);
 
+/** A command interaction: slash, user or message command. */
+export type CommandInteractionAny = Exclude<Interaction, AutocompleteInteraction | MessageComponentInteraction | ModalSubmitInteraction>;
+
 /** A registered command (discord.js's `{ data, execute, autocomplete }`). */
 export interface Command {
   data: CommandLike;
-  execute?: (i: Exclude<Interaction, AutocompleteInteraction | MessageComponentInteraction | ModalSubmitInteraction>) => Maybe<void>;
+  execute?: (i: CommandInteractionAny) => Maybe<void>;
   autocomplete?: (i: AutocompleteInteraction) => Maybe<void>;
+}
+
+/** A command path: the name, then the group and sub-command, joined by spaces. */
+function pathOf(i: { commandName: string; options: { getSubcommandGroup(r?: boolean): string | null; getSubcommand(r?: boolean): string | null } }): string {
+  return [i.commandName, i.options.getSubcommandGroup(false), i.options.getSubcommand(false)].filter(Boolean).join(' ');
+}
+
+/** The entry whose key is the longest one `path` falls under (`'a b'` under `'a'`). */
+function best<T>(entries: Iterable<[string, T]>, path: string): [string, T] | undefined {
+  let hit: [string, T] | undefined;
+  for (const e of entries) {
+    const under = path === e[0] || path.startsWith(`${e[0]} `);
+    if (under && (!hit || e[0].length > hit[0].length)) hit = e;
+  }
+  return hit;
 }
 
 /** `exact`, or a prefix when the string ends with `:` (`"vote:"` matches `"vote:yes"`). */
@@ -74,8 +94,14 @@ export class Bot {
 
   private readonly listeners = new Map<keyof BotEvents, ((...a: never[]) => unknown)[]>();
   private reviewer: ReviewHandler | undefined;
-  private readonly componentRoutes: [Match, (i: MessageComponentInteraction) => Maybe<void>][] = [];
-  private readonly modalRoutes: [Match, (i: ModalSubmitInteraction) => Maybe<void>][] = [];
+  private readonly componentRoutes: [Match, (i: MessageComponentInteraction) => Maybe<void>, GuardState][] = [];
+  private readonly modalRoutes: [Match, (i: ModalSubmitInteraction) => Maybe<void>, GuardState][] = [];
+  /** Handlers by command path (`'tickets open'`), from {@link subcommand}. */
+  private readonly paths = new Map<string, (i: CommandInteractionAny) => Maybe<void>>();
+  private readonly guardsByPath = new Map<string, GuardState>();
+  private lastGuards: GuardState | undefined;
+  /** The clock cooldowns read (ms); replace it in tests. */
+  now: () => number = Date.now;
 
   /** Registers a command; `execute` answers it (or handle it in `interactionCreate`). */
   command(data: CommandLike, execute?: Command['execute'], autocomplete?: Command['autocomplete']): this;
@@ -83,19 +109,64 @@ export class Bot {
   command(a: CommandLike | Command, execute?: Command['execute'], autocomplete?: Command['autocomplete']): this {
     const c: Command = 'data' in a ? a : { data: a, execute, autocomplete };
     this.commands.set(c.data.name, c);
+    this.lastGuards = this.guardsFor(c.data.name);
     return this;
+  }
+
+  /**
+   * Handles one sub-command, by path: `'tickets open'`, or `'tickets settings set'` for a group's.
+   * The longest registered path wins; a command's own `execute` catches the rest. Register the
+   * command's definition with {@link command} (without `execute` if every sub-command has a route).
+   */
+  subcommand(path: string, execute: (i: CommandInteractionAny) => Maybe<void>): this {
+    this.paths.set(path, execute);
+    this.lastGuards = this.guardsFor(path);
+    return this;
+  }
+
+  private guardsFor(path: string): GuardState {
+    const g = this.guardsByPath.get(path) ?? new GuardState();
+    this.guardsByPath.set(path, g);
+    return g;
   }
 
   /** Handles clicks and choices whose custom id matches. */
   component(match: Match, handler: (i: MessageComponentInteraction) => Maybe<void>): this {
-    this.componentRoutes.push([match, handler]);
+    this.lastGuards = new GuardState();
+    this.componentRoutes.push([match, handler, this.lastGuards]);
     return this;
   }
 
   /** Handles submitted modals whose custom id matches. */
   modal(match: Match, handler: (i: ModalSubmitInteraction) => Maybe<void>): this {
-    this.modalRoutes.push([match, handler]);
+    this.lastGuards = new GuardState();
+    this.modalRoutes.push([match, handler, this.lastGuards]);
     return this;
+  }
+
+  private guard_(patch: Guards): this {
+    if (this.lastGuards) Object.assign(this.lastGuards.guards, patch);
+    return this;
+  }
+
+  /** The route added last runs only where the bot holds `needed`; otherwise the invoker reads what it lacks. */
+  botNeeds(needed: PermissionsResolvable): this {
+    return this.guard_({ botNeeds: needed });
+  }
+
+  /** The route added last runs only for members holding at least one of `roleIds`. */
+  roles(roleIds: readonly string[]): this {
+    return this.guard_({ roles: roleIds });
+  }
+
+  /** Each member may use the route added last once per `ms`. */
+  cooldown(ms: number): this {
+    return this.guard_({ cooldownMs: ms });
+  }
+
+  /** The route added last runs only when `check` returns nothing (a returned sentence, or a thrown `UserError`, refuses). */
+  check(check: Guards['check']): this {
+    return this.guard_({ check });
   }
 
   /**
@@ -127,17 +198,24 @@ export class Bot {
     for (const l of this.listeners.get(event) ?? []) this.guard(() => l(...(args as unknown as never[])), String(event));
   }
 
-  /** Runs `f`, reporting a thrown error or a rejected promise. */
+  /**
+   * Runs `f`, reporting a thrown error or a rejected promise: to `error` listeners and the log,
+   * and to the invoker as an ephemeral answer (a `UserError`'s own words, a sentence for a host
+   * refusal, else "Something went wrong."), or a follow-up when it was answered already.
+   */
   private guard(f: () => unknown, where: string, i?: Interaction): void {
     const fail = (e: unknown) => {
-      this.log.error(`${where}:`, e);
-      if (where !== 'error') this.emit('error', e instanceof Error ? e : new Error(String(e)));
-      if (i && i.isRepliable() && !i.replied && 'reply' in i) {
-        try {
-          i.reply({ content: 'Something went wrong.', ephemeral: true });
-        } catch {
-          // Too late or already answered: nothing more to do.
-        }
+      if (!(e instanceof UserError)) {
+        this.log.error(`${where}:`, e);
+        if (where !== 'error') this.emit('error', e instanceof Error ? e : new Error(String(e)));
+      }
+      if (!i || !i.isRepliable() || !('reply' in i)) return;
+      const answer = { content: errorSentence(e), ephemeral: true };
+      try {
+        if (i.replied) i.followUp(answer);
+        else i.reply(answer);
+      } catch {
+        // Too late, or already answered: nothing more to do.
       }
     };
     try {
@@ -148,17 +226,28 @@ export class Bot {
     }
   }
 
+  /** Runs `handler` for `i` once `state`'s guards pass. */
+  private run<I extends Interaction>(state: GuardState | undefined, i: I, handler: (i: I) => Maybe<void>, where: string): void {
+    this.guard(() => {
+      state?.pass(i, this.now());
+      return handler(i);
+    }, where, i);
+  }
+
   private interaction(raw: wit.Interaction): void {
     const i = interactionFromWit(raw);
     if (i instanceof MessageComponentInteraction) {
       const route = this.componentRoutes.find(([m]) => matches(m, i.customId));
-      if (route) this.guard(() => route[1](i), `component ${i.customId}`, i);
+      if (route) this.run(route[2], i, route[1], `component ${i.customId}`);
     } else if (i instanceof ModalSubmitInteraction) {
       const route = this.modalRoutes.find(([m]) => matches(m, i.customId));
-      if (route) this.guard(() => route[1](i), `modal ${i.customId}`, i);
+      if (route) this.run(route[2], i, route[1], `modal ${i.customId}`);
     } else if (!(i instanceof AutocompleteInteraction)) {
-      const c = this.commands.get(i.commandName);
-      if (c?.execute) this.guard(() => c.execute?.(i), `/${i.commandName}`, i);
+      const path = pathOf(i);
+      const handlers = [...this.paths.entries()];
+      for (const [name, c] of this.commands) if (c.execute) handlers.push([name, c.execute]);
+      const hit = best(handlers, path);
+      if (hit) this.run(this.guardsByPath.get(hit[0]), i, hit[1], `/${path}`);
     }
     this.emit('interactionCreate', i);
   }

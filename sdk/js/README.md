@@ -29,6 +29,7 @@ zbot build && zbot pack --unsigned
 - Direct messages (`ctx.dm`, `bot.messages.dm`, `bot.dms`): [direct messages](https://github.com/zaunchat/zaun-bot/blob/main/docs/direct-messages.md)
 - Music in voice channels (`bot.voice.join`, `play`, `enqueue`, …): [voice and music](https://github.com/zaunchat/zaun-bot/blob/main/docs/voice-and-music.md)
 - Status, activity and custom status text (`bot.presence.set`, `Activity.listening(…)`, `setStatusText`): [presence and status](https://github.com/zaunchat/zaun-bot/blob/main/docs/presence.md)
+- Helpers and the framework (`Permissions`, `escapeMarkdown`, `parseDuration`, `Rng`, `makeCustomId`, `Store`, `Scheduler`, `Pages`, `.subcommand(…)`, guards, `UserError`): [SDK helpers](https://github.com/zaunchat/zaun-bot/blob/main/docs/sdk-helpers.md)
 - Components, modals, embeds, storage, timers, HTTP: the [docs](https://github.com/zaunchat/zaun-bot/tree/main/docs)
 
 The package ships the `zaun:bot` WIT (`wit/`) that `zbot build` compiles against, and its type

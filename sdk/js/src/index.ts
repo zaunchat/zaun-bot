@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-export { Bot, type Command } from './bot.js';
+export { Bot, type Command, type CommandInteractionAny } from './bot.js';
 export type { BotEvents } from './events.js';
 export { EventContext, type EventMessage, type EventMessageUpdate, type Me } from './context.js';
 export { dms } from './dms.js';
@@ -22,7 +22,20 @@ export { voice, type LoopMode, type TrackOptions, type VoiceState } from './voic
 export { messages, storage, timers, http, log, community, setCommands, HttpError, type HttpResponse, type PinnedMessage } from './api.js';
 export { ZaunError, ZaunValidationError } from './errors.js';
 export { Limits } from './limits.js';
-export { PermissionFlagsBits, hasPermission } from './permissions.js';
+export {
+  PermissionFlagsBits, Permissions, hasPermission, EVERYONE_ROLE_ID, type PermissionName, type PermissionsResolvable,
+} from './permissions.js';
+export {
+  channelMention, escapeMarkdown, bold, italic, underline, strikethrough, spoiler, subtext, inlineCode, codeBlock,
+  quote, hyperlink, plural, truncate, fill, splitList, keyValues, parseMemberId, suggest, Colors,
+} from './format.js';
+export { parseDuration, formatDuration, describeDuration, DurationError, utc, ago, until } from './time.js';
+export { Rng } from './rng.js';
+export { makeCustomId, splitCustomId, CUSTOM_ID_SEPARATOR } from './custom-id.js';
+export { Store, MemoryStorage, type StorageBackend } from './store.js';
+export { Scheduler, SCHEDULER_NAMESPACE, type TimerBackend, type Fired } from './scheduler.js';
+export { Pages } from './pages.js';
+export { UserError, errorSentence, type Guards } from './guards.js';
 export { Verdict, authorHas, REASON_MAX, type ReviewItem, type ReviewHandler } from './review.js';
 export { toBody, type MessageOptions, type MessagePayload } from './message.js';
 export {
