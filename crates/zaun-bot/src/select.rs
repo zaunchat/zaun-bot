@@ -38,6 +38,28 @@ impl Select {
         })
     }
 
+    /// A string select from owned `(label, value)` pairs (≤ 25): rows from storage, say.
+    #[must_use]
+    pub fn string_options<L: Into<String>, V: Into<String>>(
+        custom_id: impl Into<String>,
+        options: impl IntoIterator<Item = (L, V)>,
+    ) -> Self {
+        let mut select = Self::strings(custom_id, &[]);
+        if let Self::Strings(s) = &mut select {
+            s.options = options
+                .into_iter()
+                .map(|(label, value)| SelectOption {
+                    label: label.into(),
+                    value: value.into(),
+                    description: None,
+                    emoji: None,
+                    is_default: false,
+                })
+                .collect();
+        }
+        select
+    }
+
     /// A member, role, mentionable or channel select.
     #[must_use]
     pub fn entities(kind: EntityKind, custom_id: impl Into<String>) -> Self {

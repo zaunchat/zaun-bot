@@ -23,6 +23,13 @@ pub fn role(id: &str) -> String {
     format!("<@&{id}>")
 }
 
+/// The text that shows a channel reference: `<#id>` (discord.js `channelMention`). It links
+/// to the channel and notifies nobody.
+#[must_use]
+pub fn channel(id: &str) -> String {
+    format!("<#{id}>")
+}
+
 /// No mentions.
 #[must_use]
 pub fn none() -> Mentions {

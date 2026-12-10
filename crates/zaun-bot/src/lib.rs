@@ -34,22 +34,35 @@ mod button;
 mod command;
 mod config;
 mod context;
+pub mod custom_id;
+pub mod duration;
 mod embed;
 mod events;
 mod export;
+pub mod framework;
 mod host_error;
+pub mod kv;
 mod layout;
+pub mod markdown;
 pub mod mention;
 mod modal;
 pub mod moderation;
 mod objects;
+mod option_kinds;
 mod options;
+mod options_ext;
+mod paginate;
+pub mod permissions;
 pub mod presence;
 mod purge;
 pub mod review;
+pub mod rng;
 #[doc(hidden)]
 pub mod run;
+pub mod schedule;
 mod select;
+pub mod text;
+pub mod time;
 pub mod voice;
 
 /// Generated bindings for the `zaun:bot/bot` world.
@@ -80,6 +93,11 @@ pub use events::{EventContext, dispatch};
 pub use layout::{Container, Section, TextDisplay};
 pub use modal::{Modal, TextInput};
 pub use options::{CommandOptionBuilder, Options, text_choice};
+pub use options_ext::FromOption;
+pub use paginate::Pages;
+pub use permissions::Permissions;
+pub use rng::Rng;
+pub use schedule::Scheduler;
 pub use select::{ActionRow, Select};
 pub use voice::Voice;
 
@@ -97,6 +115,7 @@ pub mod prelude {
         SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info, mention,
         text_choice,
     };
+    pub use crate::{FromOption, Pages, Permissions, Rng};
 }
 
 /// Writes an `info` line to the bot's log (`zaun-host bot logs`).

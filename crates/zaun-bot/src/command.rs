@@ -69,6 +69,20 @@ impl SlashCommand {
         self
     }
 
+    /// Only members holding every bit of `needed` in the channel may use it (and see it in
+    /// their command list). The host enforces this, the owner and channel overrides included;
+    /// [`owner_only`](Self::owner_only) for nobody but the owner.
+    #[must_use]
+    pub fn needs(self, needed: crate::Permissions) -> Self {
+        self.default_member_permissions(needed.bits())
+    }
+
+    /// Only the owner may use it (`default_member_permissions: 0`).
+    #[must_use]
+    pub fn owner_only(self) -> Self {
+        self.default_member_permissions(0)
+    }
+
     /// Adds a translated name (BCP 47 locale).
     #[must_use]
     pub fn localized_name(mut self, locale: &str, name: &str) -> Self {

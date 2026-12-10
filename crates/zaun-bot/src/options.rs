@@ -6,7 +6,7 @@ use crate::types::{
 
 /// Builds a [`CommandOption`].
 #[derive(Debug, Clone)]
-pub struct CommandOptionBuilder(CommandOption);
+pub struct CommandOptionBuilder(pub(crate) CommandOption);
 
 impl CommandOptionBuilder {
     /// An option of `kind`. `name`: 1–32 lowercase; `description`: 1–100.

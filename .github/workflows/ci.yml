@@ -258,9 +258,14 @@ jobs:
           access-key-id: ${{ secrets.R2_CACHE_ACCESS_KEY_ID }}
           secret-access-key: ${{ secrets.R2_CACHE_SECRET_ACCESS_KEY }}
       - run: cargo test -p zbot --locked
+      # The SDK's helpers and framework are plain Rust: their tests run natively (the
+      # bindings' imports are never called), with the optional `json` feature on.
+      - name: SDK unit tests (native)
+        if: ${{ !cancelled() }}
+        run: cargo test -p zaun-bot --all-features --locked
       - name: Keep the dependencies only
         if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
-        run: cargo clean -p zbot
+        run: cargo clean -p zbot -p zaun-bot
       - if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
         uses: zaunchat/.github/actions/r2-output-cache@ee28ee8102895f8f7b2179061950862f6f69768b # master
         with:
