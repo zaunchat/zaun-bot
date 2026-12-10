@@ -253,7 +253,8 @@ interface http {
     /// `fetch`, without waiting for the body: for server-sent events, long polls, and bodies
     /// larger than `fetch` takes. The same grants, address rules and redirects as `fetch`.
     /// At most 4 streams open at once (`transport("too many streams")` past that); a stream
-    /// not read for 60 s is closed by the host. Each stream may carry at most 256 MiB.
+    /// not read for 60 s is closed by the host. Each stream may carry at most 256 MiB and
+    /// last at most an hour.
     @since(version = 1.1.0)
     fetch-stream: func(req: request) -> result<response-head, http-error>;
     /// Up to `max-bytes` (1 to 1 MiB) of the body of `stream-id`. Waits at most `wait-ms` (up to
@@ -691,8 +692,8 @@ interface invites {
 /// may read under the history rules, and, without `message_content`, only of one that
 /// concerns it (its own, one naming it or replying to it, or in a DM with it); `NOT_FOUND`
 /// otherwise. The host serves the copy it keeps; a relay-only file it does not keep is
-/// `UNSUPPORTED` (detail `relay_only`). The bytes are checked against the attachment's
-/// SHA3-256 before they reach the bot.
+/// `UNSUPPORTED` (detail `relay_only`). The copy is the one the host checked against the
+/// attachment's size and SHA3-256 when it received it.
 @since(version = 1.1.0)
 interface attachments {
     use types.{id, host-error};
@@ -792,14 +793,13 @@ interface community-settings {
     }
 
     /// What `community.update` changes; `none` leaves a field as it is. The name,
-    /// description and icon are the owner's signed descriptor: no bot changes them.
+    /// description and icon are the owner's signed descriptor, and `review-failure` is the
+    /// owner's alone: no bot changes them.
     record community-edit {
         /// `some(none)` clears it.
         system-channel-id: option<option<id>>,
         /// 0-21 600.
         default-slowmode-s: option<u32>,
-        /// `open` or `closed`. Only the owner changes it: a bot's change is `FORBIDDEN`.
-        review-failure: option<string>,
     }
 
     /// `community.get`.
@@ -814,8 +814,8 @@ interface community-settings {
 interface access {
     use types.{id, host-error, permissions};
 
-    /// Member `member-id`'s permissions in channel `channel-id` (a channel the bot can see),
-    /// or community-wide with `none`. Capability `members` for members the bot has not seen.
+    /// Member `member-id`'s permissions in channel `channel-id` (a channel the bot can see,
+    /// `NOT_FOUND` otherwise), or community-wide with `none`. Capability `members`.
     permissions-of: func(member-id: id, channel-id: option<id>) -> result<permissions, host-error>;
     /// The bot's own.
     my-permissions: func(channel-id: option<id>) -> result<permissions, host-error>;

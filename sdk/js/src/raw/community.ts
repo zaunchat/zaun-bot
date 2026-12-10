@@ -14,8 +14,6 @@ export interface CommunityEdit {
   systemChannelId?: string | null;
   /** 0–21 600 s. */
   defaultSlowmodeS?: number;
-  /** What happens to a post when a review bot fails. Owner only: a bot's change is `FORBIDDEN`. */
-  reviewFailure?: 'open' | 'closed';
 }
 
 /** `community.get` and `community.update` (`MANAGE_COMMUNITY`). */
@@ -23,7 +21,7 @@ export const communitySettings = {
   get(): cs.CommunityInfo {
     return call(() => w.communitySettings.get());
   },
-  /** The name, description and icon are the owner's signed descriptor: no bot changes them. */
+  /** The name, description, icon and `reviewFailure` are the owner's: no bot changes them. */
   edit(edit: CommunityEdit): cs.CommunityInfo {
     return call(() => w.communitySettings.edit({ ...edit, systemChannelId: clearable(edit.systemChannelId) }));
   },

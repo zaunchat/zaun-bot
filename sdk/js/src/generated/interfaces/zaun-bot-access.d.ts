@@ -1,8 +1,8 @@
 /// <reference path="./zaun-bot-types.d.ts" />
 declare module 'zaun:bot/access@1.1.0' {
   /**
-   * Member `member-id`'s permissions in channel `channel-id` (a channel the bot can see),
-   * or community-wide with `none`. Capability `members` for members the bot has not seen.
+   * Member `member-id`'s permissions in channel `channel-id` (a channel the bot can see,
+   * `NOT_FOUND` otherwise), or community-wide with `none`. Capability `members`.
    *
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */

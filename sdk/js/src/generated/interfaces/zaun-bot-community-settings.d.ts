@@ -43,7 +43,8 @@ declare module 'zaun:bot/community-settings@1.1.0' {
   }
   /**
    * What `community.update` changes; `none` leaves a field as it is. The name,
-   * description and icon are the owner's signed descriptor: no bot changes them.
+   * description and icon are the owner's signed descriptor, and `review-failure` is the
+   * owner's alone: no bot changes them.
    */
   export interface CommunityEdit {
     /**
@@ -54,10 +55,6 @@ declare module 'zaun:bot/community-settings@1.1.0' {
      * 0-21 600.
      */
     defaultSlowmodeS?: number,
-    /**
-     * `open` or `closed`. Only the owner changes it: a bot's change is `FORBIDDEN`.
-     */
-    reviewFailure?: string,
   }
   export type Option<T> = { tag: 'none' } | { tag: 'some', val: T };
 }

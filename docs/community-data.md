@@ -30,8 +30,8 @@ a DM with it), as in `history`.
 
 - `attachment.download`, only of a message the bot may read under the history rules, and,
   without `message_content`, only of one that concerns it; `NOT_FOUND` otherwise.
-- The host serves the copy it keeps, checked against the attachment's SHA3-256 before the bot
-  gets it. Since zaun-host 0.7.0 members' uploads are relay-only unless kept: such a file is
+- The host serves the copy it keeps, which it checked against the attachment's size and
+  SHA3-256 when it received it. Since zaun-host 0.7.0 members' uploads are relay-only unless kept: such a file is
   `UNSUPPORTED` with detail `relay_only` (see [Not in 1.1](zaun-bot-1.1.md#not-in-11)).
 
 ## Search (`search::messages`)
@@ -66,8 +66,8 @@ case-insensitive). Both return 1–100 members in id order; `members_with_role` 
 | `access::my_permissions(channel)` | `access.myPermissions(channel?)` | `member.permissions` for the bot |
 
 The permissions the host's engine would check: roles, channel overrides, timeouts and
-lockdowns, in a channel the bot can see or community-wide (`None`). Any bot may ask; a member
-the bot has not seen needs capability `members`. The result is a `u64` / `bigint`: test bits
+lockdowns, in a channel the bot can see or community-wide (`None`). A bot may always ask for
+its own (`my_permissions`); another member's need capability `members`. The result is a `u64` / `bigint`: test bits
 with `Permissions` ([SDK helpers](sdk-helpers.md)).
 
 ## The community's settings (`community-settings`)
@@ -75,14 +75,14 @@ with `Permissions` ([SDK helpers](sdk-helpers.md)).
 | Rust | TypeScript | Command | Needs |
 |---|---|---|---|
 | `community_settings::get()` | `communitySettings.get()` | `community.get` | — |
-| `community_settings::edit(&CommunityEdit)` | `communitySettings.edit({ systemChannelId?, defaultSlowmodeS?, reviewFailure? })` | `community.update` | `MANAGE_COMMUNITY` |
+| `community_settings::edit(&CommunityEdit)` | `communitySettings.edit({ systemChannelId?, defaultSlowmodeS? })` | `community.update` | `MANAGE_COMMUNITY` |
 
 `get` gives the name, description, icon hash, languages, categories and rules (from the
 owner's signed descriptor), the owner, the admitted member count, the system channel, the
 default slowmode and `review-failure` (`open` or `closed`). `edit` changes only the system
-channel (`Some(None)` / `null` clears it) and the default slowmode (0–21 600 s); the WIT also
-takes `review-failure`, but only the owner may change it, so a bot's change is `FORBIDDEN`.
-The name, description and icon are the owner's signed descriptor, and no bot changes them.
+channel (`Some(None)` / `null` clears it) and the default slowmode (0–21 600 s). The name,
+description and icon are the owner's signed descriptor and `review-failure` is the owner's
+setting: no bot changes them.
 
 ## Custom emoji and stickers (`expressions`)
 

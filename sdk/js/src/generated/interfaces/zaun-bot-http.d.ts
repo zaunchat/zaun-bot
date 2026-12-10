@@ -7,7 +7,8 @@ declare module 'zaun:bot/http@1.1.0' {
    * `fetch`, without waiting for the body: for server-sent events, long polls, and bodies
    * larger than `fetch` takes. The same grants, address rules and redirects as `fetch`.
    * At most 4 streams open at once (`transport("too many streams")` past that); a stream
-   * not read for 60 s is closed by the host. Each stream may carry at most 256 MiB.
+   * not read for 60 s is closed by the host. Each stream may carry at most 256 MiB and
+   * last at most an hour.
    *
    * @throws {Error & { payload: HttpError }} The error of the result, as the `payload` of the thrown error.
    */

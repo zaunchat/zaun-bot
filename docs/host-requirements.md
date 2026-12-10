@@ -426,11 +426,11 @@ audits it, as for a member):
   (new).
 - `search.messages` → `message.search`; `NOT_GRANTED` without `message_content`.
 - `community-settings.*` → `community.get` (with `member_count`), `community.update` (system
-  channel and default slowmode; `review_failure` is the owner's, so a bot gets `FORBIDDEN`).
+  channel and default slowmode; `review_failure` stays the owner's).
 - `community.search-members` / `members-with-role` → `member.list` with `query` / `role_id`
   (capability `members`).
-- `access.*` → `member.permissions` (new); capability `members` for members the bot has not
-  seen.
+- `access.*` → `member.permissions` (new); `permissions-of` needs capability `members`,
+  `my-permissions` nothing.
 - `presences.*` → `presence.list` (capability `presence`).
 - `expressions.*` → the snapshot's `expressions`, `expression.upload` then `create`,
   `update`, `delete`.
