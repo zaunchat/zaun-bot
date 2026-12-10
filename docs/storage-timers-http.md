@@ -9,7 +9,22 @@ A private key-value store per bot, kept on the host in its own database (never t
 and limited to the granted bytes.
 
 ```rust
-use zaun_bot::storage;
+use zaun_bot::kv::Store;
+
+let users = Store::new("user");                  // keys "user:…"
+users.set_str("M1", "hello")?;
+let text = users.get_str("M1")?;                 // Option<String>
+let n = users.incr("count", 1)?;                 // a decimal counter
+let keys = users.keys()?;                        // every key, without the prefix
+users.delete("M1")?;
+```
+
+`kv::Store` only prefixes keys and encodes values (JSON too, with the `json` feature: `save`,
+`load`); see [SDK helpers](sdk-helpers.md#storage-and-timers). The low-level calls are
+`zaun_bot::raw::storage`:
+
+```rust
+use zaun_bot::raw::storage;
 
 storage::set("counter", &42u32.to_be_bytes())?;
 let bytes = storage::get("counter")?;            // Option<Vec<u8>>
@@ -34,7 +49,7 @@ community's export bundle, and is deleted when the bot is removed (unless the ow
 Each is one step on the host: no other call of the bot runs between its read and its write.
 They count against `storage_bytes` like `set`.
 
-| Rust (`zaun_bot::storage`) | TypeScript (`client.storage`) | Does |
+| Rust (`zaun_bot::raw::storage`) | TypeScript (`client.storage`) | Does |
 |---|---|---|
 | `increment(key, by)` | `increment(key, by = 1)` | adds `by` (signed 64-bit) to the number at `key` and returns the sum; a missing or expired key counts as 0. The value is decimal text, as `get` returns it; `BAD_REQUEST` when it is not such a number or the sum overflows |
 | `compare_and_set(key, expected, new)` | `compareAndSet(key, expected, value)` | sets `key` to `new` (`None` / `null` deletes it) only when its value is `expected` now (`None` / `null`: absent or expired); returns whether it did |
@@ -62,7 +77,7 @@ sweep included), and keep nothing older than the channel's `retention` allows.
 ## Timers (`timers`)
 
 ```rust
-use zaun_bot::timers;
+use zaun_bot::raw::timers;
 
 let id = timers::after(60_000, "reminder:42")?;  // once, in 60 s
 let tick = timers::every(3_600_000, "hourly")?;  // repeating, ≥ 1 s
@@ -78,9 +93,9 @@ client.timers.cancel(id);
 client.on('timer', ({ id, tag }) => client.log.info('timer', id, tag));
 ```
 
-`Bot::on_timer(id, tag)` (TypeScript: the `timer` event) runs when one fires. Timers do not
-survive an instance restart; store what matters and re-arm timers in `commands()` (TypeScript:
-`client.on('init')`), called at every start.
+`EventHandler::timer(ctx, id, tag)` (TypeScript: the `timer` event) runs when one fires. Timers
+do not survive an instance restart; store what matters and re-arm timers in `start`
+(TypeScript: `client.on('init')`), called at every start.
 
 Both SDKs do this for you, optionally: `kv::Store` / `Store` (namespaced keys, counters, JSON
 values) and `Scheduler` (named timers with a payload, kept in storage and re-armed by
@@ -89,7 +104,7 @@ values) and `Scheduler` (named timers with a payload, kept in storage and re-arm
 ## HTTP (`network`)
 
 ```rust
-use zaun_bot::http::{fetch, Request};
+use zaun_bot::raw::http::{fetch, Request};
 
 let res = fetch(&Request {
     method: "GET".into(),
@@ -115,13 +130,14 @@ const forecast = res.json<{ current?: unknown }>();   // HttpError (kind 'not-gr
   a member's. Owners see the host list on the bot card before granting it.
 - Responses are limited in size and time (`too-large`, `timeout`).
 - Bots have no sockets, so this (and its streamed form below) is the only way out.
+- Rust has no object layer over HTTP: `zaun_bot::raw::http` is the API.
 
 ### Streamed responses (zaun:bot 1.1)
 
 `fetch` waits for the whole body. For server-sent events, long polls and large bodies, open a
 stream and read it in pieces between other work:
 
-| Rust (`zaun_bot::http`) | TypeScript (`client.http`) | Does |
+| Rust (`zaun_bot::raw::http`) | TypeScript (`client.http`) | Does |
 |---|---|---|
 | `fetch_stream(&req)` | `stream(url, init?)` | the request, as `fetch` makes it (the same grants, address rules and redirects); returns the status, headers and a stream id without waiting for the body |
 | `read_stream(id, max_bytes, wait_ms)` | `stream.read({ maxBytes?, waitMs? })` | up to `max_bytes` (1 B to 1 MiB; TS default 64 KiB), waiting at most `wait_ms` (up to 10 000; TS default 10 000). Empty: nothing arrived in that time. `None` / `null`: the body ended and the stream is closed |

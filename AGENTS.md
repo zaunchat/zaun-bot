@@ -11,7 +11,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
 | `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`, `audit`; from 1.1.0 `roles`, `voice-moderation`, `automod`, `invites`, `attachments`, `reactions`, `search`, `community-settings`, `access`, `presences`, `expressions`) and the `bot` world | MIT OR Apache-2.0 |
-| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md`. The object layer: methods on the WIT records (`objects.rs`, `channel_object.rs`, `channel_overrides.rs`, `role_object.rs`), `Community`, `Cache`, `Bot::on_interaction_create`; see `docs/objects.md` | MIT OR Apache-2.0 |
+| `crates/zaun-bot/` | Rust SDK. The API is the object layer: `EventHandler` (`handler/`; every one is a `Bot` through `handler/bridge.rs`), `Context` (`events.rs`), the `Interaction` objects (`interaction/`), methods on the WIT records (`objects.rs`, `channel_object.rs`, `message_object.rs`, `member_object.rs`, `role_*.rs`, `channel_overrides.rs`), `Community` and the managers (`managers/`), the `Create*` builders, `Cache`; see `docs/objects.md`. Routes: `framework` (`Router`, `App`, `Framework: EventHandler`). Helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`; `docs/sdk-helpers.md`). Low level: `raw` (every WIT interface, only there), the `Bot` trait, `InteractionContext`, `bindings` (generated). The SDK's own code reaches the host through `host.rs`: the WIT imports in a component, the fake host of `testing/` natively | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders; the `Client` in `src/client/` (events carrying objects, structures, managers, interaction classes, `Promise`-returning calls; `client.commands` with sub-commands and guards, `client.components`, `client.modals`, `UserError`; `docs/objects.md`); the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`, `guards.ts`, `seen.ts`); `@zaun/bot/raw` (`src/raw.ts`, only there) has every typed wrapper over the host's functions, taking and returning plain records | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
@@ -36,9 +36,15 @@ cargo run -p zbot -- inspect /tmp/ping.zbot
 ```
 
 The examples only build for `wasm32-wasip2`; `zbot` is a native binary. The SDK crate also
-builds natively for its tests (`crates/zaun-bot/tests/`): the bindings' imports are never
-called there, so test the helpers through their seams (`kv::Memory`, `schedule::Timers`,
-`Router::on_error`, `Router::with_clock`), never through a host call. The `json` feature (serde
+builds natively for its tests (`crates/zaun-bot/tests/`). There the SDK's calls go through
+`crate::host` to the fake host in `zaun_bot::testing` (it records each call and answers what
+the test queued), so object methods, managers, interactions and `EventHandler` dispatch are
+tested natively (`tests/fake_host.rs`, `tests/handler.rs`). The `zaun_bot::raw` modules stay
+the real imports and are never called natively; test other helpers through their seams
+(`kv::Memory`, `schedule::Timers`, `Router::on_error`, `Router::with_clock`). Internal code
+calls `crate::host::<interface>`, never `crate::raw` (except `voice`, `audio`, `presence` and
+`timers`, which have no fake yet); a host function the SDK calls needs its fake in
+`src/testing/fake.rs` or `fake_admin.rs`. The `json` feature (serde
 JSON for `kv::Store`) is the SDK's only optional dependency; keep the default build free of
 new dependencies.
 
@@ -137,7 +143,7 @@ must stay one.
 1. **The WIT is the source of truth.** Every SDK is generated from or written against
    `wit/`. Never add a capability to one SDK that the WIT does not define.
 2. **The WIT follows the Zaun specification.** Field names and limits come from §8.13–§8.14
-   (which follow Discord's interaction model). If the spec and the WIT disagree, the spec wins:
+   If the spec and the WIT disagree, the spec wins:
    fix the WIT, and report the discrepancy rather than inventing semantics.
 3. **No recursive types** exist in WIT. Nesting (container → children, command → sub-command
    group → sub-command → options) is spelled out level by level. Keep it that way.
@@ -162,8 +168,11 @@ must stay one.
 
 - A new event type: add a case to `variant event` in `wit/types.wit`, convert it in
   zaun-community's `crates/zaun-bot-runtime/src/convert/in_event.rs` (and re-vendor the WIT
-  there), add a handler with a no-op default to `Bot` (`crates/zaun-bot/src/bot.rs`) and its arm
-  in `events::dispatch`, and list it in `docs/events.md` (with its group).
+  there), add a handler with a no-op default to `EventHandler`
+  (`crates/zaun-bot/src/handler/trait_def.rs`) and its arm in `handler::dispatch_event`, and to
+  the low-level `Bot` (`bot.rs`) and `events::dispatch`; a test in `tests/handler.rs`; the TS
+  `client.on` event; the row in `docs/objects.md`'s side-by-side table; and list it in
+  `docs/events.md` (with its group).
 - Event groups and the capability each needs are defined by the host (zaun-community
   `command::object::bot_events`); keep `docs/events.md` in step with it.
 - DMs: `messages.dm` (open + send) and the `dms` interface; `ctx.dm(..)` on both contexts. A
@@ -177,8 +186,10 @@ Example: `messages.pin(channel-id, message-id)`.
    protocol comes first.
 2. Add the function to the interface in `wit/host.wit`, with a doc comment naming the command.
 3. `cargo build -p zaun-bot --target wasm32-wasip2`. The bindings regenerate; the function is
-   reachable as `zaun_bot::messages::pin`.
-4. If it deserves a helper (a builder, a `Context` method), add it in `crates/zaun-bot/src/`.
+   reachable as `zaun_bot::raw::messages::pin`.
+4. Add the object method where the object owns the call (`message.pin()`, or a manager's), in
+   `crates/zaun-bot/src/`, calling `crate::host::messages::pin`; add its fake to
+   `src/testing/fake.rs` (or `fake_admin.rs`) and a test in `tests/fake_host.rs`.
 4b. TypeScript: `npm run types -w @zaun/bot` regenerates `sdk/js/src/generated/` (commit it; CI
    fails when it is stale), then add the typed wrapper in `sdk/js/src/api.ts` or `sdk/js/src/raw/` and export it from
    `sdk/js/src/raw.ts` (calls go through `call(..)` so errors become `ZaunError`), a mock in `sdk/js/test/mocks/`, and a test. A new

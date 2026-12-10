@@ -1,9 +1,59 @@
 # The object layer
 
-Both SDKs let a bot act on what it holds. A message replies to itself, a member gives itself a
-role, a channel renames itself. In TypeScript this layer is a `Client` whose events carry
-objects, with managers that keep a small cache. In Rust it is methods on the records handlers
-already receive, plus a `Community` handle, a `Cache` and `on_interaction_create`.
+The object style is the API of both SDKs. A bot gets events with objects that act on their
+own: a message replies to itself, a member gives itself a role, a channel sends and reads its
+messages, an interaction answers itself. The community's collections are managers
+(`members`, `channels`, `roles`, `invites`, …). Builders make messages, embeds, buttons,
+selects, modals and commands. The plain host calls are still there, under `raw`, for what the
+objects do not cover.
+
+```rust
+use zaun_bot::prelude::*;
+
+const NEWCOMER: &str = "AAAAAAAAAAAAAAAAAAAAAQ";
+
+#[derive(Default)]
+struct MyBot;
+
+impl EventHandler for MyBot {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        vec![CreateCommand::new("kick", "Kick a member")
+            .option(CreateCommandOption::user("user", "Who").required())
+            .needs(Permissions::KICK_MEMBERS)]
+    }
+
+    fn ready(&mut self, ctx: &Context, ready: Ready) -> Result {
+        ctx.log().info(format!("ready as {}", ready.member_id));
+        Ok(())
+    }
+
+    fn message_create(&mut self, _: &Context, msg: Message) -> Result {
+        if msg.content == "!ping" {
+            msg.reply("pong")?;
+        }
+        Ok(())
+    }
+
+    fn member_add(&mut self, _: &Context, member: Member) -> Result {
+        member.roles().add(NEWCOMER)?;
+        Ok(())
+    }
+
+    fn interaction_create(&mut self, _: &Context, i: Interaction) -> Result {
+        match i {
+            Interaction::Command(cmd) if cmd.name() == "kick" => {
+                cmd.option("user").member()?.kick(Some("bye"))?;
+                cmd.reply(CreateReply::new().content("done").ephemeral(true))?;
+            }
+            Interaction::Button(click) if click.custom_id() == "x" => click.update("clicked")?,
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+export_bot!(MyBot);
+```
 
 ```ts
 import { Client, PermissionFlagsBits, SlashCommandBuilder } from '@zaun/bot';
@@ -34,11 +84,133 @@ client.on('guildMemberAdd', (member) => member.roles.add(newcomerRoleId));
 export default client;
 ```
 
-The lower layers are unchanged: the raw bindings, the typed wrappers (`messages`, `community`,
-…), and the `Bot` framework with its routes and guards ([SDK helpers](sdk-helpers.md)). Use
-whichever fits; they can be mixed in one bot.
+## Rust and TypeScript side by side
 
-## The entry point
+The two SDKs have the same objects, managers and events. Rust names are snake case and its
+builders are `Create*`; TypeScript names are camel case and its builders are `*Builder`.
+
+### Events
+
+| Rust `EventHandler` | TypeScript `client.on(..)` |
+|---|---|
+| `start(ctx, config)`, `config_update(ctx, config)` | `init`, `config` |
+| `ready` | `ready` (also `clientReady`) |
+| `message_create`, `direct_message` (a DM; by default it calls `message_create`) | `messageCreate` (DMs too: `message.channel.isDMBased()`) |
+| `message_update(ctx, old_content, message)`, `message_delete`, `message_delete_bulk` | `messageUpdate(old, new)`, `messageDelete`, `messageDeleteBulk(messages, channel)` |
+| `reaction_add`, `reaction_remove` | `messageReactionAdd(reaction, user)`, `messageReactionRemove(reaction, user)` |
+| `member_add`, `member_update`, `member_remove` | `guildMemberAdd`, `guildMemberUpdate(old, new)`, `guildMemberRemove` |
+| `member_roles_update`, `member_timeout` | `guildMemberUpdate(old, new)` |
+| `ban_add`, `ban_remove` | `guildBanAdd`, `guildBanRemove` |
+| `removed(ctx, reason)` (the bot itself) | `guildDelete(community, reason)` |
+| `channel_create`, `channel_update`, `channel_delete` | `channelCreate`, `channelUpdate(old, new)`, `channelDelete` |
+| `role_create`, `role_update`, `role_delete` | `roleCreate`, `roleUpdate(old, new)`, `roleDelete` |
+| `typing_start` (the whole list) | `typingStart` (once per member typing) |
+| `presence_update` | `presenceUpdate(old, new)` |
+| `community_update` | `guildUpdate(old, community)` |
+| `commands_update` | `commandsUpdate` |
+| `dm_open`, `dm_close` | `dmCreate`, `dmDelete` |
+| `voice_state_update` | `voiceStateUpdate(old, new)` |
+| `invite_create`, `invite_use` | `inviteCreate`, `inviteUse(invite, user)` |
+| `automod_action` (feature `json`) | `autoModerationActionExecution` (and `autoModerationRuleCreate/Update/Delete`) |
+| `raw` | `raw` |
+| `before_event` (every event, first: feed a `Cache`) | — (the client keeps its caches itself) |
+| `interaction_create(ctx, Interaction)`, after the routes | `interactionCreate`, after the routes |
+| `timer(ctx, id, tag)` | `timer({ id, tag })` |
+| `voice_event(ctx, VoiceEvent)` | `voiceEvent`, and `trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`, `queueEnd`, `audioLow`, `audioClose` |
+| `review(ctx, item) -> Verdict` | `client.onReview(handler)` |
+
+### Objects and managers
+
+| Rust | TypeScript |
+|---|---|
+| `ctx: &Context`: `me()`, `community()`, `channel(id)`, `log()`, `send`, `dm`, `is_me`, `mentions_me` | `client`: `user`, `community`, `channels`, `log`, … |
+| `ctx.community()` → `Community` | `client.community` (also `client.guild`) |
+| `.members()`: `fetch`, `list()` (every page), `with_role`, `search`, `kick` | `community.members`: `fetch`, `list`, `fetchWithRole`, `search`, `kick`, `ban`, `unban` |
+| `.channels()`: `get` (a handle), `fetch`, `fetch_all`, `create` | `community.channels` / `client.channels`: `fetch`, `create`, `delete`, `resolve` |
+| `.roles()`: `fetch`, `fetch_all`, `create`, `set_positions` | `community.roles`: `fetch`, `create`, `edit`, `delete`, `setPositions` |
+| `.invites()`: `create`, `fetch`, `uses`, `delete` | `community.invites`: `fetch`, `create`, `delete` |
+| `.emojis()`, `.stickers()`: `fetch_all`, `create`, `edit`, `delete` | `community.emojis`, `community.stickers` |
+| `.bans()`: `create`, `remove` | `community.bans`: `create`, `remove` |
+| `.automod()`: `fetch_all`, `create`, `edit`, `delete` | `community.autoModerationRules` |
+| `member.roles()`: `add`, `remove`, `has`, `ids`; `member.set_roles(&ids)` | `member.roles`: `add`, `remove`, `set`, `has` |
+| `member.kick`, `ban`, `timeout(until)`, `timeout_for(duration)`, `remove_timeout`, `set_nickname`, `send` | `kick`, `ban({ reason, deleteMessageSeconds })`, `disableCommunicationUntil`, `timeout(ms)`, `setNickname`, `send` |
+| `member.voice()`: `channel_id`, `set_mute`, `set_deaf`, `set_channel`, `disconnect` | `member.voice`: `channel`, `setMute`, `setDeaf`, `setChannel`, `disconnect` |
+| `member.permissions_in(channel)`, `member.presence()` | `member.permissionsIn(channel)`, `member.presence` |
+| `channel.send`, `edit`, `set_name`, `set_topic`, `set_slowmode`, `set_locked`, `delete`, overrides | `channel.send`, `edit`, `setName`, `setTopic`, `setRateLimitPerUser`, `setLocked`, `delete`, `permissionOverwrites` |
+| `channel.messages()`: `fetch(id)`, `history(before, limit)`, `pins`, `bulk_delete` | `channel.messages.fetch(id)`, `fetch({ before, limit })`, `fetchPins`, `channel.bulkDelete` |
+| `message.reply`, `edit`, `delete`, `react`, `unreact`, `pin`, `unpin`, `refresh`, `referenced` | `reply`, `edit`, `delete`, `react`, `pin`, `unpin`, `fetch`, `fetchReference` |
+| `message.reactions()`: `users`, `remove`, `remove_emoji`, `remove_all` | `message.reactions`: `resolve(emoji).users.fetch/remove`, `removeAll` |
+| `role.edit`, `set_name`, `set_color`, `set_permissions`, `set_position`, `delete`, `members()` | `role.edit`, `setName`, `setColor`, `setPermissions`, `setPosition`, `delete`, `fetchMembers` |
+
+### Interactions and builders
+
+| Rust | TypeScript |
+|---|---|
+| `Interaction::Command(CommandInteraction)` | `ChatInputCommandInteraction`, `UserContextMenuCommandInteraction`, `MessageContextMenuCommandInteraction` |
+| `Interaction::Button`, `Interaction::Select` (`ComponentInteraction`) | `ButtonInteraction`, the `…SelectMenuInteraction` classes |
+| `Interaction::Modal(ModalInteraction)`, `Interaction::Autocomplete(..)` | `ModalSubmitInteraction`, `AutocompleteInteraction` |
+| `reply`, `defer`, `defer_ephemeral`, `edit_reply`, `delete_reply`, `follow_up` | `reply`, `deferReply`, `editReply`, `deleteReply`, `followUp` |
+| `update`, `defer_update`, `show_modal`, `respond` | `update`, `deferUpdate`, `showModal`, `respond` |
+| `cmd.option("user").member()?`, `.string()`, `.integer()`, `.role()`, `.channel()`, … | `interaction.options.getMember('user')`, `getString`, `getInteger`, `getRole`, `getChannel`, … |
+| `modal.value("body")` | `interaction.fields.getTextInputValue('body')` |
+| `CreateMessage` / `CreateReply` (`content`, `embed`, `row`, `ephemeral(true)`, `reply_to`, `mention_member`, `silent`) | message options objects (`{ content, embeds, components, ephemeral, reply, allowedMentions, flags }`) or a string |
+| `CreateEmbed`, `CreateButton`, `CreateActionRow`, `CreateSelectMenu` | `EmbedBuilder`, `ButtonBuilder`, `ActionRowBuilder`, `StringSelectMenuBuilder` and the other selects |
+| `CreateModal`, `CreateInputText` | `ModalBuilder`, `TextInputBuilder`, `LabelBuilder` |
+| `CreateCommand`, `CreateCommandOption`, `CreateSubCommand`, `CreateSubCommandGroup` | `SlashCommandBuilder`, its option builders, `SlashCommandSubcommandBuilder`, `SlashCommandSubcommandGroupBuilder`, `ContextMenuCommandBuilder` |
+| `Router`: `command`, `on("a b")`, `component`, `modal`, `autocomplete`, with `bot_needs`, `roles`, `cooldown`, `check`; export `App<S>` | `client.commands.add`, `.subcommand('a b')`, `client.components.add`, `client.modals.add`, with `{ botNeeds, roles, cooldown, check }` |
+| `Error` (`?` on a host refusal; `Error::user("…")` or a `&str`) | `UserError`, `ZaunAPIError` |
+| `Permissions`, `Colors` in `text::color` | `Permissions`, `PermissionFlagsBits`, `Colors` |
+
+## Rust
+
+`EventHandler` has one method per event, each with a default that does nothing. Each gets
+`ctx: &Context` (the bot: who it is, its community, its log) and the objects the event is
+about, and returns `Result`:
+
+- `?` works on every call. An error from `interaction_create` answers the invoker
+  ephemerally with its sentence (host refusals in plain words, and logged for the operator);
+  from any other handler it is logged.
+- Calls are synchronous: the host has run the call when the method returns. Methods return
+  `Result<T, HostError>`; in a handler `?` turns that into an `Error`.
+- One handler runs at a time, so `&mut self` state is safe. It lasts as long as the instance;
+  keep what must survive a restart in storage (`kv::Store`).
+- A message's creation or deletion handed over again (after a restart) reaches the handler
+  once.
+- For one handler per command, button or modal, with guards and cooldowns, implement
+  `Framework` and export `App<MyBot>`:
+
+```rust
+impl Framework for MyBot {
+    fn router() -> Router<Self> {
+        Router::new()
+            .command(CreateCommand::new("roll", "Roll a die"), |_, _, cmd: &CommandInteraction| {
+                cmd.reply(format!("🎲 {}", Rng::new().range(1, 6)))?;
+                Ok(())
+            })
+            .cooldown(std::time::Duration::from_secs(3))
+            .component("vote", |_, _, click: &ComponentInteraction, mut args| {
+                click.update(format!("voted {}", args.next().unwrap_or("?")))?;
+                Ok(())
+            })
+    }
+}
+
+export_bot!(App<MyBot>);
+```
+
+Routes run first; what no route takes reaches `interaction_create`.
+
+- An id without its record: `ctx.channel(id)` (a `ChannelHandle`: `send`, `messages()`,
+  `fetch`, `edit`, `delete`, `permissions_for`), `message.channel()`, `interaction.channel()`.
+- A cache: `Cache`, fed in `before_event` (`self.cache.apply(event)`), `remember(member)` from
+  interactions, `prefetch()` for channels and roles.
+- Tests: in a native build the objects call the fake host in `zaun_bot::testing`, which records
+  each call (`testing::calls()`, `call_names()`) and answers what the test queued
+  (`testing::answer("messages.get", Ok::<_, HostError>(message))`).
+
+## TypeScript
+
+### The entry point
 
 There is no `login`. The host starts the bot and gives it its connection. A TypeScript bot
 exports the client:
@@ -48,9 +220,9 @@ export default client;                                   // zbot build takes the
 export const { init, onEvent, … } = client.exports();    // or name them, as before
 ```
 
-`zbot build` accepts either form, for a `Client` or a `Bot`.
+`zbot build` accepts either form.
 
-## Every call is a promise, and it has already run
+### Every call is a promise, and it has already run
 
 A bot's host calls are synchronous. The component model gives the JavaScript engine no async
 imports. The object layer still returns a `Promise` from every call, so `await`, `.then`,
@@ -71,7 +243,7 @@ A handler that throws or rejects is reported to `error` listeners and the log. T
 an ephemeral answer, or a follow-up if the interaction was already answered. A `UserError` shows
 its own words, and a host refusal shows a sentence. Anything else shows "Something went wrong."
 
-## The objects (TypeScript)
+### The objects
 
 | Object | What it has | What it does |
 |---|---|---|
@@ -99,7 +271,7 @@ Message options take `flags` (`MessageFlags.Ephemeral`, `SuppressNotifications`,
 `allowedMentions` and `files` too. `files` uploads each one first, which needs the
 `attachments` capability.
 
-## Events (TypeScript)
+### Events
 
 | `client.on(..)` | Arguments | Group |
 |---|---|---|
@@ -118,42 +290,13 @@ Message options take `flags` (`MessageFlags.Ephemeral`, `SuppressNotifications`,
 | `inviteCreate`, `inviteUse` | `invite`; `(invite, user)` | `invites` |
 | `dmCreate`, `dmDelete`, `commandsUpdate`, `raw` | the channel; the bot id; `{ kind, json }` | `dms`, `commands`, any |
 | `interactionCreate` | `interaction`, after its command's handler | — |
-| `init`, `config`, `timer`, `trackStart`, `trackEnd`, `queueEnd`, `audioLow`, … | as on `Bot` | — |
+| `init`, `config`, `timer`, `trackStart`, `trackEnd`, `queueEnd`, `audioLow`, … | the host's call: the configuration, the timer, the player's event | — |
 
 An "old" object is the cached copy from before the change. When the bot had none, it is a
 partial one with only the id and what the event says. For example, `old.content` of an edit is
 the text before it, when the bot reads the message whole.
 
-## zaun:bot 1.1 in the object layer
-
-These need a host that runs zaun:bot 1.1 (zaun-host 0.10.0); on an older one they reject with
-`UNSUPPORTED`.
-
-| Need | TypeScript | Rust |
-|---|---|---|
-| Roles | `community.roles.create({ name, color, permissions })`, `role.edit({ … })`, `setName`, `setColor(null)`, `setPermissions`, `setPosition`, `delete`, `roles.setPositions([...])` | `community.create_role(&NewRole::named(..))`, `role.edit(&RoleEdit::new()..)`, `set_position`, `delete`, `community.reorder_roles` |
-| Voice moderation | `member.voice.setMute()`, `setDeaf()`, `setChannel(channel)`, `disconnect()` | `member.set_mute`, `set_deaf`, `move_to`, `disconnect` |
-| One message | `channel.messages.fetch(id)`, `message.fetch()` (completes a partial one), `message.fetchReference()` | `channel.message(id)`, `message.refresh()`, `message.referenced()` |
-| Reactions | `message.reactions.resolve('👍').users.fetch()`, `.users.remove(user)`, `reaction.remove()` (every one with that emoji), `message.reactions.removeAll()` | `message.reactors(emoji, after, limit)`, `remove_reaction`, `clear_reactions` |
-| Attachment bytes | `attachment.download()`, `read(offset, length)`, `text()` | `attachment.download(channel)`, `read(..)`, `message.download(&attachment)` |
-| The community | `community.fetch()` (then `name`, `ownerId`, `memberCount`, `rules`; done at `ready`), `community.edit({ systemChannel, defaultRateLimitPerUser })` | `community.info()`, `edit_settings` |
-| Finding members | `community.members.search({ query })`, `role.fetchMembers()`, `members.fetchWithRole(id)` | `community.search_members`, `community.members_with_role(id)` (an iterator) |
-| Permissions | `member.permissions` and `member.permissionsIn(channel)`, `channel.permissionsFor(member)`, `client.user.permissionsIn(channel)`: the host's own answer, owner, overrides and timeouts included. `member.rolePermissions` is the old estimate from cached roles | `member.permissions_in(Some(channel))`, `channel.permissions_for(member)`, `channel.my_permissions()` |
-| Presence | `community.presences.fetch(id)` / `fetch()`, `member.presence` | `member.presence()`, `community.presences()` |
-| Invitations | `community.invites.create({ channel, maxUses, maxAge })` (its `url` is the link: post it only where you mean to), `invites.fetch()`, `invite.fetchUses()`, `invite.delete()` | `community.create_invite`, `invites(after, limit)` |
-| Emoji and stickers | `community.emojis` / `community.stickers`: `fetch()`, `create({ attachment, name, contentType })`, `emoji.edit`, `delete` | `community.expressions()` |
-| AutoMod | `client.on('autoModerationActionExecution', (e) => …)`, `autoModerationRuleCreate/Update/Delete`, `community.autoModerationRules.fetch/create`, `rule.edit/delete` | `event.automod_alert()` in `on_raw` (feature `json`), `community.automod_rules()` |
-| Message search | `community.searchMessages({ content, authorIds, … })` | `community.search_messages(&query)` |
-| Audit by target | `community.fetchAuditLogs({ target })` | `community.audit_query(&query)` |
-| Atomic storage | `client.storage.increment(key)`, `compareAndSet`, `setExpiring`, and `update(key, fn)` / `updateJSON(key, fn)`, which retry the read-change-write until no other write came between | `storage::increment`, `compare_and_set`, `set_expiring` |
-| Streamed HTTP | `const s = client.http.stream(url)`, then `for await (const chunk of s)`, `for await (const line of s.lines())`, `s.text()`, `s.close()` | `http::fetch_stream`, `read_stream`, `close_stream` |
-
-`member.permissions` and `permissionsIn` stay synchronous getters and methods, as the rest of
-the API expects. Each read is a host call, and a refusal throws `ZaunAPIError`. Storage and
-HTTP helpers are synchronous too. A stream's reads wait up to 10 s each for bytes, inside the
-call that reads them.
-
-## Caches
+### Caches
 
 Managers keep what the bot saw. Their `fetch` always asks the host.
 
@@ -170,6 +313,35 @@ Managers keep what the bot saw. Their `fetch` always asks the host.
 A cache is only as fresh as the events the manifest asks for. Getters that read it
 (`member.permissions`, `role.members`, `voiceChannel.members`) are estimates. The host is the
 truth and checks every call.
+
+## zaun:bot 1.1 in the object layer
+
+These need a host that runs zaun:bot 1.1 (zaun-host 0.10.0); on an older one they reject with
+`UNSUPPORTED`.
+
+| Need | TypeScript | Rust |
+|---|---|---|
+| Roles | `community.roles.create({ name, color, permissions })`, `role.edit({ … })`, `setName`, `setColor(null)`, `setPermissions`, `setPosition`, `delete`, `roles.setPositions([...])` | `community.roles().create(&NewRole::named(..))`, `role.edit(&RoleEdit::new()..)`, `set_name`, `set_color`, `set_permissions`, `set_position`, `delete`, `community.roles().set_positions(..)` |
+| Voice moderation | `member.voice.setMute()`, `setDeaf()`, `setChannel(channel)`, `disconnect()` | `member.voice().set_mute(true)`, `set_deaf`, `set_channel(id)`, `disconnect()` |
+| One message | `channel.messages.fetch(id)`, `message.fetch()` (completes a partial one), `message.fetchReference()` | `channel.messages().fetch(id)`, `message.refresh()`, `message.referenced()` |
+| Reactions | `message.reactions.resolve('👍').users.fetch()`, `.users.remove(user)`, `reaction.remove()` (every one with that emoji), `message.reactions.removeAll()` | `message.reactions().users(emoji, after, limit)`, `.remove(emoji, member)`, `.remove_emoji(emoji)`, `.remove_all()` |
+| Attachment bytes | `attachment.download()`, `read(offset, length)`, `text()` | `attachment.download(channel)`, `read(..)`, `message.download(&attachment)` |
+| The community | `community.fetch()` (then `name`, `ownerId`, `memberCount`, `rules`; done at `ready`), `community.edit({ systemChannel, defaultRateLimitPerUser })` | `community.info()`, `edit_settings` |
+| Finding members | `community.members.search({ query })`, `role.fetchMembers()`, `members.fetchWithRole(id)` | `community.members().search(prefix, limit)`, `community.members().with_role(id)` and `role.members()` (iterators) |
+| Permissions | `member.permissions` and `member.permissionsIn(channel)`, `channel.permissionsFor(member)`, `client.user.permissionsIn(channel)`: the host's own answer, owner, overrides and timeouts included. `member.rolePermissions` is the old estimate from cached roles | `member.permissions_in(Some(channel))`, `channel.permissions_for(member)`, `channel.my_permissions()` |
+| Presence | `community.presences.fetch(id)` / `fetch()`, `member.presence` | `member.presence()`, `community.presences()` |
+| Invitations | `community.invites.create({ channel, maxUses, maxAge })` (its `url` is the link: post it only where you mean to), `invites.fetch()`, `invite.fetchUses()`, `invite.delete()` | `community.invites().create(..)`, `.fetch(after, limit)`, `.uses(id, ..)`, `.delete(id)` |
+| Emoji and stickers | `community.emojis` / `community.stickers`: `fetch()`, `create({ attachment, name, contentType })`, `emoji.edit`, `delete` | `community.emojis()` / `community.stickers()`: `fetch_all`, `create`, `edit`, `delete` |
+| AutoMod | `client.on('autoModerationActionExecution', (e) => …)`, `autoModerationRuleCreate/Update/Delete`, `community.autoModerationRules.fetch/create`, `rule.edit/delete` | `EventHandler::automod_action` (feature `json`), `community.automod()`: `fetch_all`, `create`, `edit`, `delete` |
+| Message search | `community.searchMessages({ content, authorIds, … })` | `community.search_messages(&query)` |
+| Audit by target | `community.fetchAuditLogs({ target })` | `community.audit_query(&query)` |
+| Atomic storage | `client.storage.increment(key)`, `compareAndSet`, `setExpiring`, and `update(key, fn)` / `updateJSON(key, fn)`, which retry the read-change-write until no other write came between | `raw::storage::increment`, `compare_and_set`, `set_expiring` (and `kv::Store`) |
+| Streamed HTTP | `const s = client.http.stream(url)`, then `for await (const chunk of s)`, `for await (const line of s.lines())`, `s.text()`, `s.close()` | `raw::http::fetch_stream`, `read_stream`, `close_stream` |
+
+`member.permissions` and `permissionsIn` stay synchronous getters and methods, as the rest of
+the API expects. Each read is a host call, and a refusal throws `ZaunAPIError`. Storage and
+HTTP helpers are synchronous too. A stream's reads wait up to 10 s each for bytes, inside the
+call that reads them.
 
 ## How Zaun differs, and why
 
@@ -198,66 +370,21 @@ truth and checks every call.
 - **`bulkDelete` takes messages of any age.**
 - **Audit entries name their action** (`member.ban`) instead of a number.
 
-## Rust
+## Low level
 
-The Rust layer adds methods to the records handlers receive, and fits the `Bot` trait and the
-`Router`:
+Under the objects are the host's interfaces as plain calls, one module per WIT interface,
+taking and returning the WIT records:
 
-```rust
-impl Bot for Mods {
-    fn on_message_create(&mut self, _: EventContext, message: Message, _: bool) {
-        if message.content == "!ping" {
-            let _ = message.reply("pong");
-        }
-    }
+- **Rust**: `zaun_bot::raw::messages`, `raw::community`, `raw::storage`, `raw::http`,
+  `raw::timers`, `raw::log`, …, and the 1.1 ones (`raw::roles`, `raw::invites`,
+  `raw::reactions`, …). The records are in `zaun_bot::types` (also `raw::types`). The `Bot`
+  trait is the world's exports over those records, with an `InteractionContext` beside each
+  interaction's data; every `EventHandler` is a `Bot`, and a bot may implement `Bot` itself.
+- **TypeScript**: `@zaun/bot/raw` (`messages`, `community`, `storage`, `http`, `timers`, `log`,
+  `voice`, `audio`, `presence`, `roles`, …), throwing synchronously and returning plain
+  records. Nothing of it is exported from `@zaun/bot` itself.
 
-    fn on_interaction_create(&mut self, ctx: Context, interaction: InteractionData) {
-        let _ = match interaction {
-            InteractionData::Command(c) if c.name == "kick" => match c.member("user") {
-                Some(m) => m.kick(Some("bye")).and_then(|()| ctx.reply_ephemeral("done")),
-                None => ctx.reply_ephemeral("Who?"),
-            },
-            InteractionData::Component(c) if c.custom_id == "x" => ctx.update_message("clicked"),
-            _ => Ok(None),
-        };
-    }
+A bot that only uses 1.0 calls still runs on a 1.0 host: `zbot pack` writes the oldest world
+that has every function the bot imports, objects or raw.
 
-    fn on_member_join(&mut self, _: EventContext, member: Member) {
-        let _ = member.add_role(NEWCOMER);
-    }
-}
-```
-
-| Need | Rust |
-|---|---|
-| Every interaction in one place | `Bot::on_interaction_create(ctx, InteractionData)`. By default it calls `on_command`, `on_component` and `on_modal`. Under `App`, the router goes first and the rest reach it. |
-| A message | `message.reply`, `edit`, `delete`, `react`, `unreact`, `pin`, `unpin` |
-| A member | `member.send`, `kick`, `ban`, `timeout`, `timeout_for(Duration)`, `remove_timeout`, `set_display_name`, `add_role`, `remove_role`, `set_roles`, `has_role`, `roles_in(&roles)`, `top_role(&roles)`, `permissions(&roles)`, `mention` |
-| A role | `role.permission_set()`, `is_everyone`, `is_managed`, `hex_color`, `compare_position`, `mention` |
-| A channel | `channel.kind()` (`ChannelKind`), `mention`, `send`, `history`, `pins`, `bulk_delete`, `edit`, `set_name`, `set_topic`, `set_parent`, `set_slowmode`, `set_locked`, `sync_with_parent`, `delete` |
-| Overrides | `channel.overrides()`, `set_override`, `edit_override(target, OverrideEdit::new().allow(..).deny(..).inherit(..))`, `remove_override` |
-| The community | `ctx.community()` → `Community`: `member`, `members()` (an iterator over every page), `channel`, `channels`, `role`, `roles`, `create_channel`, `kick`, `ban`, `unban`, `audit_log` |
-| A cache | `Cache`: feed it with `cache.apply(&event)` in `on_event`, and `remember(member)` from interactions. Members are bounded; `prefetch()` reads channels and roles. |
-
-Rust calls return `Result<_, HostError>` and need no context argument: the host knows which
-bot is calling. `?` turns a `HostError` into the router's `BotError`, with the same sentences as
-TypeScript.
-
-## Raw wrappers
-
-The wrappers the object layer is built on, one object per WIT interface (`messages`, `roles`,
-`voiceModeration`, …), take and return plain records and throw synchronously. They come from
-`@zaun/bot/raw`, or from `@zaun/bot` as the namespace `raw` (`raw.roles.create(..)`). The 1.0
-ones (`messages`, `community`, `storage`, `http`, …) are also exported from `@zaun/bot` itself,
-as before. The 1.1 ones (`roles`, `invites`, `presences`, `reactions`, `attachments`, `search`,
-`access`, `expressions`, `automod`, `communitySettings`, `voiceModeration`) are not: their
-lowercase names would sit next to the object layer's `community.roles`, `community.invites`, …,
-which do the same calls. No released version exported them from the root.
-
-## Names that moved
-
-The object layer took a few names from the earlier `Bot` objects. Code that uses `Bot` keeps
-working. If it names those types, import them from `@zaun/bot/classic`. That module exports
-everything `@zaun/bot` does, with the earlier `Message`, interaction classes (`Interaction`,
-`ChatInputCommandInteraction`, …) and `VoiceState` (the player's state). From `@zaun/bot`,
-the earlier `Message` is also exported as `BotMessage` and the player's state as `PlayerState`.
+Upgrading from 0.7: see [Upgrading to 0.8](upgrading-0.8.md).

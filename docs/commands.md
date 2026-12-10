@@ -1,16 +1,18 @@
 # Application commands
 
-Three kinds, with Discord's type numbers:
+Three kinds, each with its type number:
 
 | Kind | `type` | Shown as | Builder |
 |---|---|---|---|
-| Slash command | 1 `CHAT_INPUT` | `/name options…` in the composer | `SlashCommand::new(name, description)` |
-| User command | 2 `USER` | Apps → name on a member | `SlashCommand::user(name)` |
-| Message command | 3 `MESSAGE` | Apps → name on a message | `SlashCommand::message(name)` |
+| Slash command | 1 `CHAT_INPUT` | `/name options…` in the composer | `CreateCommand::new(name, description)` |
+| User command | 2 `USER` | Apps → name on a member | `CreateCommand::user(name)` |
+| Message command | 3 `MESSAGE` | Apps → name on a message | `CreateCommand::message(name)` |
 
-Return them from `Bot::commands`; the runtime registers them when the bot starts
-(`command.set`, a bulk overwrite: commands keep their id when their name stays). To change them
-at run time call `zaun_bot::commands::set`.
+Return them from `EventHandler::commands`; the runtime registers them when the bot starts
+(`command.set`, a bulk overwrite: commands keep their id when their name stays). With routes,
+`Router::command(definition, handler)` registers the definition too. To change them at run
+time call the low-level `zaun_bot::raw::commands::set` (it takes the built records:
+`CreateCommand::build()`).
 
 ## Options
 
@@ -39,14 +41,13 @@ options. A bot never receives an integer out of range or a missing required opti
 use zaun_bot::prelude::*;
 use zaun_bot::types::OptionKind;
 
-SlashCommand::new("remind", "Reminders")
+CreateCommand::new("remind", "Reminders")
     .sub_command(
-        SubCommand::new("add", "Add a reminder")
-            .option(CommandOptionBuilder::string("what", "What to remind").required())
-            .option(CommandOptionBuilder::integer("minutes", "In how many minutes").required().range(1.0, 1440.0)),
+        CreateSubCommand::new("add", "Add a reminder")
+            .option(CreateCommandOption::string("what", "What to remind").required())
+            .option(CreateCommandOption::integer("minutes", "In how many minutes").required().range(1.0, 1440.0)),
     )
-    .sub_command(SubCommand::new("list", "Your reminders"))
-    .build();
+    .sub_command(CreateSubCommand::new("list", "Your reminders"));
 ```
 
 TypeScript:
@@ -59,14 +60,19 @@ new SlashCommandBuilder().setName('remind').setDescription('Reminders')
   .addSubcommand((s) => s.setName('list').setDescription('Your reminders'));
 ```
 
-Read values with the [`Options`](../crates/zaun-bot/src/options.rs) trait:
-`cmd.str("what")`, `cmd.int("minutes")`, `cmd.bool(..)`.
+Read values on the [`CommandInteraction`](../crates/zaun-bot/src/interaction/command.rs):
+`cmd.option("what").string()?`, `cmd.option("minutes").integer()?`, `.boolean()`, `.number()`,
+`.member()`, `.role()`, `.channel()`, `.attachment()`, `.id()`. Each fails with a sentence the
+invoker sees ("Missing option `what`.") when the option is absent or of another kind; `.ok()`
+makes an optional one an `Option`. `cmd.get::<i64>("minutes")` reads a typed value or `None`,
+and `cmd.sub_command()` / `cmd.path()` (`"remind add"`) tell which sub-command was used.
 
 ## Who can use a command
 
 - Members need `USE_APPLICATION_COMMANDS` (on `@everyone` by default) and `VIEW_CHANNEL`.
-- `default_member_permissions(bits)` additionally requires those bits in the channel;
-  `default_member_permissions(0)` makes a command owner-only.
+- `default_member_permissions(bits)` (Rust also `.needs(Permissions)`) additionally requires
+  those bits in the channel; `default_member_permissions(0)` (`.owner_only()`) makes a command
+  owner-only.
 - Clients list commands of enabled bots with `command.list` and show the bot's name beside
   each, since two bots may register the same name.
 

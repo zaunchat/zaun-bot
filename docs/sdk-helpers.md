@@ -17,10 +17,10 @@ tickets, welcome) each wrote by hand:
 - restart-safe reminder timers
 - custom-id splitting
 - `match cmd.sub_command`
-- about a hundred `let _ = ctx.reply_ephemeral(...)` lines
+- about a hundred lines answering errors to the invoker by hand
 
 None of this adds anything to the WIT. Every helper is built on the WIT types the bot already
-receives (`u64` permissions, `CommandData`, `Context`, `storage`, `timers`), so it works the same
+receives (`u64` permissions, command data, the interaction context, `storage`, `timers`), so it works the same
 on any world. Under the 1.x worlds (ADR-0021) the WIT only grows, so these helpers keep working
 there.
 
@@ -39,9 +39,9 @@ there.
 | Storage | `kv::Store` (namespaces, counters; JSON with the `json` feature) | `Store` |
 | Persistent timers | `Scheduler` (`schedule` module) | `Scheduler` |
 | Pages | `Pages` | `Pages` |
-| Option kinds | `CommandOptionBuilder::{boolean, number, channel, role, mentionable, attachment, min, max, int_choice, channel_types}` | (already in the discord.js-style builders) |
-| Typed option reads | `cmd.get::<T>()`, `cmd.require::<T>()?`, `cmd.member/role/channel/attachment()`, `cmd.path()`, `modal.value()` | `i.options.get…` (already) |
-| Framework | `framework::{Router, App, Framework, BotError}` | `Client`: `client.commands`, `.components`, `.modals`, guards and `UserError` |
+| Option kinds | `CreateCommandOption::{boolean, number, channel, role, mentionable, attachment, min, max, int_choice, channel_types}` | (already in the option builders) |
+| Typed option reads | `cmd.get::<T>(name)`, `cmd.option(name).string()?` / `integer()?` / `member()?` / `role()?` / `channel()?` / `attachment()?`, `cmd.path()`, `form.value(id)` | `i.options.get…` (already) |
+| Framework | `framework::{Router, App, Framework}`, `Error` | `Client`: `client.commands`, `.components`, `.modals`, guards and `UserError` |
 
 The permission table matches `zaun-community-protocol`'s `bits.rs` bit for bit, including
 `KEEP_FILES` (28), `PIN_MESSAGES` (29), `MANAGE_BOTS` (30) and the voice and media bits (32–38).
@@ -53,10 +53,11 @@ Both SDKs test their tables against a copy of it.
 use zaun_bot::Permissions as P;
 
 let needed = P::BAN_MEMBERS | P::MANAGE_MESSAGES;
-if !ctx.bot_has(needed) {
-    let _ = ctx.reply_ephemeral(format!("I need {} here.", ctx.bot_permissions().missing(needed).describe()));
+let mine = cmd.app_permissions();                                  // the bot's, in this channel
+if !mine.contains(needed) {
+    return Err(format!("I need {} here.", mine.missing(needed).describe()).into());
 }
-SlashCommand::new("ban", "Ban a member").needs(P::BAN_MEMBERS);    // the host enforces it
+CreateCommand::new("ban", "Ban a member").needs(P::BAN_MEMBERS);   // the host enforces it
 "MANAGE_MESSAGES | BAN_MEMBERS".parse::<P>()?;                     // or "262400", "0x40100"
 item.author_permission_set().contains(P::MANAGE_MESSAGES);         // review
 ```
@@ -69,7 +70,7 @@ p.has('MANAGE_MESSAGES'); p.missing(PermissionFlagsBits.PinMessages); String(p);
 `Display` and `toString()` print protocol names (`BAN_MEMBERS | MANAGE_MESSAGES`). `{:#}` and
 `toJSON()` print the decimal string used on the wire. Unknown bits from a newer host are kept.
 
-A bot sees the real value in only two places: `app_permissions` (the bot's own, in the channel)
+A bot sees the real value in only two places: `app_permissions()` (the bot's own, in the channel)
 and a review item's `author_permissions`. An interaction does not carry the invoker's
 permissions. `Permissions::from_roles` / `Permissions.fromRoles` work out what a member's roles
 grant at community level (`ADMINISTRATOR` included, and it never implies `MANAGE_BOTS`), but
@@ -81,30 +82,30 @@ show or pre-check. To restrict a command, use `needs` (Rust) or `setDefaultMembe
 
 ### Rust
 
-Rust bots opt in with `App`. The bot implements `Bot` as before (for events, timers and review)
-and also `Framework`, which builds a `Router`. Then it exports `App<Self>`:
+Rust bots opt in with `App`. The bot implements `EventHandler` as before (for events, timers
+and review) and also `Framework`, which builds a `Router`. Then it exports `App<Self>`:
 
 ```rust
 impl Framework for Polls {
     fn router() -> Router<Self> {
         Router::new()
-            .command(SlashCommand::new("poll", "Start a poll").option(question), Self::start)
+            .command(CreateCommand::new("poll", "Start a poll").option(question), Self::start)
             .cooldown(Duration::from_secs(10))             // guards apply to the route just added
-            .define(SlashCommand::new("tickets", "…").sub_command(open).sub_command(close))
+            .define(CreateCommand::new("tickets", "…").sub_command(open).sub_command(close))
             .on("tickets open", Self::open)                // one handler per sub-command path
             .on("tickets", Self::other)                    // the longest matching path wins
             .bot_needs(Permissions::MANAGE_CHANNELS)
             .component("vote", Self::vote)                 // custom ids "vote" and "vote:…"
             .modal("form", Self::form)
-            .autocomplete("tickets", |_, _, cmd| suggest(typed(cmd), topics()))
+            .autocomplete("tickets", |_, _, a| suggest(a.query(), topics()))
     }
 }
 
 impl Polls {
-    fn vote(&mut self, ctx: &Context, _: &ComponentData, mut args: Args<'_>) -> HandlerResult {
+    fn vote(&mut self, _: &Context, click: &ComponentInteraction, mut args: Args<'_>) -> Result {
         let poll: Poll = store().load(args.next().ok_or("Broken button.")?)?.ok_or("This poll is gone.")?;
         ensure(!poll.closed, "This poll is closed.")?;
-        ctx.update_message(render(&poll))?;          // a HostError becomes a sentence
+        click.update(render(&poll))?;                // a HostError becomes a sentence
         Ok(())
     }
 }
@@ -112,12 +113,16 @@ impl Polls {
 export_bot!(App<Polls>);
 ```
 
-- **Handlers** have the signature `fn(&mut S, &Context, &Data) -> HandlerResult`. Components and
-  modals also get the custom id's `Args`. A closure works too.
-- **Errors.** When a handler returns `Err(BotError)`, the invoker gets an ephemeral answer, or a
+- **Handlers** take the bot, its `Context` and the interaction object:
+  `fn(&mut S, &Context, &CommandInteraction) -> Result` for commands and sub-commands;
+  components (`&ComponentInteraction`) and modals (`&ModalInteraction`) also get the custom id's
+  `Args`; an autocomplete route (`&AutocompleteInteraction`) returns its `Vec<Choice>`. A
+  closure works too. `suggest`, `ensure` and `Args` come from `zaun_bot::framework` and
+  `zaun_bot::custom_id`.
+- **Errors.** When a handler returns `Err(Error)`, the invoker gets an ephemeral answer, or a
   follow-up if the interaction was already answered. Host errors also go to the bot's log.
   `?` converts the error types a bot meets:
-  - `&str` and `String` (written to the member as they are)
+  - `&str` and `String` (written to the member as they are; `Error::user(..)` too)
   - `HostError` (a sentence for each common code: `FORBIDDEN`, `NOT_GRANTED`, `NOT_FOUND`,
     `RATE_LIMITED`, …)
   - `DurationError`
@@ -127,26 +132,28 @@ export_bot!(App<Polls>);
   - `bot_needs(P)` checks `app_permissions`
   - `roles([..])` lets in members holding any of these roles
   - `cooldown(d)` limits each member to one use per period
-  - `check(fn)` runs a custom test
+  - `check(fn)` runs a custom test on the `InteractionContext`
 
-  For the invoker's own permissions, use `SlashCommand::needs`, which the host enforces.
+  For the invoker's own permissions, use `CreateCommand::needs`, which the host enforces.
 - **Fall-through.** An interaction that no route takes, and every event, timer, voice event and
-  review, reaches the bot's own `Bot` handlers. A bot can also keep its own `Bot` impl and call
-  `router.dispatch_command(..)` / `dispatch_component(..)` itself.
-- **Once per message.** `App` hands a message's creation (`on_message_create`) and its
-  deletion (`on_message_delete`) to the bot once, even if the host delivers the event again
+  review, reaches the bot's own `EventHandler` handlers (`interaction_create` for the
+  interactions). A bot can also keep its own `EventHandler` and call
+  `router.dispatch(&mut state, ctx, interaction)` itself: it gives the interaction back when no
+  route takes it.
+- **Once per message.** `App` hands a message's creation (`message_create`) and its
+  deletion (`message_delete`) to the bot once, even if the host delivers the event again
   (zaun-host 0.9.0 and older replayed every channel's history to bots on each restart). It
   remembers the last 64 such events under the storage key `zaun-bot:seen` (about 1.5 KB of
   `storage_bytes`), or only in memory without storage. Edits, reactions and member events can
-  really happen twice and always pass. A bot with its own `Bot` impl can use
-  `framework::Seen` the same way. In TypeScript the `Client` does the same (`Seen`, same key and
-  format; `client.seen`).
+  really happen twice and always pass. A bare `EventHandler` gets the same, and a low-level
+  `Bot` can use `framework::Seen` the same way. In TypeScript the `Client` does the same
+  (`Seen`, same key and format; `client.seen`).
 - **Typed options:**
   - `cmd.get::<u32>("n")` returns `None` if the option is absent, of another kind or out of range.
-  - `cmd.require::<String>("q")?` gives a "Missing option" error.
-  - `Duration` reads a typed text like `"1h30m"`.
-  - `cmd.channel("where")` returns the resolved `Channel` with its name.
-  - `modal.value("category")` covers selects as well as text inputs.
+  - `cmd.option("q").string()?` gives a "Missing option" error; `.ok()` makes it optional.
+  - `Duration` reads a typed text like `"1h30m"` (`cmd.get::<Duration>("in")`).
+  - `cmd.option("where").channel()?` returns the resolved `Channel` with its name.
+  - `form.value("category")` covers selects as well as text inputs.
 
 ### TypeScript
 
@@ -188,15 +195,28 @@ let all = polls.keys()?;                                 // follows list_keys pa
 - `schedule(name, delay, payload)` fires once.
 - `repeat(name, every, payload)` fires until cancelled.
 - `cancel(name)`.
-- `restore()` re-arms everything at start (call it in `on_start` / `client.on('init')`). Timers
+- `restore()` re-arms everything at start (call it in `start` / `client.on('init')`). Timers
   that came due while the bot was down fire right away.
-- `fired(id, tag)` in `on_timer` returns the name and payload, or `None` for timers it does not
+- `fired(id, tag)` in `timer` returns the name and payload, or `None` for timers it does not
   own. A replaced timer's stale firing also returns `None`.
 
 The scheduler needs the `timers` and `storage_bytes` capabilities.
 
 For native tests, use `kv::Memory` / `MemoryStorage` and the `Timers` / `TimerBackend` traits.
 With them a bot's storage and timer logic runs under `cargo test` / `node --test` without a host.
+
+In a native Rust build the objects themselves (`message.reply`, `member.kick`,
+`cmd.reply`, the managers) call a fake host, `zaun_bot::testing`, instead of panicking: it
+records each call, and a test queues answers. `zaun_bot::raw` stays the real imports.
+
+```rust
+use zaun_bot::testing;
+
+testing::reset();
+testing::answer("messages.send", Ok::<_, HostError>("M2".to_owned()));
+assert_eq!(message.reply("pong")?, "M2");
+assert_eq!(testing::call_names(), ["messages.send"]);   // or testing::calls() with the arguments
+```
 
 ## How an official bot would shrink
 
@@ -206,30 +226,41 @@ a 60-line duration parser and its `say`, and a `timer.rs` that looks the tag up,
 message and deletes the record. With the helpers it becomes:
 
 ```rust
+use zaun_bot::prelude::*;
+use zaun_bot::{Scheduler, duration, time};
+
 #[derive(Default)]
 struct Reminders { timers: Scheduler }
 
-impl Bot for Reminders {
-    fn on_start(&mut self, _: &Config) { let _ = self.timers.restore(); }
-    fn on_timer(&mut self, id: u64, tag: String) {
-        if let Some(f) = self.timers.fired(id, &tag) {
-            if let Some((channel, text)) = f.payload.split_once('\n') {
-                let _ = messages::send(channel, &Reply::from(text).build(), None);
-            }
+impl EventHandler for Reminders {
+    fn start(&mut self, _: &Context, _: &Config) -> Result {
+        self.timers.restore()?;
+        Ok(())
+    }
+    fn timer(&mut self, ctx: &Context, id: u64, tag: String) -> Result {
+        if let Some(f) = self.timers.fired(id, &tag)
+            && let Some((channel, text)) = f.payload.split_once('\n')
+        {
+            ctx.channel(channel).send(text)?;
         }
+        Ok(())
     }
 }
 
 impl Framework for Reminders {
     fn router() -> Router<Self> {
-        Router::new().command(remind_def(), |s: &mut Self, ctx: &Context, cmd: &CommandData| {
-            let d = duration::parse_within(cmd.require::<String>("in")?.as_str(), secs(10), days(365))?;
-            s.timers.schedule(&format!("r:{}", ctx.id), d, &format!("{}\n{}", ctx.channel_id, cmd.require::<String>("text")?))?;
-            ctx.reply_ephemeral(format!("I'll remind you {}.", time::until(time::after(d), time::now_ms())))?;
+        Router::new().command(remind_def(), |s: &mut Self, _: &Context, cmd: &CommandInteraction| {
+            let d = duration::parse_within(cmd.option("in").string()?, secs(10), days(365))?;
+            let text = cmd.option("text").string()?;
+            s.timers.schedule(&format!("r:{}", cmd.id()), d, &format!("{}\n{text}", cmd.channel_id()))?;
+            let when = time::until(time::after(d), time::now_ms());
+            cmd.reply(CreateReply::new().content(format!("I'll remind you {when}.")).ephemeral(true))?;
             Ok(())
         })
     }
 }
+
+export_bot!(App<Reminders>);
 ```
 
 Other bots would gain like this:

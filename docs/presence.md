@@ -22,11 +22,13 @@ export default client;
 Rust:
 
 ```rust
-use zaun_bot::presence::{self, Activity, Status};
+use zaun_bot::prelude::*;
+use zaun_bot::presence;
 
-impl Bot for Dj {
-    fn on_start(&mut self, _: &Config) {
+impl EventHandler for Dj {
+    fn start(&mut self, _: &Context, _: &Config) -> Result {
         presence::set(Status::Online, Activity::listening("lofi radio").state("ChilledCow"));
+        Ok(())
     }
 }
 ```
@@ -43,8 +45,8 @@ impl Bot for Dj {
 Add `setDetails` / `.details(..)` and `setState` / `.state(..)` for second and third lines
 (≤ 128 characters each) and `setStartedAt` / `.started_at(ms)` to show an elapsed time.
 `client.presence.set('online')` / `presence::set(Status::Online, None)` clears the activity.
-Inside a handler, `ctx.set_presence(..)` does the same in Rust; TypeScript's
-`client.user.setPresence(..)` / `setActivity(..)` take discord.js's arguments.
+`presence::set` works in any handler (`Status` and `Activity` are in the prelude); TypeScript's
+`client.user.setPresence(..)` / `setActivity(..)` take the same status and activities.
 
 Statuses: `online`, `idle`, `dnd` (do not disturb) and `invisible` (Rust: `Online`, `Idle`,
 `Dnd`, `Invisible`) (everyone sees the bot as
@@ -81,7 +83,7 @@ emoji is one Unicode emoji.
 Subscribe to the `presence` event group (capability `presence`) and listen for
 `presenceUpdate` (TypeScript: `client.on('presenceUpdate', (oldPresence, presence) => …)`,
 a `Presence` with `userId`, `status` and `activities`) or implement
-`Bot::on_presence_update` (Rust): it gets `{member_id, status, activity}` with the same typed
+`EventHandler::presence_update` (Rust): it gets `{member_id, status, activity}` with the same typed
 activity (`activity.kind`, `activity.name`, …). Invisible members arrive as `offline`.
 
 The music example sets "Listening to <track>" whenever a track starts
@@ -92,10 +94,12 @@ The music example sets "Listening to <track>" whenever a track starts
 Events tell a bot about changes; `presences` reads the current state (`presence.list`,
 capability `presence`, as for the events):
 
-| Rust (`zaun_bot::presences`) | TypeScript | Returns |
+| Rust | TypeScript | Returns |
 |---|---|---|
-| `get(member)` | `client.community.presences.fetch(member)` | that member's presence (`offline` when the host has none) |
-| `list()` | `client.community.presences.fetch()` | every presence the host has; offline members are left out |
+| `member.presence()` | `client.community.presences.fetch(member)` | that member's presence (`offline` when the host has none) |
+| `ctx.community().presences()` | `client.community.presences.fetch()` | every presence the host has; offline members are left out |
+
+The low-level calls are `zaun_bot::raw::presences::get(member_id)` and `list()`.
 
 Each is `{member_id, status, activity}`, as in `presence-updated`; invisible members are
 `offline`. Note the names: `presence` (`client.presence`) sets the bot's own; `presences`
@@ -114,9 +118,10 @@ Clients show the status dot, the activity line ("Listening to …") in the membe
 the bot's card, and the custom status with its emoji. Activities carry no pictures and no links
 except a streaming link, so showing them never makes a client fetch anything.
 
-## Coming from Discord
+## `setPresence` and `setActivity`
 
-`client.user.setPresence({ status, activities: [{ name, type }] })` and
-`setActivity("…", { type: ActivityType.Listening })` work as they are, or map to `client.presence.set` (Rust: `presence::set`). Discord's custom
-status (`ActivityType.Custom` with `state`) is `Activity.custom(..)` for a live one, or
-`client.presence.setStatusText` (Rust: `presence::set_status_text`) for one the host keeps.
+In TypeScript, `client.user.setPresence({ status, activities: [{ name, type }] })` and
+`setActivity("…", { type: ActivityType.Listening })` do what `client.presence.set` does (Rust:
+`presence::set`). A custom-status activity (`ActivityType.Custom` with `state`) is
+`Activity.custom(..)` for a live one, or `client.presence.setStatusText` (Rust:
+`presence::set_status_text`) for one the host keeps.

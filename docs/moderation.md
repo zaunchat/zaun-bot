@@ -58,7 +58,7 @@ All four are `voice.moderate`, audited as such, and need the bot above the membe
 | `automod::delete(id)` | `automod.delete(id)` | `automod.rules.delete` |
 
 - All need `MANAGE_COMMUNITY`. At most **10 rules** (`CONFLICT`, `limit_reached`).
-- Triggers: `keyword` (words with Discord's `*` wildcards, regular expressions in the host's
+- Triggers: `keyword` (words with `*` wildcards, regular expressions in the host's
   linear-time dialect, `allow` exceptions), `mention-spam` (more than 1–50 unique mentions),
   `links` (every link, or links to listed domains and their subdomains, minus `allow`) and
   `member-profile` (display names and custom status text). An edit keeps the trigger's kind.

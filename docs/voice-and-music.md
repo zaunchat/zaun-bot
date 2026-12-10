@@ -98,7 +98,7 @@ for chunk in opus_packets.chunks(25) {            // 25 × 20 ms = 0.5 s per cal
         match Voice::push_opus(chunk) {
             Ok(_buffered_ms) => break,
             Err(e) if e.code == "BUSY" => { /* try again on the next timer */ break }
-            Err(e) => return Err(e),
+            Err(e) => return Err(e.into()),
         }
     }
 }
@@ -111,18 +111,22 @@ TypeScript: `client.voice.play({ pushed: true, title: 'Announcement' })`, then
 
 ## Joining the caller
 
-Every member record says which voice channel the member is in (`voice_channel` in Rust,
-`member.voice.channelId` in TypeScript), if the bot can see that channel. For an interaction's invoker
-it is always filled, so `/play` can follow the caller instead of asking for `/join`:
+Every member record says which voice channel the member is in (`member.voice().channel_id()`
+in Rust, `member.voice.channelId` in TypeScript), if the bot can see that channel. For an
+interaction's invoker it is always filled, so `/play` can follow the caller instead of asking
+for `/join`:
 
 ```rust
 if Voice::state().channel.is_none() {
-    match &ctx.member.voice_channel {
-        Some(channel) => Voice::join(channel)?,
-        None => return note(&ctx, "Join a voice channel first."),
-    }
+    let Some(channel) = cmd.member().voice().channel_id() else {
+        return Err("Join a voice channel first.".into());   // answered ephemerally
+    };
+    Voice::join(channel)?;
 }
 ```
+
+`member.voice()` also moderates other members in voice (zaun:bot 1.1): `set_mute`,
+`set_deaf`, `set_channel`, `disconnect`.
 
 ```ts
 if (!client.voice.state().channel) {
@@ -172,7 +176,7 @@ past the end, the track ends.
 
 ```rust
 match Voice::set_volume(150) {                           // 0-200 %, 100 on join
-    Err(e) if e.is_unsupported() => note(&ctx, "This host can't change the volume yet."),
+    Err(e) if e.is_unsupported() => note(cmd, "This host can't change the volume yet."),
     other => { /* ... */ }
 }
 ```
@@ -247,7 +251,7 @@ client.audio.close();                                 // drains first; close(fal
 
 ## Events
 
-Implement `Bot::on_voice_event` (Rust), or listen in TypeScript (`client.on(…)`) to `voiceEvent` (every one) or
+Implement `EventHandler::voice_event(ctx, event)` (Rust), or listen in TypeScript (`client.on(…)`) to `voiceEvent` (every one) or
 `trackStart`, `trackEnd`, `trackError`, `voiceMemberJoin`, `voiceMemberLeave`, `voiceEnd`,
 `queueEnd`, `audioLow`, `audioClose`:
 

@@ -1,4 +1,4 @@
-# Getting started (Rust)
+# Rust quick start
 
 ## 1. Tools
 
@@ -16,61 +16,118 @@ zbot new weather && cd weather
 This writes `Cargo.toml` (a `cdylib` depending on `zaun-bot`), `src/lib.rs` (a `/ping` bot) and
 `zaun-bot.toml`, the [manifest](manifest.md) that says what the bot asks for.
 
-## 3. Handlers
+## 3. ## 3. Handlers and objects
 
-A bot is a type implementing [`Bot`](../crates/zaun-bot/src/bot.rs), exported once with
-`export_bot!`. Every handler has a no-op default:
-
-| Handler | Called when |
-|---|---|
-| `commands(&Config)` | the bot starts: return the commands to register |
-| `on_command(ctx, CommandData)` | someone used a slash, user or message command |
-| `on_component(ctx, ComponentData)` | someone clicked a button or changed a select on the bot's message |
-| `on_modal(ctx, ModalData)` | someone submitted a modal the bot opened |
-| `on_autocomplete(ctx, CommandData) -> Vec<Choice>` | someone is typing in an `autocomplete` option |
-| `on_ready(ctx, Ready)`, `on_message_create(ctx, Message, is_dm)`, `on_member_join(ctx, Member)`, … | an event the manifest subscribed to ([events](events.md)) |
-| `on_timer(id, tag)` | a timer fired |
+A bot is a type implementing [`EventHandler`](../crates/zaun-bot/src/handler/trait_def.rs),
+exported once with `export_bot!`. There is one method per event; each gets the bot's
+`Context` and the objects the event is about, and those objects act on their own:
 
 ```rust
 use zaun_bot::prelude::*;
-use zaun_bot::types::OptionKind;
+
+const NEWCOMER: &str = "AAAAAAAAAAAAAAAAAAAAAQ"; // a role id
 
 #[derive(Default)]
 struct Weather;
 
-impl Bot for Weather {
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        let city = CommandOptionBuilder::new(OptionKind::String, "city", "Which city")
+impl EventHandler for Weather {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        let city = CreateCommandOption::string("city", "Which city")
             .required()
             .autocomplete();
-        vec![SlashCommand::new("weather", "Today's weather").option(city).build()]
+        vec![CreateCommand::new("weather", "Today's weather").option(city)]
     }
 
-    fn on_autocomplete(&mut self, _: Context, cmd: CommandData) -> Vec<Choice> {
-        let typed = cmd.str("city").unwrap_or_default().to_lowercase();
-        ["Berlin", "Cairo", "Lagos", "Lima"]
-            .into_iter()
-            .filter(|c| c.to_lowercase().starts_with(&typed))
-            .map(|c| text_choice(c, c))
-            .collect()
+    fn ready(&mut self, ctx: &Context, ready: Ready) -> Result {
+        ctx.log().info(format!("up in {}", ready.community_id));
+        Ok(())
     }
 
-    fn on_command(&mut self, ctx: Context, cmd: CommandData) {
-        let city = cmd.str("city").unwrap_or("?");
-        let _ = ctx.reply(EmbedBuilder::new().title(format!("Weather in {city}")).description("☀️ 24 °C"));
+    fn message_create(&mut self, ctx: &Context, msg: Message) -> Result {
+        if msg.content == "!ping" && !ctx.is_me(&msg.author_id) {
+            msg.reply("pong")?;
+        }
+        Ok(())
+    }
+
+    fn member_add(&mut self, _: &Context, member: Member) -> Result {
+        member.roles().add(NEWCOMER)?;
+        Ok(())
+    }
+
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        match interaction {
+            Interaction::Autocomplete(a) => {
+                let typed = a.query().to_lowercase();
+                a.respond(
+                    ["Berlin", "Cairo", "Lagos", "Lima"]
+                        .into_iter()
+                        .filter(|c| c.to_lowercase().starts_with(&typed))
+                        .map(|c| text_choice(c, c))
+                        .collect(),
+                );
+            }
+            Interaction::Command(cmd) if cmd.name() == "weather" => {
+                let city = cmd.option("city").string()?;
+                cmd.reply(
+                    CreateEmbed::new()
+                        .title(format!("Weather in {city}"))
+                        .description("☀️ 24 °C"),
+                )?;
+            }
+            _ => {}
+        }
+        Ok(())
     }
 }
 
 export_bot!(Weather);
 ```
 
-Answer every interaction within **3 seconds**: with a reply, a modal, an update, or
-`ctx.defer(..)` followed later by `ctx.edit_original(..)`. The host defers for you 2.5 s after
-an interaction arrives if the bot has not answered, but slow handlers block the bot's other
-events: one handler runs at a time, so an interaction queued behind one may be deferred before
-its handler starts.
+What to know:
 
-## 4. Build, pack, inspect
+- **Every handler returns `Result`**, so `?` works on every call. A host refusal becomes an
+  `Error` with a plain sentence ("I'm not allowed to do that here."). From
+  `interaction_create`, the invoker sees it ephemerally (and host refusals go to the bot's log);
+  from any other handler it goes to the log.
+- **Calls are synchronous.** The host runs the call before the method returns; there is nothing
+  to await. One handler runs at a time, so `&mut self` state is safe.
+- **The objects**: `Message` (`reply`, `edit`, `delete`, `react`, `pin`, `reactions()`,
+  `channel()`), `Member` (`roles()`, `kick`, `ban`, `timeout_for`, `set_nickname`, `voice()`,
+  `send` for a DM), `Channel` (`send`, `messages()`, `edit`, `delete`), `Role` (`edit`,
+  `set_position`, `delete`), and the interactions (`reply`, `defer`, `edit_reply`,
+  `follow_up`, `update`, `show_modal`, `respond`). The community's collections are managers:
+  `ctx.community().members().fetch(id)?`, `.channels()`, `.roles()`, `.invites()`, `.bans()`.
+- **Builders**: `CreateMessage` / `CreateReply`, `CreateEmbed`, `CreateButton`,
+  `CreateActionRow`, `CreateSelectMenu`, `CreateModal`, `CreateCommand`. A `&str` or `String`
+  works wherever a message goes.
+- **Events** arrive only for what the manifest's `events` asks for ([events](events.md)). A
+  direct message goes to `direct_message`, which by default calls `message_create`.
+- **Routes**: for one handler per command or button with guards and cooldowns, add a `Router`
+  ([SDK helpers](sdk-helpers.md)); routes run first and the rest reaches `interaction_create`.
+
+Answer every interaction within **3 seconds**: with a reply, a modal, an update, or `defer()`
+followed later by `edit_reply(..)`. The host defers for you 2.5 s after an interaction arrives
+if the bot has not answered, but slow handlers block the bot's other events: one handler runs
+at a time, so an interaction queued behind one may be deferred before its handler starts.
+
+## 3b. Testing
+
+In a native build (`cargo test`), the objects call a fake host instead of the host's imports.
+It records each call and answers what the test queued:
+
+```rust
+use zaun_bot::testing;
+
+testing::reset();
+message.reply("pong")?;
+assert_eq!(testing::call_names(), ["messages.send"]);
+```
+
+`testing::answer("messages.get", Ok::<_, HostError>(a_message))` queues an answer. The
+low-level calls in `zaun_bot::raw` are the real imports and cannot run natively.
+
+Build, pack, inspect
 
 ```sh
 zbot build                     # cargo build --release --target wasm32-wasip2

@@ -47,7 +47,7 @@ secret = true                      # never shown; cannot have a default
 `MENTION_EVERYONE`, `BYPASS_SLOWMODE`, `USE_APPLICATION_COMMANDS`, `PIN_MESSAGES`,
 `MANAGE_REPORTS`, `MANAGE_SAFETY`.
 
-`PIN_MESSAGES` (pin and unpin, `zaun:bot@0.6.0`) is its own bit, as on Discord: holding
+`PIN_MESSAGES` (pin and unpin, `zaun:bot@0.6.0`) is its own bit: holding
 `MANAGE_MESSAGES` does not let a bot pin.
 
 Ask for the least you need. Owners see the request in plain words (`zbot inspect` shows the same
@@ -57,8 +57,8 @@ A bot granted `message_content` that keeps what it reads takes on a duty: it dro
 content when the message is deleted, and keeps nothing past the channel's `retention`. The host
 always sends it the deletions for this, retention's included ([events](events.md#asking-for-events)).
 
-Answering an interaction does not need `SEND_MESSAGES`, as on Discord. Posting on its own
-(`messages.send`) does.
+Answering an interaction does not need `SEND_MESSAGES`. Posting on its own
+(`messages.send`: `ctx.send`, `channel.send`, `message.reply`) does.
 
 ## `local_network`: a server next to the host
 
@@ -111,12 +111,13 @@ client.on('config', (config) => client.log.info('now', config.get('media_server'
 ```
 
 ```rust
-impl Bot for Music {
-    fn on_start(&mut self, config: &Config) {
+impl EventHandler for Music {
+    fn start(&mut self, _: &Context, config: &Config) -> Result {
         self.media = config.get("media_server").map(str::to_owned);
+        Ok(())
     }
-    fn on_config(&mut self, config: &Config) {
-        self.on_start(config); // the owner changed a value
+    fn config_update(&mut self, ctx: &Context, config: &Config) -> Result {
+        self.start(ctx, config) // the owner changed a value
     }
 }
 ```

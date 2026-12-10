@@ -19,8 +19,8 @@ Rust:
 use zaun_bot::prelude::*;
 use zaun_bot::review::permissions::MANAGE_MESSAGES;
 
-impl Bot for Filter {
-    fn on_review(&mut self, item: ReviewItem) -> Verdict {
+impl EventHandler for Filter {
+    fn review(&mut self, _: &Context, item: ReviewItem) -> Verdict {
         if item.author_has(MANAGE_MESSAGES) {
             return Verdict::Allow; // let moderators through: your choice, not the host's
         }
@@ -89,7 +89,8 @@ export default client;
 - **Limits.** At most 5 posts per member and 200 per community wait at once; past that the
   `review_failure` setting decides at once.
 - **Order.** A post takes its place in the channel when it is published, not when it was sent.
-- Answer synchronously: `on-review` returns its verdict; it cannot wait for a timer or an
-  interaction. Host calls (storage, HTTP) work but count against the time.
+- Answer synchronously: `on-review` (`EventHandler::review` in Rust) returns its verdict; it
+  cannot wait for a timer or an interaction. Host calls (storage, HTTP) work but count against
+  the time.
 - Bots built for `zaun:bot` 0.1.0 to 0.3.0 cannot ask for `review` (the host refuses the
   package); they keep running as before.

@@ -17,8 +17,8 @@ Write the text, and name the same people in `mentions`:
 
 ```rust
 let text = format!("{} and {} are on duty", mention::member(&a), mention::role(&staff));
-let reply = Reply::from(text).mention_member(a.clone()).mention_role(staff.clone());
-ctx.send(&channel_id, reply)?;
+let message = CreateMessage::from(text).mention_member(a.clone()).mention_role(staff.clone());
+ctx.channel(&channel_id).send(message)?;
 ```
 
 ```ts
@@ -28,10 +28,10 @@ await channel.send({
 });
 ```
 
-discord.js's `allowedMentions: { users, roles, parse }` works too, but notifies nobody by
+TypeScript's `allowedMentions: { users, roles, parse }` works too, but notifies nobody by
 default.
 
-| Rust (`Reply`) | TypeScript (`MessageOptions`) | Meaning |
+| Rust (`CreateMessage`) | TypeScript (`MessageOptions`) | Meaning |
 |---|---|---|
 | `.mention_member(id)`, `.mention_members(ids)` | `mentions: { members }` | notify these members |
 | `.mention_role(id)`, `.mention_roles(ids)` | `mentions: { roles }` | notify the members with these roles |
@@ -87,7 +87,7 @@ A bot without the `message_content` capability still receives the content of mes
 `mentions.members` names it (live, in `message.history`, and their edits). A role or `@everyone`
 mention does not lift that: the content stays empty, but `mentions` is there.
 
-In an edit event (`on_message_update` / `messageUpdate`'s new message), `mentions` holds the edit's new
+In an edit event (`message_update` / `messageUpdate`'s new message), `mentions` holds the edit's new
 mentions, and is empty when the edit left them unchanged.
 
 See the [welcome-dm example](../examples/rust/welcome-dm/src/lib.rs)

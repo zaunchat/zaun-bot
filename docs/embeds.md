@@ -1,9 +1,10 @@
 # Embeds
 
-Embeds are rich cards attached to a message (Zaun specification §8.5), with Discord's fields:
+Embeds are rich cards attached to a message (Zaun specification §8.5): a title, link,
+description, colour, fields, author, footer and pictures:
 
 ```rust
-EmbedBuilder::new()
+let embed = CreateEmbed::new()
     .title("Build #412 passed")
     .url("https://ci.example.org/412")
     .description("All 1 204 tests green.")
@@ -11,6 +12,7 @@ EmbedBuilder::new()
     .field("Duration", "6 min", true)
     .field("Commit", "`995900c`", true)
     .footer("CI bot");
+ctx.channel(&channel_id).send(embed)?;   // or CreateMessage::new().embed(..), .embeds([..])
 ```
 
 TypeScript:
@@ -33,10 +35,10 @@ new EmbedBuilder()
 | author name / footer text | ≤ 256 / ≤ 2 048 |
 | per message | ≤ 10 embeds, ≤ 6 000 scalars of text in all |
 
-Rules that differ from Discord:
+Rules:
 
 - **Pictures** (`image`, `thumbnail`, author and footer icons) are **attachment ids of the same
-  message**, uploaded with `zaun_bot::messages::upload` (TypeScript: `messages.upload` from
+  message**, uploaded with the low-level `zaun_bot::raw::messages::upload` (TypeScript: `messages.upload` from
   `@zaun/bot/raw`) (capability `attachments`), never URLs.
   No reader's client ever fetches a third-party image, which would reveal its address.
 - **Links** (`url`, author url) are `https://` only, with no user name or password, and open only

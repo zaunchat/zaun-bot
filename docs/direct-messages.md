@@ -10,7 +10,7 @@ and no third party gets it.
 - The **`dms` capability** in its manifest, granted by the owner (the operator can forbid it
   host-wide with `[bots] allow_dms = false`). Members see "can send direct messages" on the
   bot card.
-- `events = ["dms"]` (or `*`) to hear `on_dm_open` / `on_dm_close`, and `messages` to hear what
+- `events = ["dms"]` (or `*`) to hear `dm_open` / `dm_close`, and `messages` to hear what
   members write in the DM. A DM to the bot always arrives whole, even without
   `message_content`.
 
@@ -27,11 +27,11 @@ dms = true
 // To a member you hold (an event's member, a command's invoker):
 let (channel_id, message_id) = member.send("Hi! Your report was received.")?;
 
-// From a command handler, to the person who used it:
-ctx.member.send(Reply::from("Here are your details").embed(details))?;
-ctx.reply_ephemeral("Check your direct messages.")?;
+// From a command, to the person who used it:
+cmd.member().send(CreateMessage::from("Here are your details").embed(details))?;
+cmd.reply(CreateReply::new().content("Check your direct messages.").ephemeral(true))?;
 
-// By id only: ctx.dm(&member_id, "...") on either context, or zaun_bot::messages::dm.
+// By id only: ctx.dm(&member_id, "..."), or the low-level zaun_bot::raw::messages::dm.
 ```
 
 TypeScript:
@@ -52,14 +52,16 @@ await interaction.reply({ content: 'Check your direct messages.', ephemeral: tru
 A refusal (the member turned DMs from bots off) rejects with `ZaunAPIError` (a `ZaunError`) with
 `code: 'FORBIDDEN'` and `detail: 'dms_closed'`.
 
-`ctx.dm` opens the DM when there is none (`dm.open`) and sends. The lower-level calls are in
-`zaun_bot::dms`: `open(member_id)`, `close(channel_id)`, `list_open()`. A DM's channel object has
+`ctx.dm` and `member.send` open the DM when there is none (`dm.open`) and send. The
+lower-level calls are in `zaun_bot::raw::dms`: `open(member_id)`, `close(channel_id)`,
+`list_open()`. A DM's channel object has
 kind `dm` and `participants` (the bot's member and the person).
 
 Replies, reactions, embeds, components and modals all work in a DM, and so do the bot's own
-slash commands (only that bot's commands work there). `on_message_create` gets `is_dm: true`
-for messages in a DM (TypeScript: `message.isDM` on `messageCreate`; `dmCreate` and `dmDelete`
-for the DM opening and closing).
+slash commands (only that bot's commands work there). A message in a DM goes to
+`EventHandler::direct_message` (by default it calls `message_create`, so a bot that treats
+both alike implements only that one; TypeScript: `message.isDM` on `messageCreate`; `dmCreate`
+and `dmDelete` for the DM opening and closing). `message.reply(..)` answers in the DM.
 
 ## The member decides
 

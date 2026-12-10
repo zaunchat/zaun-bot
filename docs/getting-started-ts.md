@@ -5,7 +5,7 @@
 > below. Use the Rust SDK until the package is published. Inside the zaun-bot repository,
 > the examples build against `sdk/js` directly.
 
-`@zaun/bot` is the TypeScript SDK. Its API follows discord.js: a `Client` whose events carry
+`@zaun/bot` is the TypeScript SDK. Its API is a `Client` whose events carry
 messages, members and channels that act on themselves, builders such as `SlashCommandBuilder`,
 `ButtonBuilder` and `ModalBuilder`, and interactions with `reply`, `deferReply`, `showModal` and
 `followUp`. Your bot is bundled with esbuild and compiled with jco into a WebAssembly component

@@ -33,12 +33,14 @@ unchanged.
 | `storage.increment/compare-and-set/set-expiring` | runtime only | `storage_bytes` | TTL ≤ 365 days | [storage](storage-timers-http.md#counters-compare-and-set-and-expiring-keys-zaunbot-11) |
 | `http.fetch-stream/read-stream/close-stream` | runtime only | `network` / `local_network` | 4 open, 1 MiB a read, 10 s wait, 256 MiB, 60 s idle | [HTTP](storage-timers-http.md#streamed-responses-zaunbot-11) |
 
-In Rust each interface is a module of raw calls (`zaun_bot::roles`, `zaun_bot::automod`, …);
-in TypeScript, an object exported from `@zaun/bot/raw` (`roles`, `voiceModeration`, `automod`,
-`invites`, `attachments`, `reactions`, `search`, `communitySettings`, `access`, `presences`,
-`expressions`), and the new functions of 1.0 interfaces join `messages`, `community`, `audit`,
-`storage` and `http`. The object layer has methods for them on its objects
-([objects](objects.md#zaunbot-11-in-the-object-layer)).
+In Rust each interface is a module of low-level calls under `zaun_bot::raw`
+(`zaun_bot::raw::roles`, `zaun_bot::raw::automod`, …); in TypeScript, an object exported from
+`@zaun/bot/raw` (`roles`, `voiceModeration`, `automod`, `invites`, `attachments`, `reactions`,
+`search`, `communitySettings`, `access`, `presences`, `expressions`), and the new functions of
+1.0 interfaces join `messages`, `community`, `audit`, `storage` and `http`. The object layer
+has methods for most of them on its objects (Rust: `role.edit`, `member.voice().set_mute`,
+`message.reactions()`, `ctx.community().automod()`, `.invites()`, `.emojis()`, …;
+[objects](objects.md#zaunbot-11-in-the-object-layer)).
 
 ## Not in 1.1
 
@@ -51,4 +53,5 @@ in TypeScript, an object exported from `@zaun/bot/raw` (`roles`, `voiceModeratio
   unless kept, so the host has no copy to hand a bot. 1.1 answers `UNSUPPORTED` with detail
   `relay_only`.
 - **Typed new events.** The export types are frozen at 1.0: AutoMod alerts and rule changes
-  arrive as `event::other` (`on_raw` / `raw`), decoded by the bot.
+  arrive as `event::other` (Rust `raw`, TypeScript `raw`), decoded by the bot; the SDKs decode
+  alerts for you (Rust `EventHandler::automod_action` with feature `json`).

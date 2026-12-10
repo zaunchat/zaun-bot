@@ -1,6 +1,6 @@
 # Message components and modals
 
-Components follow Discord's model and numbers. Only bots may send them. **Pictures and files
+Each component kind has a type number (table below). Only bots may send them. **Pictures and files
 are attachment ids of the same message, never URLs**, and clients never load anything remote to
 show a component.
 
@@ -9,17 +9,25 @@ show a component.
 Up to 5 **action rows** at the top level; each holds up to 5 buttons or one select.
 
 ```rust
-Reply::new()
-    .content("Pick one")
-    .row(ActionRow::buttons([
-        Button::primary("a", "Option A"),
-        Button::secondary("b", "Option B"),
-        Button::link("https://zaun.example/help", "Help"),
-    ]))
-    .row(ActionRow::select(
-        Select::strings("colour", &[("Red", "red"), ("Blue", "blue")]).placeholder("Colour"),
-    ));
+cmd.reply(
+    CreateReply::new()
+        .content("Pick one")
+        .row(CreateActionRow::buttons([
+            CreateButton::primary("a", "Option A"),
+            CreateButton::secondary("b", "Option B"),
+            CreateButton::link("https://zaun.example/help", "Help"),
+        ]))
+        .row(CreateActionRow::select(
+            CreateSelectMenu::strings("colour", &[("Red", "red"), ("Blue", "blue")])
+                .placeholder("Colour"),
+        )),
+)?;
 ```
+
+`.components(rows)` adds several rows at once. A click arrives as `Interaction::Button`, a
+select as `Interaction::Select`, both a `ComponentInteraction`: `custom_id()`, `values()` (what
+a select chose), `message()` (the message holding it), and the answers `reply`, `update`
+(replace that message), `defer_update` and `show_modal`.
 
 TypeScript:
 
@@ -42,19 +50,21 @@ interaction.reply({
 
 ## Components V2
 
-`Reply::v2()` (or `Reply::container(..)`) sets `IS_COMPONENTS_V2`: the message then has no
+`CreateMessage::v2()` (or `.container(..)`) sets `IS_COMPONENTS_V2`: the message then has no
 `content` or embeds, and components carry everything. The flag cannot be removed later.
 
 ```rust
-Reply::new().container(
+cmd.reply(CreateReply::new().container(
     Container::new()
         .accent(0x5865F2)
         .text("## Release 1.2\nEverything new this week.")
         .separator()
-        .section(Section::with_button(&["Read the notes"], Button::primary("notes", "Open")))
-        .row(ActionRow::buttons([Button::success("ok", "Got it")])),
-);
+        .section(Section::with_button(&["Read the notes"], CreateButton::primary("notes", "Open")))
+        .row(CreateActionRow::buttons([CreateButton::success("ok", "Got it")])),
+))?;
 ```
+
+`Section` is not in the prelude: `use zaun_bot::Section;`.
 
 TypeScript:
 
@@ -105,12 +115,25 @@ A modal has a `custom_id`, a title (≤ 45) and 1–5 top-level items: **labels*
 input) and text displays.
 
 ```rust
-let modal = Modal::new("report", "Report a problem")
+let modal = CreateModal::new("report", "Report a problem")
     .text("Tell us what happened. Moderators will read it.")
-    .input("Summary", TextInput::short("summary").length(5, 80))
-    .input("Details", TextInput::paragraph("details").required(false))
-    .select("Area", Select::strings("area", &[("Chat", "chat"), ("Voice", "voice")]));
-ctx.show_modal(modal)?;
+    .input("Summary", CreateInputText::short("summary").length(5, 80))
+    .input("Details", CreateInputText::paragraph("details").required(false))
+    .select("Area", CreateSelectMenu::strings("area", &[("Chat", "chat"), ("Voice", "voice")]));
+cmd.show_modal(modal)?;
+```
+
+Commands and component clicks can open one (`show_modal`). The submit arrives as
+`Interaction::Modal`, a `ModalInteraction`: `custom_id()`, `value("summary")` (a text input or
+a single choice), `values("area")` (every choice), and the usual answers:
+
+```rust
+if let Interaction::Modal(form) = interaction
+    && form.custom_id() == "report"
+{
+    let summary = form.value("summary").unwrap_or_default();
+    form.reply(CreateReply::new().content(format!("Got it: {summary}")).ephemeral(true))?;
+}
 ```
 
 TypeScript:

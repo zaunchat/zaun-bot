@@ -16,8 +16,9 @@ community. It is a small, signed WebAssembly component that runs **inside your o
 - **Fast.** The bot talks to the community engine in-process. There are no SimpleX round trips
   between bot and host; a warm Rust handler call costs well under a microsecond.
 - **Familiar.** Slash, user and message commands, buttons, selects, Components V2 layouts,
-  modals, ephemeral replies, deferrals and follow-ups, in the shapes Discord developers know;
-  Discord.js-style events (`on_message_create`, `on_member_join`, …) and direct messages.
+  modals, ephemeral replies, deferrals and follow-ups; objects that act on their own (`msg.reply("pong")?`,
+  `member.roles().add(id)?`, `cmd.reply(..)?`), events (`message_create`, `member_add`, …) and
+  direct messages.
 
 > Status: **alpha**. The WIT interface, the Rust and TypeScript SDKs, the examples and every
 > `zbot` command work today, and so does the host side (`zaun-bot-runtime` in
@@ -63,10 +64,68 @@ zbot submit --registry . --package <file> --url <release download URL> --publish
 A registry publishes a signed catalog, and hosts and the Zaun app check it before they install
 a listed bot. Read [Publishing to a registry](docs/publishing.md) for every step.
 
+## 60-second quickstart (Rust)
+
+```sh
+rustup target add wasm32-wasip2
+cargo install --git https://github.com/zaunchat/zaun-bot zbot
+
+zbot new hello && cd hello
+zbot build                       # → a WebAssembly component
+zbot pack --unsigned             # → com.example.hello-0.1.0.zbot (development package)
+zbot inspect com.example.hello-0.1.0.zbot
+zbot dev                         # run it in a throwaway local community and chat with it
+```
+
+```rust
+use zaun_bot::prelude::*;
+
+#[derive(Default)]
+struct Hello;
+
+impl EventHandler for Hello {
+    fn commands(&mut self, _: &Config) -> Vec<CreateCommand> {
+        vec![CreateCommand::new("hello", "Say hello")]
+    }
+
+    fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
+        match interaction {
+            Interaction::Command(cmd) if cmd.name() == "hello" => {
+                let wave = CreateButton::primary("wave", "Wave back").emoji("👋");
+                cmd.reply(
+                    CreateReply::new()
+                        .content("Hello!")
+                        .row(CreateActionRow::buttons([wave])),
+                )?;
+            }
+            Interaction::Button(click) if click.custom_id() == "wave" => {
+                click.reply(CreateReply::new().content("👋").ephemeral(true))?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn member_add(&mut self, _: &Context, member: Member) -> Result {
+        member.send(format!("Welcome, {}!", member.display_name))?;
+        Ok(())
+    }
+}
+
+export_bot!(Hello);
+```
+
+Every handler gets the bot's `Context` and the objects the event is about; every call is
+synchronous and `?` works on it. Read the [Rust quick start](docs/getting-started-rust.md) and
+[the object layer](docs/objects.md); the plain host calls are under `zaun_bot::raw`.
+
+Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1.0.zbot`
+or upload the package from the community settings as the owner.
+
 ## 60-second quickstart (TypeScript)
 
 > Not available outside this repository yet: `@zaun/bot` is not published to npm, so
-> `npm install` in a new project fails. Use the Rust quickstart below to publish a bot.
+> `npm install` in a new project fails. Use the Rust quickstart above to publish a bot.
 
 ```sh
 zbot new hello --lang ts && cd hello
@@ -93,89 +152,45 @@ client.components.add('wave', (interaction) => interaction.reply({ content: '�
 export default client;
 ```
 
-If you know discord.js, you already know this API: see
-[Getting started (TypeScript)](docs/getting-started-ts.md) and
-[Coming from Discord](docs/discord-migration.md).
-
-## 60-second quickstart (Rust)
-
-```sh
-rustup target add wasm32-wasip2
-cargo install --git https://github.com/zaunchat/zaun-bot zbot
-
-zbot new hello && cd hello
-zbot build                       # → a WebAssembly component
-zbot pack --unsigned             # → com.example.hello-0.1.0.zbot (development package)
-zbot inspect com.example.hello-0.1.0.zbot
-zbot dev                         # run it in a throwaway local community and chat with it
-```
-
-```rust
-use zaun_bot::prelude::*;
-
-#[derive(Default)]
-struct Hello;
-
-impl Bot for Hello {
-    fn commands(&mut self, _: &Config) -> Vec<ApplicationCommand> {
-        vec![SlashCommand::new("hello", "Say hello").build()]
-    }
-
-    fn on_command(&mut self, ctx: Context, _: CommandData) {
-        let _ = ctx.reply(
-            Reply::new()
-                .content("Hello!")
-                .row(ActionRow::buttons([Button::primary("wave", "Wave back").emoji("👋")])),
-        );
-    }
-
-    fn on_component(&mut self, ctx: Context, _: ComponentData) {
-        let _ = ctx.reply_ephemeral("👋");
-    }
-}
-
-export_bot!(Hello);
-```
-
-Then, on the host: `zaun-host bot install --community <ID> com.example.hello-0.1.0.zbot`
-or upload the package from the community settings as the owner.
+See [Getting started (TypeScript)](docs/getting-started-ts.md) and
+[Migrating a bot](docs/migrating.md).
 
 ## What a bot can use
 
-| Area | Zaun | Discord equivalent |
-|---|---|---|
-| Slash commands, options (11 types), choices, autocomplete | ✅ | Application commands |
-| User and message context-menu commands | ✅ | `USER` / `MESSAGE` commands |
-| Replies, ephemeral replies, deferrals, follow-ups, edit/delete original | ✅ | Interaction responses |
-| Buttons, string/user/role/mentionable/channel selects | ✅ | Message components |
-| Components V2: section, text display, thumbnail, media gallery, file, separator, container | ✅ | Components V2 |
-| Modals: label, text input, selects, file upload, radio group, checkbox group, checkbox | ✅ | Modals (2025 components) |
-| Embeds | ✅ | Embeds |
-| Mentions of members, roles and `@everyone`: builders, `<@id>` / `<@&id>` helpers, `message.mentions`, `mentions_me` | ✅ explicit (`@everyone` and unmentionable roles need `MENTION_EVERYONE`) | `allowedMentions`, `userMention`, `message.mentions` |
-| Events: messages, reactions, members, channels, roles, typing, presence, DMs | ✅ chosen in the manifest by group | Gateway intents + events |
-| Direct messages to members | ✅ capability `dms`; members can turn bot DMs off | DM channels |
-| Message content | privileged capability, visible to every member | Message Content intent |
-| Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided | your own server |
-| A helper server beside the host (`local_network`, exact `host:port`, http allowed) | ✅ operator-only; hosts may refuse it | your own server |
-| Settings the owner fills in (`[config]`: descriptions, defaults, secrets), changed live | ✅ | environment variables |
-| Members and messages with their own actions (`member.send`, `message.reply`, …) | ✅ | `GuildMember`, `Message` |
-| Voice channels: play Ogg Opus (and, where the host supports it, WebM Opus) files and streams; a queue with remove, move, shuffle, clear and loop; position, seek and volume; join the caller's channel | ✅ capability `voice`, end-to-end encrypted | Voice connections (`@discordjs/voice`) |
-| Low-level audio: write Opus packets or PCM yourself, paced by buffer-low events | ✅ capability `voice` (PCM needs an Opus encoder in the host) | `AudioPlayer` with raw resources |
-| Presence (online, idle, dnd, invisible), activities (playing, listening, …), custom status | ✅ | `setPresence` / `setActivity` |
-| Webhooks, premium buttons, polls, embedded app activities | ❌ not in Zaun | — |
+| Area | Zaun |
+|---|---|
+| Slash commands, options (11 types), choices, autocomplete | ✅ |
+| User and message context-menu commands | ✅ |
+| Replies, ephemeral replies, deferrals, follow-ups, edit/delete original | ✅ |
+| Buttons, string/user/role/mentionable/channel selects | ✅ |
+| Components V2: section, text display, thumbnail, media gallery, file, separator, container | ✅ |
+| Modals: label, text input, selects, file upload, radio group, checkbox group, checkbox | ✅ |
+| Embeds | ✅ |
+| Mentions of members, roles and `@everyone`: builders, `<@id>` / `<@&id>` helpers, `message.mentions`, `mentions_me` | ✅ explicit (`@everyone` and unmentionable roles need `MENTION_EVERYONE`) |
+| Events: messages, reactions, members, channels, roles, typing, presence, DMs | ✅ chosen in the manifest by group |
+| Direct messages to members | ✅ capability `dms`; members can turn bot DMs off |
+| Message content | privileged capability, visible to every member |
+| Key-value storage, timers, HTTPS to granted hosts | ✅ host-provided |
+| A helper server beside the host (`local_network`, exact `host:port`, http allowed) | ✅ operator-only; hosts may refuse it |
+| Settings the owner fills in (`[config]`: descriptions, defaults, secrets), changed live | ✅ |
+| Members and messages with their own actions (`member.send`, `message.reply`, …) | ✅ |
+| Voice channels: play Ogg Opus (and, where the host supports it, WebM Opus) files and streams; a queue with remove, move, shuffle, clear and loop; position, seek and volume; join the caller's channel | ✅ capability `voice`, end-to-end encrypted |
+| Low-level audio: write Opus packets or PCM yourself, paced by buffer-low events | ✅ capability `voice` (PCM needs an Opus encoder in the host) |
+| Presence (online, idle, dnd, invisible), activities (playing, listening, …), custom status | ✅ |
+| Webhooks, premium buttons, polls, embedded app activities | ❌ not in Zaun |
 
-Differences from Discord are deliberate: pictures are attachments, never URLs; link buttons are
+Some choices are deliberate: pictures are attachments, never URLs; link buttons are
 `https://` only and confirmed by the reader; mentions are explicit (named in `mentions`, never
 read from the text; see [docs/mentions.md](docs/mentions.md)); the bot's connection is the
 credential (no interaction tokens). See
-[docs/discord-migration.md](docs/discord-migration.md).
+[docs/migrating.md](docs/migrating.md).
 
 ## Languages
 
 | Language | Tier | Status |
 |---|---|---|
 | Rust (`crates/zaun-bot`) | 1 | works; 75–300 KB components |
-| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **ready**: a discord.js-style `Client`, objects and builders; ~24 MB components (the JavaScript engine is inside), compiled once per host |
+| TypeScript / JavaScript (`sdk/js`, `@zaun/bot`) | 1 | **ready**: a `Client`, objects, managers and builders; ~24 MB components (the JavaScript engine is inside), compiled once per host |
 | Go | experimental | planned (wit-bindgen-go, wasip1 + adapter) |
 | Python | experimental | planned (componentize-py) |
 
@@ -189,15 +204,16 @@ wit/                  the zaun:bot WIT world: the source of truth
 crates/zaun-bot/      Rust SDK            (MIT OR Apache-2.0)
 crates/zbot/          the zbot CLI        (AGPL-3.0-only)
 sdk/js/               TypeScript SDK @zaun/bot (MIT OR Apache-2.0)
-examples/rust/        ping, poll-buttons, feedback-modal, music, welcome-dm
+examples/rust/        ping, poll-buttons, feedback-modal, music, welcome-dm, word-filter
 examples/ts/          the same six bots in TypeScript
 docs/                 guides and references
 ```
 
 ## Documentation
 
+[Rust quick start](docs/getting-started-rust.md) ·
 [Getting started (TypeScript)](docs/getting-started-ts.md) ·
-[Getting started (Rust)](docs/getting-started-rust.md) ·
+[The object layer](docs/objects.md) · [Upgrading to 0.8](docs/upgrading-0.8.md) ·
 [Concepts](docs/concepts.md) · [Manifest](docs/manifest.md) · [Commands](docs/commands.md) ·
 [Interactions](docs/interactions.md) · [Components](docs/components.md) ·
 [Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
@@ -205,13 +221,12 @@ docs/                 guides and references
 [Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [Moderation](docs/moderation.md) ·
 [Messages, members and the community](docs/community-data.md) ·
-[SDK helpers and framework](docs/sdk-helpers.md) ·
-[The object layer](docs/objects.md) ·
+[SDK helpers and routes](docs/sdk-helpers.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
 [Publishing to a registry](docs/publishing.md) · [zbot reference](docs/zbot-cli.md) ·
-[Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
+[Migrating a bot](docs/migrating.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md) ·
 [Reviewing posts](docs/review.md) ·
 [Host requirements](docs/host-requirements.md) ·
@@ -223,7 +238,7 @@ docs/                 guides and references
 - [x] Rust SDK with builders and `export_bot!`
 - [x] `zbot new`, `build`, `pack --unsigned`, `inspect`
 - [x] Host runtime in `zaun-host` (wasmtime, grants, limits)
-- [x] TypeScript SDK `@zaun/bot` (discord.js-style)
+- [x] TypeScript SDK `@zaun/bot`
 - [x] `zbot keygen` / `sign` / `verify` / `check` with composite ML-DSA-65 + Ed25519 publisher keys
 - [x] `zbot release` / `submit` for bot registries
 - [x] `zbot dev`: run a bot in a throwaway local community with a console, reloading on save
@@ -241,6 +256,8 @@ docs/                 guides and references
 - [x] WIT 1.1.0: roles, voice moderation, AutoMod, invitations, attachment bytes, search,
       reactions, settings, permissions, presences, emoji and stickers, atomic storage,
       streamed HTTP; `zbot pack` writes the minimum 1.x world (needs zaun-host 0.10.0)
+- [x] The object style is the API in both SDKs: `EventHandler` and `zaun_bot::raw` in Rust,
+      `Client` and `@zaun/bot/raw` in TypeScript ([upgrading to 0.8](docs/upgrading-0.8.md))
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
       encoder)
 - [ ] Go and Python (experimental)
