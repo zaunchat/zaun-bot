@@ -34,9 +34,19 @@ impl Community {
     #[must_use]
     pub const fn members(&self) -> Members {
         Members {
+            role: None,
             page: Vec::new(),
             after: None,
             done: false,
+        }
+    }
+
+    /// Every member holding `role_id`, as [`members`](Self::members) pages (zaun:bot 1.1).
+    #[must_use]
+    pub fn members_with_role(&self, role_id: &str) -> Members {
+        Members {
+            role: Some(role_id.to_owned()),
+            ..self.members()
         }
     }
 
@@ -125,9 +135,10 @@ impl Community {
     }
 }
 
-/// Every member, from [`Community::members`].
+/// Every member, from [`Community::members`] or [`Community::members_with_role`].
 #[derive(Debug)]
 pub struct Members {
+    role: Option<Id>,
     page: Vec<Member>,
     after: Option<Id>,
     done: bool,
@@ -138,7 +149,12 @@ impl Iterator for Members {
 
     fn next(&mut self) -> Option<Self::Item> {
         if self.page.is_empty() && !self.done {
-            match community::list_members(self.after.as_deref(), 100) {
+            let after = self.after.as_deref();
+            let page = match &self.role {
+                Some(role) => community::members_with_role(role, after, 100),
+                None => community::list_members(after, 100),
+            };
+            match page {
                 Ok(mut page) => {
                     self.done = page.len() < 100;
                     self.after = page.last().map(|m| m.member_id.clone());

@@ -37,6 +37,8 @@
 //! a 1.0.0 host.
 
 pub mod audio;
+#[cfg(feature = "json")]
+pub mod automod_alert;
 mod body;
 mod body_mentions;
 mod bot;
@@ -46,6 +48,7 @@ pub mod channel_admin;
 mod channel_object;
 pub mod channel_overrides;
 mod command;
+mod community_admin;
 mod community_object;
 mod config;
 mod context;
@@ -59,7 +62,9 @@ mod host_error;
 pub mod kv;
 mod layout;
 pub mod markdown;
+mod member_object;
 pub mod mention;
+mod message_object;
 mod modal;
 pub mod moderation;
 mod objects;
@@ -72,6 +77,7 @@ pub mod presence;
 mod purge;
 pub mod review;
 pub mod rng;
+mod role_admin;
 mod role_object;
 #[doc(hidden)]
 pub mod run;
