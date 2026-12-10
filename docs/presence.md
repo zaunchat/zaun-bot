@@ -84,9 +84,24 @@ activity (`activity.kind`, `activity.name`, …). Invisible members arrive as `o
 The music example sets "Listening to <track>" whenever a track starts
 (`examples/ts/music`, `examples/rust/music`).
 
+## Reading presence (zaun:bot 1.1)
+
+Events tell a bot about changes; `presences` reads the current state (`presence.list`,
+capability `presence`, as for the events):
+
+| Rust (`zaun_bot::presences`) | TypeScript | Returns |
+|---|---|---|
+| `get(member)` | `presences.get(member)` | that member's presence (`offline` when the host has none) |
+| `list()` | `presences.list()` | every presence the host has; offline members are left out |
+
+Each is `{member_id, status, activity}`, as in `presence-updated`; invisible members are
+`offline`. Note the names: `presence` sets the bot's own; `presences` reads members'. A bot
+that uses them needs a host that runs zaun:bot 1.1.0
+([host requirements](host-requirements.md#13-zaunbot-110)).
+
 ## No grant needed
 
-Presence and custom status need no capability: they only describe the bot itself. Members can
+The bot's own presence and custom status need no capability: they only describe the bot itself. Members can
 always see what a bot says it is doing, as they can for any member.
 
 ## What clients do

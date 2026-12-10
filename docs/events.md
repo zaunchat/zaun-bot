@@ -32,6 +32,7 @@ members = true   # needed for the members group
 | `dms` | `dm.created`, `dm.closed` | capability `dms` | `on_dm_open`, `on_dm_close` |
 | `voice` | `voice.joined`, `voice.updated`, `voice.left` | — | `on_voice_state_update` |
 | `invites` | `invite.created`, `invite.used` | capability `members`, and only to a bot holding `MANAGE_INVITES` | `on_invite_create`, `on_invite_use` |
+| `automod` | `automod.alert`, `automod.rules_updated` (zaun:bot 1.1 hosts) | — (an alert reaches a bot that can view its alert channel; rule changes, a bot holding `MANAGE_COMMUNITY`) | `on_raw` (see [AutoMod](#automod)) |
 
 **Member names.** `member.joined` carries the name a member joined with, and `member.updated`
 (`on_member_update`, `memberUpdate`) comes whenever a display name changes: the member renamed
@@ -253,3 +254,36 @@ fn on_command(&mut self, ctx: Context, cmd: CommandData) {
     }
 }
 ```
+
+## AutoMod
+
+The `automod` event group comes from hosts that run zaun:bot 1.1 (zaun-host 0.10.0). Its
+events have no typed case (the event type is frozen at 1.0), so they arrive as `other`:
+`on_raw` in Rust, `raw` in TypeScript, with the wire type and its JSON body.
+
+- `automod.alert`: a rule matched, on the stream of the text channel its `alert` action names,
+  so only a bot that can view that channel gets it. Body: `rule_id`, `rule_name`, `trigger`
+  (its kind), `member_id`, `source` (`message`, `edit`, `display_name`, `status`, `join`),
+  `source_channel_id?`, `message_id?`, `matched` (at most 100 characters of the matched text),
+  `actions` (the rule's action kinds), `timeout_until?`. **Without `message_content`,
+  `matched` is empty.**
+- `automod.rules_updated`: `rule_id` and `rule?` (the rule as it is now; absent once deleted),
+  to bots holding `MANAGE_COMMUNITY`.
+
+```rust
+fn on_raw(&mut self, _ctx: EventContext, event: RawEvent) {
+    if event.kind == "automod.alert" {
+        // serde_json::from_str(&event.json) with the fields above.
+    }
+}
+```
+
+```ts
+bot.on('raw', ({ kind, json }) => {
+  if (kind === 'automod.alert') {
+    const alert = JSON.parse(json) as { rule_name: string; member_id: string; matched: string };
+  }
+});
+```
+
+Rules are managed with the `automod` interface ([moderation](moderation.md#automod-automod)).

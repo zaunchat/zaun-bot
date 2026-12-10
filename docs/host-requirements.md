@@ -32,6 +32,11 @@ per major version that grows additively:
 `zaun:bot@1.0.0` is 0.6.0 with every type unchanged, plus the `channels` interface (section
 12). A host links the 0.6.0 imports to the same implementation, as it did for each 0.x world.
 
+| World | Needs | Adds |
+|---|---|---|
+| `zaun:bot@1.0.0` | zaun-host 0.9.0 | `channels` (section 12) |
+| `zaun:bot@1.1.0` | **zaun-host 0.10.0 (unreleased)** | roles, voice moderation, AutoMod, invitations, attachments, search, … (section 13) |
+
 The rest of this section is the 0.x history, which hosts keep running unchanged.
 
 ## Versions: 0.1.0 and 0.2.0 side by side
@@ -382,3 +387,57 @@ the protocol command on the bot's connection, so the engine decides as for any m
   itself).
 - Permission bits are numbers in the WIT and canonical decimal strings on the wire; override
   targets are `{"t": "role" | "member", "c": id}`.
+
+## 13. zaun:bot 1.1.0
+
+ADR-0022 in zaun-community; the overview is [zaun:bot 1.1](zaun-bot-1.1.md). **1.1.0 needs
+zaun-host 0.10.0 (unreleased).** Every new item is gated `@since(version = 1.1.0)`; nothing
+of 1.0.0 changes.
+
+**The minimum world.** `zbot pack` and `zbot release` write into a 1.x header the oldest 1.x
+world that has every `zaun:bot` interface and function the component imports (the largest
+`@since` among them, at least 1.0.0, never above the build). A Rust bot built with this SDK
+that calls nothing new keeps a `zaun:bot/bot@1.0.0` header and installs on zaun-host 0.9.0;
+one that calls `roles::create` gets `@1.1.0`. A TypeScript bot always imports the whole world
+(jco componentize imports every interface and function of it), so its header is the SDK's
+world: 1.1.0. Registries accept a header `1.m.0` when every `zaun:bot` import is `@1.n.p`
+with `n ≥ m` (zaun-registry, by structure); a host installs it when it runs `1.m` or newer.
+
+What the host does, per interface (each call is the protocol command on the bot's
+connection, so the engine checks permissions, hierarchy, lockdowns and rate limits, and
+audits it, as for a member):
+
+- `roles.*` → `role.create` / `update` / `delete` / `reorder`; never `MANAGE_BOTS` in a
+  role's permissions, only bits the bot holds.
+- `voice-moderation.*` → `voice.moderate` (`mute`, `deafen`, `move` with a channel,
+  `disconnect`).
+- `automod.*` → `automod.rules.list` / `create` / `update` / `delete`. The `automod` event
+  group (`automod.alert`, `automod.rules_updated`) reaches bots as `event::other`; an alert
+  only on a channel the bot can view, with `matched` emptied for a bot without
+  `message_content`.
+- `audit.query` → `audit.list` with `target_id`.
+- `invites.*` → `invite.create` / `list` / `revoke` / `uses`.
+- `attachments.*` → `attachment.download`, served from the host's stored copy and checked
+  against its SHA3-256; limited, without `message_content`, to messages that concern the bot.
+  A relay-only file is `UNSUPPORTED` (`relay_only`). `download` refuses past 16 MiB
+  (`PAYLOAD_TOO_LARGE`); `read` takes 1 B to 4 MiB.
+- `messages.get` → `message.get` (new), content stripped as in `history`.
+- `reactions.*` → `reaction.list` (new), `reaction.remove` with `member_id`, `reaction.clear`
+  (new).
+- `search.messages` → `message.search`; `NOT_GRANTED` without `message_content`.
+- `community-settings.*` → `community.get` (with `member_count`), `community.update` (system
+  channel, default slowmode, `review_failure` only).
+- `community.search-members` / `members-with-role` → `member.list` with `query` / `role_id`
+  (capability `members`).
+- `access.*` → `member.permissions` (new); capability `members` for members the bot has not
+  seen.
+- `presences.*` → `presence.list` (capability `presence`).
+- `expressions.*` → the snapshot's `expressions`, `expression.upload` then `create`,
+  `update`, `delete`.
+- `storage.increment` / `compare-and-set` / `set-expiring` run in the runtime (the bot's own
+  database), each as one step; expired keys read as absent and are swept within about a
+  minute; TTL 1 ms to 365 days.
+- `http.fetch-stream` / `read-stream` / `close-stream` run in the runtime with `fetch`'s
+  grants, address rules and redirects: at most 4 open streams, 1 MiB a read, a 10 s wait,
+  256 MiB a stream, closed after 60 s unread.
+

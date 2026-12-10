@@ -82,6 +82,9 @@ Weather 0.1.0 (io.github.alice.weather)
   manifest passes the host's rules; world zaun:bot/bot@0.2.0 is supported
 ```
 
+On a project directory or `zaun-bot.toml` it checks the world this zbot builds for; on a
+package, the header's world (the minimum, see `zbot pack`).
+
 Rules that only registries apply show as warnings, such as spaces around the name or
 invisible characters in the description. A registry refuses a manifest that breaks them.
 
@@ -106,6 +109,15 @@ loads only on a host with `allow_unsigned = true`, and every registry refuses it
 
 `pack` uses `SOURCE_DATE_EPOCH` for the package's time when it is set.
 
+**The world in the header.** For a 0.x component, the world it was built for. For a 1.x
+component, its **minimum**: the oldest 1.x world that has every `zaun:bot` interface and
+function it imports, read from the component's import types against the `@since` gates of the
+WIT this zbot was built with (at least 1.0.0, never above the build). A bot built for 1.1.0
+that uses only 1.0 functions gets `zaun:bot/bot@1.0.0` and installs on hosts that run 1.0.
+Anything this zbot does not know (a newer interface or function) keeps the build version.
+TypeScript components import the whole world, so theirs is the SDK's world. `zbot release`
+writes the same header. See [host requirements](host-requirements.md#13-zaunbot-110).
+
 ## `zbot inspect`
 
 ```sh
@@ -113,7 +125,13 @@ zbot inspect FILE.zbot
 ```
 
 Shows the bot's name, version, world, size and signature, and what it can do if the owner
-grants everything it asks for:
+grants everything it asks for. When the header's world (the minimum) is older than the world
+the component was built for, it says both:
+
+```
+  world      zaun:bot/bot@1.0.0 (minimum host world; built for zaun:bot/bot@1.1.0)
+```
+
 
 ```
 If granted everything it asks for, this bot can:

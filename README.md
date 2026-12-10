@@ -204,6 +204,8 @@ docs/                 guides and references
 [Events](docs/events.md) · [Direct messages](docs/direct-messages.md) ·
 [Embeds](docs/embeds.md) · [Mentions](docs/mentions.md) ·
 [Storage, timers, HTTP](docs/storage-timers-http.md) ·
+[Moderation](docs/moderation.md) ·
+[Messages, members and the community](docs/community-data.md) ·
 [SDK helpers and framework](docs/sdk-helpers.md) ·
 [The object layer](docs/objects.md) ·
 [Voice and music](docs/voice-and-music.md) ·
@@ -213,7 +215,8 @@ docs/                 guides and references
 [Coming from Discord](docs/discord-migration.md) · [Security](docs/security.md) ·
 [Limits](docs/limits.md) ·
 [Reviewing posts](docs/review.md) ·
-[Host requirements](docs/host-requirements.md)
+[Host requirements](docs/host-requirements.md) ·
+[zaun:bot 1.1](docs/zaun-bot-1.1.md)
 
 ## Roadmap
 
@@ -235,6 +238,10 @@ docs/                 guides and references
 - [x] WIT 0.5.0: bans, bulk deletion and purge, the audit log; ban, voice-state and invite
       events; the text before an edit
 - [x] WIT 0.6.0: pinning and unpinning messages, a channel's pins (`PIN_MESSAGES`)
+- [x] WIT 1.0.0: one additive 1.x world; channels and their overrides
+- [x] WIT 1.1.0: roles, voice moderation, AutoMod, invitations, attachment bytes, search,
+      reactions, settings, permissions, presences, emoji and stickers, atomic storage,
+      streamed HTTP; `zbot pack` writes the minimum 1.x world (needs zaun-host 0.10.0)
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus
       encoder)
 - [ ] Go and Python (experimental)

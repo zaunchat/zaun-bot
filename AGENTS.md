@@ -10,7 +10,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | Path | What | Licence |
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
-| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
+| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`, `audit`; from 1.1.0 `roles`, `voice-moderation`, `automod`, `invites`, `attachments`, `reactions`, `search`, `community-settings`, `access`, `presences`, `expressions`) and the `bot` world | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md`. The object layer: methods on the WIT records (`objects.rs`, `channel_object.rs`, `channel_overrides.rs`, `role_object.rs`), `Community`, `Cache`, `Bot::on_interaction_create`; see `docs/objects.md` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot` (routes, sub-commands, guards, `UserError`), interaction classes; the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`); the object layer in `src/client/` (`Client`, structures, managers, `Promise`-returning calls, `docs/objects.md`); `@zaun/bot/classic` keeps the `Bot` objects' earlier names | MIT OR Apache-2.0 |
@@ -205,7 +205,10 @@ Example: `messages.pin(channel-id, message-id)`.
    type they reach are frozen at 1.0: a new event kind reaches bots as `event::other` and
    the SDKs decode it; a new export goes in its own exported interface. Anything breaking is
    `2.0.0`. A host that implements a new minor is released before an SDK or zbot release
-   builds for it (the world string in `crates/zbot/src/package.rs` must match).
+   builds for it (the world string in `crates/zbot/src/package.rs` must match). `zbot pack`
+   writes a 1.x header's minimum world from the `@since` gates, which it reads from `wit/` at
+   build time (`crates/zbot/src/gates.rs`): gate every new item (an ungated function counts
+   as its interface's gate; a test refuses an ungated interface).
 
 ## Limits (spec §8.14, §12)
 

@@ -29,6 +29,31 @@ bot.storage.delete('counter');
 `QUOTA_EXCEEDED` means the grant is used up. Data survives restarts and updates, moves with the
 community's export bundle, and is deleted when the bot is removed (unless the owner keeps it).
 
+### Counters, compare-and-set and expiring keys (zaun:bot 1.1)
+
+Each is one step on the host: no other call of the bot runs between its read and its write.
+They count against `storage_bytes` like `set`.
+
+| Rust (`zaun_bot::storage`) | TypeScript (`bot.storage`) | Does |
+|---|---|---|
+| `increment(key, by)` | `increment(key, by = 1)` | adds `by` (signed 64-bit) to the number at `key` and returns the sum; a missing or expired key counts as 0. The value is decimal text, as `get` returns it; `BAD_REQUEST` when it is not such a number or the sum overflows |
+| `compare_and_set(key, expected, new)` | `compareAndSet(key, expected, value)` | sets `key` to `new` (`None` / `null` deletes it) only when its value is `expected` now (`None` / `null`: absent or expired); returns whether it did |
+| `set_expiring(key, value, ttl_ms)` | `setExpiring(key, value, ttlMs)` | `set`, and the key expires `ttl_ms` (1 ms to 365 days) from now: `get` no longer sees it and the host deletes it within a minute or so; a later plain `set` keeps it for good |
+
+```rust
+let uses = storage::increment("uses:/ping", 1)?;
+let took = storage::compare_and_set("lock:daily", None, Some(b"1"))?; // claim once
+storage::set_expiring("cooldown:M1", b"", 30_000)?;                    // 30 s cooldown
+```
+
+```ts
+const uses = bot.storage.increment('uses:/ping');                       // bigint
+bot.storage.setExpiring('cooldown:M1', new Uint8Array(), 30_000);
+```
+
+A bot that uses any of these needs a host that runs zaun:bot 1.1.0
+([host requirements](host-requirements.md#13-zaunbot-110)).
+
 Message content you store must go when the message does: delete it on `message.deleted` and
 `messages.bulk_deleted`, which a bot with `message_content` always gets (a channel's retention
 sweep included), and keep nothing older than the channel's `retention` allows.
@@ -87,7 +112,38 @@ const forecast = res.json<{ current?: unknown }>();   // HttpError (kind 'not-gr
 - Requests leave from the host: **the remote server learns the host's network address**, never
   a member's. Owners see the host list on the bot card before granting it.
 - Responses are limited in size and time (`too-large`, `timeout`).
-- Bots have no sockets, so this is the only way out.
+- Bots have no sockets, so this (and its streamed form below) is the only way out.
+
+### Streamed responses (zaun:bot 1.1)
+
+`fetch` waits for the whole body. For server-sent events, long polls and large bodies, open a
+stream and read it in pieces between other work:
+
+| Rust (`zaun_bot::http`) | TypeScript (`bot.http`) | Does |
+|---|---|---|
+| `fetch_stream(&req)` | `fetchStream(url, init?)` | the request, as `fetch` makes it (the same grants, address rules and redirects); returns the status, headers and a stream id without waiting for the body |
+| `read_stream(id, max_bytes, wait_ms)` | `readStream(id, { maxBytes?, waitMs? })` | up to `max_bytes` (1 B to 1 MiB; TS default 64 KiB), waiting at most `wait_ms` (up to 10 000; TS default 10 000). Empty: nothing arrived in that time. `None` / `null`: the body ended and the stream is closed |
+| `close_stream(id)` | `closeStream(id)` | closes it before its end; closing a closed stream does nothing |
+
+- At most **4 streams** open at once (`transport("too many streams")` past that), each at
+  most **256 MiB**; the host closes a stream not read for **60 s**. `read_stream` on a closed
+  or unknown stream is `transport("unknown stream")`.
+- A read that waits holds the bot's only thread: wait briefly in handlers, or read from a
+  timer (`every(1_000, "sse")`) with a short `wait_ms`.
+
+```ts
+// Open once, then read what arrived on each tick of a 1 s timer.
+let sse = bot.http.fetchStream('https://example.com/events', { headers: { accept: 'text/event-stream' } });
+bot.timers.every(1_000, 'sse');
+bot.on('timer', ({ tag }) => {
+  if (tag !== 'sse') return;
+  const chunk = bot.http.readStream(sse.streamId, { waitMs: 100 });
+  if (chunk === null) sse = bot.http.fetchStream('https://example.com/events'); // ended: reopen
+  else if (chunk.length > 0) handle(new TextDecoder().decode(chunk));
+});
+```
+
+There are no outbound WebSockets ([why](zaun-bot-1.1.md#not-in-11)).
 
 ### A server next to the host (`local_network`)
 
