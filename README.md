@@ -205,6 +205,7 @@ docs/                 guides and references
 [Embeds](docs/embeds.md) · [Mentions](docs/mentions.md) ·
 [Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [SDK helpers and framework](docs/sdk-helpers.md) ·
+[The object layer](docs/objects.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·

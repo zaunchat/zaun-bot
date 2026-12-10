@@ -11,9 +11,9 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
 | `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
-| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md` | MIT OR Apache-2.0 |
+| `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md`. The object layer: methods on the WIT records (`objects.rs`, `channel_object.rs`, `channel_overrides.rs`, `role_object.rs`), `Community`, `Cache`, `Bot::on_interaction_create`; see `docs/objects.md` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
-| `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot` (routes, sub-commands, guards, `UserError`), interaction classes; the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`) | MIT OR Apache-2.0 |
+| `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot` (routes, sub-commands, guards, `UserError`), interaction classes; the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`); the object layer in `src/client/` (`Client`, structures, managers, `Promise`-returning calls, `docs/objects.md`); `@zaun/bot/classic` keeps the `Bot` objects' earlier names | MIT OR Apache-2.0 |
 | `package.json` | npm workspace: `sdk/js` and `examples/ts/*` (one lockfile) | — |
 | `examples/rust/*` | example bots, each with a `zaun-bot.toml` (`word-filter` reviews posts, Rust only) | MIT OR Apache-2.0 |
 | `examples/ts/*` | the same five bots in TypeScript (ping, poll-buttons, feedback-modal, music, welcome-dm) | MIT OR Apache-2.0 |
@@ -183,10 +183,14 @@ Example: `messages.pin(channel-id, message-id)`.
    fails when it is stale), then add the typed wrapper in `sdk/js/src/api.ts` (calls go through
    `call(..)` so errors become `ZaunError`), a mock in `sdk/js/test/mocks/`, and a test. A new
    interface also needs an import line in `sdk/js/src/wit.ts` (voice, DMs and presence have
-   their own modules, `voice.ts`, `dms.ts` and `presence.ts`). A new `event` case needs a `BotEvents` entry and a
-   `case` in `emitEvent` (`sdk/js/src/events.ts`). A new **world export** changes every TS
+   their own modules, `voice.ts`, `dms.ts` and `presence.ts`). Where an object owns the call (a
+   message, member, channel, role, the community), add its method in `sdk/js/src/client/`
+   through `request('interface.function', ..)`, and the Rust method next to the record's others.
+   A new `event` case needs a `BotEvents` entry and a `case` in `emitEvent`
+   (`sdk/js/src/events.ts`), and its arm in `sdk/js/src/client/dispatch.ts`. A new **world export** changes every TS
    bot's entry line (`export const { init, …, onVoiceEvent, onReview } = bot.exports()`): add it to
-   `Bot.exports()`, the examples, `zbot new`'s template (`crates/zbot/src/scaffold.rs`) and the
+   `Bot.exports()`, `Client.exports()`, `WORLD_EXPORTS` in `crates/zbot/src/build_cmd/js.rs` (the
+   shim that lets `export default client` build), the examples, `zbot new`'s template (`crates/zbot/src/scaffold.rs`) and the
    docs, or componentize fails with a missing export.
 5. Implement it in the host runtime (`zaun-bot-runtime` in zaun-community): convert the WIT
    arguments to the protocol command and submit it on the bot's connection, so the permission

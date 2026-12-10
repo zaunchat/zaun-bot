@@ -75,6 +75,10 @@ export const { init, onConfigChange, onEvent, onInteraction, onAutocomplete, onT
 - Builders check the protocol's limits (custom ids ≤ 100 bytes, ≤ 5 buttons per row, modal
   titles ≤ 45, …) and throw `ZaunValidationError` before anything reaches the host.
 
+The same bot can be written on the object layer instead: a `Client` whose events carry
+messages, members and channels that act on themselves, with `Promise`-returning calls and
+`export default client` as the entry point. See [The object layer](objects.md).
+
 ### Timing and async
 
 Answer every interaction within **3 seconds**: `reply`, `showModal`, `update`, or
