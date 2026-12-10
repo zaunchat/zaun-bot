@@ -27,7 +27,7 @@ use crate::types::{Channel, HostError};
 pub const EVERYONE: &str = crate::permissions::EVERYONE_ROLE_ID;
 
 /// Channel-scoped permission bits (permissions.md §1) as the numbers overrides take; the
-/// same as [`Permissions`]'s.
+/// same as [`Permissions`](crate::Permissions)'s.
 pub mod bits {
     use crate::Permissions as P;
 
