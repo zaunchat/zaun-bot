@@ -31,6 +31,7 @@ mod body;
 mod body_mentions;
 mod bot;
 mod button;
+pub mod channel_admin;
 mod command;
 mod config;
 mod context;
@@ -78,7 +79,7 @@ pub mod bindings {
 
 pub use bindings::zaun::bot::types;
 pub use bindings::zaun::bot::{
-    audit, commands, community, dms, http, interactions, log, messages, storage, timers,
+    audit, channels, commands, community, dms, http, interactions, log, messages, storage, timers,
 };
 
 pub use audio::Audio;

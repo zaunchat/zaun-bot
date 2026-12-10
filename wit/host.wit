@@ -1,7 +1,8 @@
-package zaun:bot@0.6.0;
+package zaun:bot@1.0.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
+@since(version = 1.0.0)
 interface messages {
     use types.{id, host-error, message, message-body, pinned-message, timestamp};
 
@@ -45,6 +46,7 @@ interface messages {
 
 /// Direct-message channels with members (capability `dms`, specification §8.15). The member
 /// decides: `FORBIDDEN` (`dms_closed`) when they turned DMs from bots off or closed this one.
+@since(version = 1.0.0)
 interface dms {
     use types.{id, host-error, channel};
 
@@ -57,6 +59,7 @@ interface dms {
 }
 
 /// Answers to interactions (§8.14). Only the bot that received an interaction may answer it.
+@since(version = 1.0.0)
 interface interactions {
     use types.{id, host-error, message-body, response};
 
@@ -73,6 +76,7 @@ interface interactions {
 
 /// The bot's application commands. `init`'s registration is applied at start; this replaces
 /// them at run time (`command.set`, bulk overwrite).
+@since(version = 1.0.0)
 interface commands {
     use types.{host-error, application-command, registered-command};
 
@@ -80,6 +84,7 @@ interface commands {
 }
 
 /// Reads and moderation, all checked by the host against the bot's grants and permissions.
+@since(version = 1.0.0)
 interface community {
     use types.{id, host-error, member, channel, role, timestamp};
 
@@ -110,8 +115,33 @@ interface community {
     unban: func(member-id: id, reason: option<string>) -> result<_, host-error>;
 }
 
+/// Channels: creating, renaming, moving, deleting and their permission overrides
+/// (specification §8.2). Each call is the protocol command on the bot's member, so its
+/// granted bits decide: `MANAGE_CHANNELS` (in the category too, for a channel in one), and
+/// `MANAGE_ROLES` in the channel for overrides. An override may change only bits the bot
+/// holds there, and only for roles below its own top role and members below it (or itself).
+@since(version = 1.0.0)
+interface channels {
+    use types.{id, host-error, channel, permission-override, override-target, new-channel, channel-edit};
+
+    /// `channel.create`; the new channel.
+    create: func(channel: new-channel) -> result<channel, host-error>;
+    /// `channel.update`; the channel as it is now.
+    edit: func(channel-id: id, edit: channel-edit) -> result<channel, host-error>;
+    /// `channel.delete`, with its messages.
+    delete: func(channel-id: id) -> result<_, host-error>;
+    /// The channel's own overrides, as stored. A channel that follows its category has
+    /// none of its own: the category's apply.
+    overrides: func(channel-id: id) -> result<list<permission-override>, host-error>;
+    /// `channel.permissions.update`: sets each of `set` (replacing its target's override) and
+    /// removes the overrides of `remove`; up to 100 each, no target twice. A channel that
+    /// followed its category stops following it.
+    set-overrides: func(channel-id: id, set: list<permission-override>, remove: list<override-target>) -> result<_, host-error>;
+}
+
 /// The community's audit log (`audit.list`, specification §8.8). Needs the permission
 /// `VIEW_AUDIT_LOG`; entries about channels the bot cannot see are left out.
+@since(version = 1.0.0)
 interface audit {
     use types.{id, host-error, audit-entry};
 
@@ -121,6 +151,7 @@ interface audit {
 }
 
 /// Per-bot key-value storage, limited by the `storage_bytes` grant.
+@since(version = 1.0.0)
 interface storage {
     use types.{host-error};
 
@@ -139,6 +170,7 @@ interface storage {
 /// server on the same machine, say), reached over `http://` or `https://`. Only those
 /// addresses skip the private-address refusal; the operator's ceiling decides whether any
 /// may be granted.
+@since(version = 1.0.0)
 interface http {
     record request {
         method: string,
@@ -168,6 +200,7 @@ interface http {
 }
 
 /// Timers (capability `timers`). Each fires `on-timer` with its id and tag.
+@since(version = 1.0.0)
 interface timers {
     use types.{host-error};
 
@@ -183,6 +216,7 @@ interface timers {
 /// play. One stay per bot; `CONNECT` and `SPEAK` apply as for members. Nothing is transcoded,
 /// so audio is Opus: Ogg Opus files and streams (`.opus`, `.ogg` holding Opus), WebM Opus
 /// (`audio/webm`, YouTube's itag 251) on hosts that demux it, or Opus packets the bot makes.
+@since(version = 1.0.0)
 interface voice {
     use types.{id, host-error};
 
@@ -310,6 +344,7 @@ interface voice {
 /// One stream at a time, in the bot's voice channel. Opening it pauses the player (`voice`);
 /// closing it resumes the player. `voice-event.audio-low` asks for more, so a bot can write as
 /// it plays without timers.
+@since(version = 1.0.0)
 interface audio {
     use types.{host-error};
 
@@ -357,6 +392,7 @@ interface audio {
 }
 
 /// Bot output for the operator (`zaun-host bot logs`); rate-limited.
+@since(version = 1.0.0)
 interface log {
     enum level { trace, debug, info, warn, error }
 
@@ -365,6 +401,7 @@ interface log {
 
 /// The bot's own presence (specification §10.5) and custom status (§8.3), shown to every
 /// member next to its name: "Listening to lofi radio", "🎵 Type /play".
+@since(version = 1.0.0)
 interface presence {
     use types.{host-error, timestamp, activity};
 
@@ -381,12 +418,14 @@ interface presence {
 }
 
 /// A Zaun bot. The host calls one export at a time.
+@since(version = 1.0.0)
 world bot {
     import messages;
     import interactions;
     import commands;
     import dms;
     import community;
+    import channels;
     import storage;
     import http;
     import timers;

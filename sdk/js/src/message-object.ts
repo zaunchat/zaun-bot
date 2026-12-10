@@ -3,7 +3,7 @@
  * `message.react(...)`, `message.pin()`. A `Message` keeps every field of the WIT record.
  */
 
-import type * as wit from 'zaun:bot/types@0.6.0';
+import type * as wit from 'zaun:bot/types@1.0.0';
 import { call } from './errors.js';
 import { toBody, type MessagePayload } from './message.js';
 import { MessageMentions } from './mention.js';

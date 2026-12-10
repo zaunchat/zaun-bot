@@ -33,7 +33,7 @@ fn pack_with_a_key_then_verify() {
     assert_eq!(v["ok"], true);
     assert_eq!(v["key"], id.as_str());
     assert_eq!(v["app_id"], APP);
-    assert_eq!(v["world"], "zaun:bot/bot@0.6.0");
+    assert_eq!(v["world"], "zaun:bot/bot@1.0.0");
 }
 
 #[test]

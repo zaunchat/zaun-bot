@@ -9,11 +9,12 @@
  * ```
  */
 
-import type * as wit from 'zaun:bot/types@0.6.0';
+import type * as wit from 'zaun:bot/types@1.0.0';
 import * as api from './api.js';
 import type { CommandLike } from './builders/command.js';
 import { EventContext, type Me } from './context.js';
 import { audit } from './audit.js';
+import { channels } from './channels.js';
 import { dms } from './dms.js';
 import { presence } from './presence.js';
 import { emitEvent, emitVoiceEvent, type BotEvents } from './events.js';
@@ -76,6 +77,8 @@ export class Bot {
   readonly dms = dms;
   /** The community's audit log (`VIEW_AUDIT_LOG`). */
   readonly audit = audit;
+  /** Channels and their permission overrides (`MANAGE_CHANNELS`, `MANAGE_ROLES`). */
+  readonly channels = channels;
   /** Voice channels and music (capability `voice`). */
   readonly voice = voice;
   /** Low-level audio output in the bot's voice channel: write Opus or PCM yourself. */

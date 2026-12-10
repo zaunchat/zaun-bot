@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@0.6.0' {
+declare module 'zaun:bot/types@1.0.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -94,6 +94,89 @@ declare module 'zaun:bot/types@0.6.0' {
      * The channel's retention, when it has one.
      */
     retention?: Retention,
+  }
+  /**
+   * Whom a permission override applies to: a role (`@everyone` is the role
+   * `AAAAAAAAAAAAAAAAAAAAAA`) or one member.
+   */
+  export type OverrideTarget = OverrideTargetRole | OverrideTargetMember;
+  export interface OverrideTargetRole {
+    tag: 'role',
+    val: Id,
+  }
+  export interface OverrideTargetMember {
+    tag: 'member',
+    val: Id,
+  }
+  /**
+   * A permission override on a channel or a category (specification §8.2, permissions
+   * §2.2): bits allowed and denied to its target there, over what its roles give. Only
+   * channel-scoped bits, never the same bit in both.
+   */
+  export interface PermissionOverride {
+    target: OverrideTarget,
+    allow: Permissions,
+    deny: Permissions,
+  }
+  /**
+   * A channel to create (`channel.create`, specification §8.2).
+   */
+  export interface NewChannel {
+    /**
+     * `text`, `announcement`, `voice` or `category`.
+     */
+    kind: string,
+    /**
+     * 1-100 characters.
+     */
+    name: string,
+    /**
+     * Up to 1 024 characters.
+     */
+    topic?: string,
+    /**
+     * The category it goes in; a category has none.
+     */
+    parentId?: Id,
+    /**
+     * Its position among its siblings; `none`: last.
+     */
+    position?: number,
+    /**
+     * Seconds between a member's messages, 0-21 600.
+     */
+    slowmodeS?: number,
+    /**
+     * Its own overrides. `none`: under a category it follows the category's; an
+     * announcement channel denies `SEND_MESSAGES` to `@everyone`.
+     */
+    overrides?: Array<PermissionOverride>,
+  }
+  /**
+   * What `channel.update` changes; `none` leaves a field as it is.
+   */
+  export interface ChannelEdit {
+    /**
+     * 1-100 characters.
+     */
+    name?: string,
+    /**
+     * `some(none)` clears it.
+     */
+    topic: Option<string | undefined>,
+    /**
+     * `some(none)` moves the channel to the top level.
+     */
+    parentId: Option<Id | undefined>,
+    slowmodeS?: number,
+    /**
+     * A locked channel takes the sending bits from everyone without `MANAGE_CHANNELS`.
+     */
+    locked?: boolean,
+    /**
+     * `some(true)` takes the category's overrides again, replacing the channel's own.
+     */
+    syncWithParent?: boolean,
   }
   export interface Attachment {
     attachmentId: Id,
@@ -1330,4 +1413,5 @@ declare module 'zaun:bot/types@0.6.0' {
     tag: 'other',
     val: RawEvent,
   }
+  export type Option<T> = { tag: 'none' } | { tag: 'some', val: T };
 }

@@ -29,6 +29,9 @@ per major version that grows additively:
 - Within the world a host knows, every function is linked; one it cannot serve answers
   `UNSUPPORTED`.
 
+`zaun:bot@1.0.0` is 0.6.0 with every type unchanged, plus the `channels` interface (section
+12). A host links the 0.6.0 imports to the same implementation, as it did for each 0.x world.
+
 The rest of this section is the 0.x history, which hosts keep running unchanged.
 
 ## Versions: 0.1.0 and 0.2.0 side by side
@@ -360,3 +363,22 @@ WIT: `export on-review: func(item: review-item) -> verdict`, capability `review`
   gets the same answer.
 
 zaun-host does all of this from zaun-community `feat/review-hook` (not in a release yet).
+
+## 12. Channels and their overrides (1.0.0)
+
+WIT: `interface channels` (`create`, `edit`, `delete`, `overrides`, `set-overrides`) and the
+types `override-target`, `permission-override`, `new-channel` and `channel-edit`. Each call is
+the protocol command on the bot's connection, so the engine decides as for any member:
+
+- `create` is `channel.create` (`MANAGE_CHANNELS`, also in the parent category); its
+  `overrides` are checked like `channel.permissions.update`. Answer: the channel.
+- `edit` is `channel.update` with the fields that are `some`; `topic` and `parent-id` take
+  `some(none)` as JSON `null`. Answer: the channel.
+- `delete` is `channel.delete`.
+- `overrides` reads the channel's stored `overrides` from `sync.snapshot` (the channels the bot
+  can see); `NOT_FOUND` for one it cannot see.
+- `set-overrides` is `channel.permissions.update` (`VIEW_CHANNEL` + `MANAGE_ROLES` in the
+  channel; only bits the bot holds there; roles below its top role, members below it or
+  itself).
+- Permission bits are numbers in the WIT and canonical decimal strings on the wire; override
+  targets are `{"t": "role" | "member", "c": id}`.

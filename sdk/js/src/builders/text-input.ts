@@ -1,6 +1,6 @@
 /** Text inputs (component type 4), for modals. */
 
-import type * as wit from 'zaun:bot/types@0.6.0';
+import type * as wit from 'zaun:bot/types@1.0.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { customId, int, text } from '../validate.js';

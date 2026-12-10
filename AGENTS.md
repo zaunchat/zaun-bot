@@ -10,7 +10,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | Path | What | Licence |
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
-| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
+| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`) and the `bot` world | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK: `bindings` (generated), builders, `Bot` trait, `export_bot!`; opt-in helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`) and the `framework` (`Router`, `App`); see `docs/sdk-helpers.md` | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders, `Bot` (routes, sub-commands, guards, `UserError`), interaction classes; the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`) | MIT OR Apache-2.0 |

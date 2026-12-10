@@ -4,7 +4,7 @@
  * so a message notifies only who its `mentions` list.
  */
 
-import type * as wit from 'zaun:bot/types@0.6.0';
+import type * as wit from 'zaun:bot/types@1.0.0';
 
 /** The text that shows `@everyone`. */
 export const everyoneMention = '@everyone';

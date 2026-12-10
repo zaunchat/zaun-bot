@@ -15,9 +15,10 @@ use crate::manifest::{self, Manifest};
 use crate::output::{Failure, Outcome, Report};
 use crate::{clock, hostcheck, keys};
 
-/// The world this `zbot`'s templates build for; it must stay in the protocol's supported
-/// list. A package's header names the world its component imports (see [`world_of`]).
-pub const WORLD: &str = "zaun:bot/bot@0.6.0";
+/// The world this `zbot`'s templates build for: zaun:bot 1.0, the first of the one additive
+/// 1.x world (ADR-0021). A package's header names the world its component imports (see
+/// [`world_of`]).
+pub const WORLD: &str = "zaun:bot/bot@1.0.0";
 
 /// The world `wasm` was built for, read from the `zaun:bot` interfaces it imports; [`WORLD`]
 /// when it imports none (a host then runs it as the current world).

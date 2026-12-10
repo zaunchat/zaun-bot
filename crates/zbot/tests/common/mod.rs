@@ -9,8 +9,12 @@ use std::process::{Command, Output};
 use zaun_community_protocol::b64;
 use zaun_registry::keys::{KeyKind, SecretKeyFile};
 
-/// The smallest valid component: the component preamble and no sections.
-pub const EMPTY_COMPONENT: &[u8] = b"\0asm\x0d\x00\x01\x00";
+/// The smallest component of a zaun:bot 1.0 world: the component preamble, an empty instance
+/// type, and one import of it named `zaun:bot/types@1.0.0` (registries read a 1.x bot's
+/// world from its imports).
+pub const BOT_COMPONENT: &[u8] = b"\0asm\x0d\x00\x01\x00\
+    \x07\x03\x01\x42\x00\
+    \x0a\x19\x01\x00\x14zaun:bot/types@1.0.0\x05\x00";
 /// A full commit id.
 pub const REV: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
@@ -90,7 +94,7 @@ impl Env {
              description = \"Answers /ping with pong.\"\npermissions = [\"VIEW_CHANNEL\", \"SEND_MESSAGES\"]\n{extra}"
         );
         std::fs::write(dir.join("zaun-bot.toml"), toml).unwrap();
-        std::fs::write(dir.join("bot.wasm"), EMPTY_COMPONENT).unwrap();
+        std::fs::write(dir.join("bot.wasm"), BOT_COMPONENT).unwrap();
         dir
     }
 

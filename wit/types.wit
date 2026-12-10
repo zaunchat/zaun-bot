@@ -1,8 +1,9 @@
-package zaun:bot@0.6.0;
+package zaun:bot@1.0.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14, which follow
 /// Discord's interaction model. WIT has no recursive types, so nesting (containers, sections,
 /// sub-commands) is spelled out level by level.
+@since(version = 1.0.0)
 interface types {
     /// A Zaun id: base64url without padding (22 characters for 16-byte ids).
     type id = string;
@@ -71,6 +72,56 @@ interface types {
         participants: list<id>,
         /// The channel's retention, when it has one.
         retention: option<retention>,
+    }
+
+    /// Whom a permission override applies to: a role (`@everyone` is the role
+    /// `AAAAAAAAAAAAAAAAAAAAAA`) or one member.
+    variant override-target {
+        role(id),
+        member(id),
+    }
+
+    /// A permission override on a channel or a category (specification §8.2, permissions
+    /// §2.2): bits allowed and denied to its target there, over what its roles give. Only
+    /// channel-scoped bits, never the same bit in both.
+    record permission-override {
+        target: override-target,
+        allow: permissions,
+        deny: permissions,
+    }
+
+    /// A channel to create (`channel.create`, specification §8.2).
+    record new-channel {
+        /// `text`, `announcement`, `voice` or `category`.
+        kind: string,
+        /// 1-100 characters.
+        name: string,
+        /// Up to 1 024 characters.
+        topic: option<string>,
+        /// The category it goes in; a category has none.
+        parent-id: option<id>,
+        /// Its position among its siblings; `none`: last.
+        position: option<u32>,
+        /// Seconds between a member's messages, 0-21 600.
+        slowmode-s: option<u32>,
+        /// Its own overrides. `none`: under a category it follows the category's; an
+        /// announcement channel denies `SEND_MESSAGES` to `@everyone`.
+        overrides: option<list<permission-override>>,
+    }
+
+    /// What `channel.update` changes; `none` leaves a field as it is.
+    record channel-edit {
+        /// 1-100 characters.
+        name: option<string>,
+        /// `some(none)` clears it.
+        topic: option<option<string>>,
+        /// `some(none)` moves the channel to the top level.
+        parent-id: option<option<id>>,
+        slowmode-s: option<u32>,
+        /// A locked channel takes the sending bits from everyone without `MANAGE_CHANNELS`.
+        locked: option<bool>,
+        /// `some(true)` takes the category's overrides again, replacing the channel's own.
+        sync-with-parent: option<bool>,
     }
 
     record attachment {

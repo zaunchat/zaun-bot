@@ -1,6 +1,6 @@
 /** Modal choice inputs: radio and checkbox groups, checkboxes, file uploads (types 19, 21–23). */
 
-import type * as wit from 'zaun:bot/types@0.6.0';
+import type * as wit from 'zaun:bot/types@1.0.0';
 import { Limits } from '../limits.js';
 import { count, customId, int, text } from '../validate.js';
 
