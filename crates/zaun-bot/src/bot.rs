@@ -2,8 +2,8 @@
 
 use crate::types::{
     ApplicationCommand, Channel, Choice, CommandData, CommunityProfile, ComponentData, Event, Id,
-    Invite, InviteUse, Member, MemberBan, MemberRoles, MemberTimeout, MemberUnban, Message,
-    ModalData, Presence, RawEvent, Reaction, Ready, Role, Typing, VoiceStateChange,
+    InteractionData, Invite, InviteUse, Member, MemberBan, MemberRoles, MemberTimeout, MemberUnban,
+    Message, ModalData, Presence, RawEvent, Reaction, Ready, Role, Typing, VoiceStateChange,
 };
 use crate::{Config, Context, EventContext};
 
@@ -30,6 +30,13 @@ pub trait Bot: Default + 'static {
     /// The application commands to register when the bot starts.
     fn commands(&mut self, config: &Config) -> Vec<ApplicationCommand> {
         Vec::new()
+    }
+
+    /// Any interaction but autocomplete, before it is split by kind. The default sends commands
+    /// to [`Bot::on_command`], clicks and selects to [`Bot::on_component`] and modal submits to
+    /// [`Bot::on_modal`]; override it to take every interaction in one place.
+    fn on_interaction_create(&mut self, ctx: Context, interaction: InteractionData) {
+        crate::run::split_interaction(self, ctx, interaction);
     }
 
     /// A slash, user or message command was used. Answer within 3 s (or call

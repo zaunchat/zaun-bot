@@ -18,9 +18,14 @@ pub fn config<B: Bot>(bot: &mut B, config: Vec<(String, String)>) {
     bot.on_config(&Config(config));
 }
 
-/// `on-interaction`: routes by interaction type.
+/// `on-interaction`: hands it to [`Bot::on_interaction_create`].
 pub fn interaction<B: Bot>(bot: &mut B, interaction: Interaction) {
     let (ctx, data) = Context::split(interaction);
+    bot.on_interaction_create(ctx, data);
+}
+
+/// [`Bot::on_interaction_create`]'s default: routes by interaction type.
+pub fn split_interaction<B: Bot>(bot: &mut B, ctx: Context, data: InteractionData) {
     match data {
         InteractionData::Command(command) => bot.on_command(ctx, command),
         InteractionData::Component(component) => bot.on_component(ctx, component),

@@ -1,6 +1,8 @@
 //! [`App`]: a [`Bot`] made of the bot's own state and its [`Router`].
 
-use crate::types::{ApplicationCommand, Choice, CommandData, ComponentData, Event, ModalData};
+use crate::types::{
+    ApplicationCommand, Choice, CommandData, ComponentData, Event, InteractionData, ModalData,
+};
 use crate::{Bot, Config, Context, EventContext};
 
 use super::{Router, Seen};
@@ -49,6 +51,28 @@ impl<S: Framework> Bot for App<S> {
         let mut all = self.router.commands();
         all.extend(self.state.commands(config));
         all
+    }
+    /// Routed interactions go to their handlers; the rest reach the state's own
+    /// [`Bot::on_interaction_create`] (by default its `on_command`, `on_component`, `on_modal`).
+    fn on_interaction_create(&mut self, ctx: Context, interaction: InteractionData) {
+        let rest = match interaction {
+            InteractionData::Command(c) => self
+                .router
+                .dispatch_command(&mut self.state, ctx, c)
+                .map(|(ctx, c)| (ctx, InteractionData::Command(c))),
+            InteractionData::Component(c) => self
+                .router
+                .dispatch_component(&mut self.state, ctx, c)
+                .map(|(ctx, c)| (ctx, InteractionData::Component(c))),
+            InteractionData::ModalSubmit(m) => self
+                .router
+                .dispatch_modal(&mut self.state, ctx, m)
+                .map(|(ctx, m)| (ctx, InteractionData::ModalSubmit(m))),
+            InteractionData::Autocomplete(_) => None,
+        };
+        if let Some((ctx, data)) = rest {
+            self.state.on_interaction_create(ctx, data);
+        }
     }
     fn on_command(&mut self, ctx: Context, command: CommandData) {
         if let Some((ctx, command)) = self.router.dispatch_command(&mut self.state, ctx, command) {

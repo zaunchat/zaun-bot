@@ -31,8 +31,12 @@ mod body;
 mod body_mentions;
 mod bot;
 mod button;
+pub mod cache;
 pub mod channel_admin;
+mod channel_object;
+pub mod channel_overrides;
 mod command;
+mod community_object;
 mod config;
 mod context;
 pub mod custom_id;
@@ -58,6 +62,7 @@ pub mod presence;
 mod purge;
 pub mod review;
 pub mod rng;
+mod role_object;
 #[doc(hidden)]
 pub mod run;
 pub mod schedule;
@@ -86,7 +91,11 @@ pub use audio::Audio;
 pub use body::Reply;
 pub use bot::Bot;
 pub use button::Button;
+pub use cache::Cache;
+pub use channel_object::ChannelKind;
+pub use channel_overrides::OverrideEdit;
 pub use command::{SlashCommand, SubCommand, SubCommandGroup};
+pub use community_object::{Community, Members};
 pub use config::Config;
 pub use context::Context;
 pub use embed::EmbedBuilder;
@@ -106,15 +115,16 @@ pub use voice::Voice;
 pub mod prelude {
     pub use crate::presence::{Activity, Status};
     pub use crate::types::{
-        ApplicationCommand, Channel, Choice, ChoiceValue, CommandData, ComponentData, Event,
-        HostError, Member, Mentions, Message, ModalData, Reaction, Ready, Retention, ReviewItem,
-        ReviewKind, Role, Verdict,
+        ApplicationCommand, Channel, ChannelEdit, Choice, ChoiceValue, CommandData, ComponentData,
+        Event, HostError, InteractionData, Member, Mentions, Message, ModalData, NewChannel,
+        OverrideTarget, PermissionOverride, Reaction, Ready, Retention, ReviewItem, ReviewKind,
+        Role, Verdict,
     };
     pub use crate::{
-        ActionRow, Audio, Bot, Button, CommandOptionBuilder, Config, Container, Context,
-        EmbedBuilder, EventContext, Modal, Options, Reply, Section, Select, SlashCommand,
-        SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice, export_bot, log_info, mention,
-        text_choice,
+        ActionRow, Audio, Bot, Button, Cache, ChannelKind, CommandOptionBuilder, Community, Config,
+        Container, Context, EmbedBuilder, EventContext, Modal, Options, OverrideEdit, Reply,
+        Section, Select, SlashCommand, SubCommand, SubCommandGroup, TextDisplay, TextInput, Voice,
+        export_bot, log_info, mention, text_choice,
     };
     pub use crate::{FromOption, Pages, Permissions, Rng};
 }
