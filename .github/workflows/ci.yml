@@ -263,6 +263,10 @@ jobs:
       - name: SDK unit tests (native)
         if: ${{ !cancelled() }}
         run: cargo test -p zaun-bot --all-features --locked
+      # A bot crate's own tests build it natively, as a cdylib: `export_bot!` must link there.
+      - name: A bot crate builds natively
+        if: ${{ !cancelled() }}
+        run: cargo build -p example-welcome-dm --locked
       - name: Keep the dependencies only
         if: steps.target.outputs.enabled == 'true' && steps.target.outputs.hit != 'true'
         run: cargo clean -p zbot -p zaun-bot

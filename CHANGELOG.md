@@ -3,6 +3,15 @@
 Notable changes to the zaun-bot SDKs (`zaun-bot` crate, `@zaun/bot` package) and `zbot`.
 Each GitHub release also lists its commits.
 
+## 0.9.1
+
+### Fixed
+
+- **Rust**: a bot crate builds natively again (`cargo test` in the bot's own crate): 0.9.0's
+  `export_bot!` exported the `event-members` interface there too, whose symbol name the native
+  linker refuses. The world is now exported only in a component; natively a public entry keeps
+  the bot reachable, so its code does not read as unused.
+
 ## 0.9.0
 
 A built-in member cache in both SDKs, and zaun:bot 1.2.0: the host hands a bot the member each

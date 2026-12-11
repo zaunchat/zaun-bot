@@ -57,6 +57,15 @@ macro_rules! export_bot {
             }
         }
 
+        // Only a component exports the world: natively (a bot crate's own tests) the exported
+        // interface's names (`zaun:bot/event-members@…#on-event`) are no linker symbols. A
+        // public entry keeps the bot reachable there, so nothing of it reads as dead code.
+        #[cfg(target_arch = "wasm32")]
         $crate::bindings::export!(__ZaunBotExport with_types_in $crate::bindings);
+        #[cfg(not(target_arch = "wasm32"))]
+        #[doc(hidden)]
+        #[allow(non_upper_case_globals)]
+        pub static __zaun_bot_on_event: fn($crate::types::Event) =
+            <__ZaunBotExport as $crate::bindings::Guest>::on_event;
     };
 }
