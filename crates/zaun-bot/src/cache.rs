@@ -1,5 +1,9 @@
 //! [`Cache`]: what the bot last saw of members, channels, roles and voice, kept from events.
 //!
+//! For questions about members (a bot or a person, a name, a role) you need none: the SDK keeps
+//! its own [`MemberCache`](crate::MemberCache) (`ctx.members()`, `msg.author()`) for every bot.
+//! This one is for channels, roles, voice states and timeouts.
+//!
 //! Opt in by holding one and feeding it every event:
 //!
 //! ```ignore

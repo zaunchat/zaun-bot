@@ -1,6 +1,6 @@
 /** `community.members` and `community.bans`. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import * as w from '../../wit.js';
 import { LimitedCollection } from '../limited.js';
@@ -9,23 +9,22 @@ import type { Client } from '../client.js';
 import { GuildMember, type BanOptions } from '../structures/member.js';
 import { User } from '../structures/user.js';
 
-/** A member, its user, or its id. */
-export type UserResolvable = GuildMember | User | string;
+import { MemberLookups, summaryOf, userId, type UserResolvable } from './member-cache.js';
 
-/** The member id of `u`. */
-export function userId(u: UserResolvable): string {
-  return typeof u === 'string' ? u : u.id;
-}
+export { userId, type UserResolvable };
 
 /**
  * The community's members. `cache` holds the members the bot saw (events, interactions, fetches),
- * up to `ClientOptions.cache.members`; `fetch` always asks the host (members the bot has not
- * seen need capability `members`).
+ * up to `ClientOptions.cache.members`; `fetch(id)` answers from it while the copy is trusted
+ * (`ClientOptions.cache.memberTtl`), else asks the host (members the bot has not seen need
+ * capability `members`). `isBot`, `displayName`, `hasRole` and `permissionsOf` answer from what the
+ * bot has seen, asking the host once on a miss.
  */
-export class GuildMemberManager {
+export class GuildMemberManager extends MemberLookups {
   readonly cache: LimitedCollection<string, GuildMember>;
 
-  constructor(readonly client: Client, maxSize: number) {
+  constructor(client: Client, maxSize: number, ttl: number) {
+    super(client, maxSize, ttl);
     this.cache = new LimitedCollection(maxSize);
   }
 
@@ -37,6 +36,7 @@ export class GuildMemberManager {
 
   /** @internal The member object for `data`: the cached one updated, or a new one (cached when `cache`). */
   _add(data: wit.Member | { memberId: string }, cache = true): GuildMember {
+    if ('displayName' in data) this._remember(data.memberId, summaryOf(data));
     const hit = this.cache.get(data.memberId);
     if (hit) {
       if ('displayName' in data) hit._patch(data);
@@ -52,12 +52,14 @@ export class GuildMemberManager {
     return u instanceof GuildMember ? u : this.cache.get(userId(u));
   }
 
-  /** Asks the host for one member. */
+  /** One member: the cached copy while trusted, else (or with `force`) the host's. */
   fetch(user: UserResolvable, options?: { force?: boolean; cache?: boolean }): Promise<GuildMember>;
   /** Every member, a page of 100 at a time (or the first `limit`). */
   fetch(options?: { limit?: number }): Promise<Collection<string, GuildMember>>;
-  fetch(a?: UserResolvable | { limit?: number }, options: { cache?: boolean } = {}): Promise<GuildMember | Collection<string, GuildMember>> {
+  fetch(a?: UserResolvable | { limit?: number }, options: { force?: boolean; cache?: boolean } = {}): Promise<GuildMember | Collection<string, GuildMember>> {
     if (typeof a === 'string' || a instanceof GuildMember || a instanceof User) {
+      const hit = this.cache.get(userId(a));
+      if (hit && !hit.partial && !options.force && this._fresh(hit.id)) return Promise.resolve(hit);
       return request('community.getMember', () => this._add(w.community.getMember(userId(a)), options.cache ?? true));
     }
     const limit = a?.limit ?? Infinity;

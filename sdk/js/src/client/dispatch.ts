@@ -1,6 +1,6 @@
 /** How WIT events update the client's caches and become client events. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../collection.js';
 import type { Client } from './client.js';
 import type { Channel, DMChannel } from './structures/channels.js';
@@ -47,6 +47,8 @@ export function dispatchEvent(client: Client, e: wit.Event): void {
   const c = client.community;
   switch (e.tag) {
     case 'ready':
+      // A new connection: what was known may have changed while the bot was away.
+      c.members._known.clear();
       c.id = e.val.communityId;
       client.user = new ClientUser(client, e.val.memberId, e.val.botId, e.val.communityId);
       client.users.cache.set(client.user.id, client.user);
@@ -83,15 +85,20 @@ export function dispatchEvent(client: Client, e: wit.Event): void {
     }
     case 'member-joined': return void client.emit('guildMemberAdd', c.members._add(e.val));
     case 'member-updated': return memberChange(client, e.val.memberId, (m) => m._patch(e.val));
-    case 'member-roles-updated': return memberChange(client, e.val.memberId, (m) => { m.raw = { ...m.raw, roleIds: e.val.roleIds }; });
+    case 'member-roles-updated':
+      c.members._patchRoles(e.val.memberId, () => e.val.roleIds);
+      return memberChange(client, e.val.memberId, (m) => { m.raw = { ...m.raw, roleIds: e.val.roleIds }; });
     case 'member-timed-out':
       return memberChange(client, e.val.memberId, (m) => { m.communicationDisabledUntilTimestamp = e.val.until === undefined ? null : Number(e.val.until); });
     case 'member-left': {
+      c.members._known.delete(e.val);
       c.voiceStates.delete(e.val);
       return void client.emit('guildMemberRemove', gone(c.members.cache, e.val, () => new GuildMember(client, { memberId: e.val })));
     }
     case 'member-removed': return void client.emit('guildDelete', c, e.val);
-    case 'member-banned': return void client.emit('guildBanAdd', new GuildBan(client, e.val));
+    case 'member-banned':
+      c.members._known.delete(e.val.memberId);
+      return void client.emit('guildBanAdd', new GuildBan(client, e.val));
     case 'member-unbanned': return void client.emit('guildBanRemove', new GuildBan(client, e.val));
     case 'channel-created': return void client.emit('channelCreate', client.channels._add(e.val));
     case 'channel-updated': return channelChange(client, e.val);
@@ -103,7 +110,9 @@ export function dispatchEvent(client: Client, e: wit.Event): void {
       const old = hit ? new Role(client, hit.raw) : new Role(client, { roleId: e.val.roleId });
       return void client.emit('roleUpdate', old, c.roles._add(e.val));
     }
-    case 'role-deleted': return void client.emit('roleDelete', gone(c.roles.cache, e.val, () => new Role(client, { roleId: e.val })));
+    case 'role-deleted':
+      for (const id of c.members._known.keys()) c.members._patchRoles(id, (ids) => ids.filter((r) => r !== e.val));
+      return void client.emit('roleDelete', gone(c.roles.cache, e.val, () => new Role(client, { roleId: e.val })));
     case 'typing-started':
       for (const id of e.val.memberIds) client.emit('typingStart', new Typing(client, e.val.channelId, id));
       return;

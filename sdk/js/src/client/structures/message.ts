@@ -1,6 +1,6 @@
 /** `Message`: a channel message you can act on. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import { MessageMentions } from '../../mention.js';
 import * as w from '../../wit.js';

@@ -29,15 +29,17 @@ export class User {
     return this.member === undefined;
   }
 
-  /** Whether it is a bot (`false` until the member is known). */
+  /**
+   * Whether it is a bot. No host call once the bot has seen the member (a host running zaun:bot
+   * 1.2 hands over every message's author); else one, remembered. Unknown counts as a person.
+   */
   get bot(): boolean {
-    const m = this.member;
-    return m !== undefined && m.raw.botId !== undefined;
+    return this.client.community.members.isBot(this.id);
   }
 
-  /** The member's display name (Zaun has no separate handle); the id until it is known. */
+  /** The member's display name (Zaun has no separate handle), when seen; else the id. No host call. */
   get username(): string {
-    return this.member?.displayName ?? this.id;
+    return this.client.community.members.summary(this.id)?.displayName ?? this.id;
   }
 
   /** The same as {@link username}. */

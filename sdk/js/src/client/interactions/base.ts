@@ -1,6 +1,6 @@
 /** What every interaction has, and the answers. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import type { ModalBuilder } from '../../builders/modal.js';
 import { Permissions } from '../../permissions.js';
 import * as w from '../../wit.js';

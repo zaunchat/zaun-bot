@@ -1,6 +1,6 @@
 /** `GuildAuditLogsEntry`: one audit-log entry. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import type { Client } from '../client.js';
 import type { User } from './user.js';
 

@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/roles@1.1.0' {
+declare module 'zaun:bot/roles@1.2.0' {
   /**
    * `role.create`: the new role, placed just above `@everyone`.
    *
@@ -26,10 +26,10 @@ declare module 'zaun:bot/roles@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function reorder(positions: Array<RolePosition>): void;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
-  export type Role = import('zaun:bot/types@1.1.0').Role;
-  export type Permissions = import('zaun:bot/types@1.1.0').Permissions;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
+  export type Role = import('zaun:bot/types@1.2.0').Role;
+  export type Permissions = import('zaun:bot/types@1.2.0').Permissions;
   /**
    * A role to create (`role.create`).
    */

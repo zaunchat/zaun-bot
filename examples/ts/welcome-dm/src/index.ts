@@ -20,7 +20,8 @@ client.on('guildMemberAdd', async (member) => {
 });
 
 client.on('messageCreate', async (message) => {
-  if (message.author.id === client.user?.id) return;
+  // The bot itself and other bots get no answer (no host call: the client knows the author).
+  if (message.author.bot) return;
   if (message.inGuild()) {
     // In a channel, answer whoever mentions the bot (by name or by one of its roles; not
     // `@everyone`), and mention them back so they are notified.

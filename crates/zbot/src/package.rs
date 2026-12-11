@@ -15,9 +15,9 @@ use crate::manifest::{self, Manifest};
 use crate::output::{Failure, Outcome, Report};
 use crate::{clock, hostcheck, keys};
 
-/// The world this `zbot`'s templates build for: zaun:bot 1.1 (ADR-0021: one additive world
+/// The world this `zbot`'s templates build for: zaun:bot 1.2 (ADR-0021: one additive world
 /// per major). A package's header names the world its component needs (see [`world_of`]).
-pub const WORLD: &str = "zaun:bot/bot@1.1.0";
+pub const WORLD: &str = "zaun:bot/bot@1.2.0";
 
 /// The world `wasm` was built for, read from the `zaun:bot` interfaces it imports; [`WORLD`]
 /// when it imports none (a host then runs it as the current world).

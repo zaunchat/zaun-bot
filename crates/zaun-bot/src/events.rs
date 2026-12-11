@@ -40,6 +40,14 @@ impl Context {
         }
     }
 
+    /// The members the bot has seen, answered without host calls where it can:
+    /// `ctx.members().is_bot(id)`, `.display_name(id)`, `.has_role(id, role)`, `.fetch(id)`.
+    /// See [`MemberCache`](crate::MemberCache).
+    #[must_use]
+    pub const fn members(&self) -> crate::MemberCache {
+        crate::MemberCache
+    }
+
     /// A channel by id, to send to or read from without fetching it first.
     #[must_use]
     pub fn channel(&self, channel_id: impl Into<Id>) -> ChannelHandle {
@@ -87,8 +95,9 @@ impl Context {
     }
 
     /// Whether `message` mentions the bot: by its member id, by `@everyone`, or by one of its
-    /// roles. Only when the message names roles does it ask the host for the bot's own roles
-    /// (`community::get_member`); a refusal there counts as not mentioned.
+    /// roles. Only when the message names roles does it read the bot's own roles, from the
+    /// [member cache](crate::MemberCache) (asking the host on a miss); a refusal there counts
+    /// as not mentioned.
     #[must_use]
     pub fn mentions_me(&self, message: &Message) -> bool {
         let Some(me) = &self.me else {
@@ -99,7 +108,8 @@ impl Context {
             return true;
         }
         !m.roles.is_empty()
-            && crate::host::community::get_member(&me.member_id)
+            && crate::MemberCache
+                .fetch(&me.member_id)
                 .is_ok_and(|mine| m.includes(&me.member_id, &mine.role_ids))
     }
 }

@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/automod@1.1.0' {
+declare module 'zaun:bot/automod@1.2.0' {
   /**
    * `automod.rules.list`.
    *
@@ -25,9 +25,9 @@ declare module 'zaun:bot/automod@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   function _delete(ruleId: Id): void;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
-  export type Timestamp = import('zaun:bot/types@1.1.0').Timestamp;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
+  export type Timestamp = import('zaun:bot/types@1.2.0').Timestamp;
   /**
    * Words in a text: `word`, `word*`, `*word`, `*word*`; regular
    * expressions in the host's linear-time dialect; `allow` excuses a match.

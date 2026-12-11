@@ -1,6 +1,6 @@
 /** Component interactions: button clicks and select menus. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import { bodyOf } from '../payload.js';
 import type { Client } from '../client.js';

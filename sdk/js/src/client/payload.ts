@@ -3,7 +3,7 @@
  * `MessageOptions` takes, plus `flags`, `allowedMentions` and `files`.
  */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { EmbedBuilder } from '../builders/embed.js';
 import { parseMentions } from '../mention.js';
 import { toBody, type MessageOptions } from '../message.js';

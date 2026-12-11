@@ -1,6 +1,6 @@
 /** Voice and category channels, and the class for each kind. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import { voice } from '../../voice.js';
 import { request } from '../request.js';

@@ -1,6 +1,6 @@
 /** Errors the SDK throws. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 
 /** The host refused a call (`FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, `NOT_GRANTED`, …). */
 export class ZaunError extends Error {

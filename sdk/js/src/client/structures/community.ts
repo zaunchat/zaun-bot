@@ -1,6 +1,6 @@
 /** `Community` (alias `Guild`): the one community a bot runs in. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import * as w from '../../wit.js';
 import { request } from '../request.js';
@@ -51,8 +51,8 @@ export class Community {
   /** The slowmode new channels get, seconds. */
   defaultRateLimitPerUser = 0;
 
-  constructor(readonly client: Client, sizes: { members: number }) {
-    this.members = new GuildMemberManager(client, sizes.members);
+  constructor(readonly client: Client, sizes: { members: number; memberTtl: number }) {
+    this.members = new GuildMemberManager(client, sizes.members, sizes.memberTtl);
     this.channels = new GuildChannelManager(client);
     this.roles = new RoleManager(client);
     this.bans = new GuildBanManager(client);

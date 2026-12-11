@@ -38,7 +38,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "types": "jco guest-types ../../wit --world-name bot -o src/generated",
+    "types": "jco guest-types ../../wit --world-name bot-sdk -o src/generated",
     "types:check": "node scripts/check-types.mjs",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-generated.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

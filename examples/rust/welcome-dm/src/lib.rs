@@ -2,11 +2,11 @@
 //! answers what they write back, answers a mention in a channel by mentioning its author back,
 //! and offers `/dm-me` to open the conversation on demand.
 //!
-//! The objects act on their own (`member.send`, `message.reply`, `cmd.reply`), and a [`Cache`]
-//! kept from every event knows the bot's own roles for mentions.
+//! The objects act on their own (`member.send`, `message.reply`, `cmd.reply`), and the SDK's
+//! member cache tells people from bots (`message.author().is_bot()`) and knows the bot's own
+//! roles for mentions, with nothing to keep here.
 
 use zaun_bot::prelude::*;
-use zaun_bot::types::Event;
 
 const RULES: &str = "1. Be kind. 2. No spam. 3. Have fun.";
 
@@ -14,8 +14,6 @@ const RULES: &str = "1. Be kind. 2. No spam. 3. Have fun.";
 struct Welcome {
     /// How many members this instance greeted.
     greeted: u32,
-    /// Members and roles as the events reported them.
-    cache: Cache,
 }
 
 fn rules_button() -> CreateActionRow {
@@ -28,11 +26,6 @@ impl EventHandler for Welcome {
             "dm-me",
             "Get a direct message from the welcome bot",
         )]
-    }
-
-    fn before_event(&mut self, _: &Context, event: &Event) -> Result {
-        self.cache.apply(event);
-        Ok(())
     }
 
     fn ready(&mut self, ctx: &Context, me: Ready) -> Result {
@@ -61,20 +54,13 @@ impl EventHandler for Welcome {
     }
 
     /// In a channel: answer whoever mentions the bot (by name or by one of its roles; not
-    /// `@everyone`), and mention them back so they are notified.
+    /// `@everyone`), and mention them back so they are notified. Other bots get no answer, so
+    /// two bots never talk to each other forever.
     fn message_create(&mut self, ctx: &Context, message: Message) -> Result {
-        if ctx.is_me(&message.author_id) || message.mentions.everyone {
+        if message.author().is_bot() || message.mentions.everyone {
             return Ok(());
         }
-        let mine = self
-            .cache
-            .me()
-            .and_then(|me| self.cache.member(&me.member_id));
-        let named = match mine {
-            Some(me) => message.mentions.includes(&me.member_id, &me.role_ids),
-            None => ctx.mentions_me(&message),
-        };
-        if named {
+        if ctx.mentions_me(&message) {
             let author = &message.author_id;
             let text = format!(
                 "Hi {}! Use /dm-me to talk in private.",
@@ -100,7 +86,6 @@ impl EventHandler for Welcome {
     }
 
     fn interaction_create(&mut self, _: &Context, interaction: Interaction) -> Result {
-        self.cache.remember(interaction.member().clone());
         match interaction {
             Interaction::Command(cmd) if cmd.name() == "dm-me" => {
                 let hello =

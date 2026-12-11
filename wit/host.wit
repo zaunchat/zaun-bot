@@ -1,4 +1,4 @@
-package zaun:bot@1.1.0;
+package zaun:bot@1.2.0;
 
 /// Messages and reactions. Every call is an ordinary command on the bot's member, checked
 /// by the host's permission engine exactly as for any member.
@@ -891,6 +891,34 @@ interface expressions {
     delete: func(expression-id: id) -> result<_, host-error>;
 }
 
+/// The members an event names, as the host knew them when it handed the event over: a
+/// message's author (`message-created`, `message-updated`) and a reaction's member
+/// (`reaction-added`, `reaction-removed`). The SDKs keep them in their member cache, so a bot
+/// tells people from bots, shows names and checks roles without asking the host. A summary is
+/// what every member sees beside a message, so it needs no capability.
+///
+/// An export, not an import, and only in the world `bot-sdk`: a host that knows it (1.2.0 and
+/// newer) calls this `on-event` instead of the world's when the bot exports it, for every
+/// event (most name no member: the list is empty); an older host never looks for it and calls
+/// the world's. Exporting it changes no bot's minimum world, which comes from its imports.
+@since(version = 1.2.0)
+interface event-members {
+    use types.{event, id};
+
+    /// A member as an event names it.
+    record member-summary {
+        member-id: id,
+        /// Present only for bots.
+        bot-id: option<id>,
+        display-name: string,
+        /// The roles it holds (`@everyone` left out).
+        role-ids: list<id>,
+    }
+
+    /// A subscribed event, as the world's `on-event`, with the members it names.
+    on-event: func(event: event, members: list<member-summary>);
+}
+
 /// A Zaun bot. The host calls one export at a time.
 @since(version = 1.0.0)
 world bot {
@@ -958,4 +986,13 @@ world bot {
     /// default) is skipped or blocks, as the community's `review_failure` says. Bots built
     /// without this export (0.1.0-0.3.0) cannot hold `review`.
     export on-review: func(item: review-item) -> verdict;
+}
+
+/// The world the SDKs build: `bot`, and the exports a host calls only when a bot has them
+/// (an older host ignores them). Hosts bind `bot`, whose exports every 1.x bot has.
+@since(version = 1.2.0)
+world bot-sdk {
+    include bot;
+    @since(version = 1.2.0)
+    export event-members;
 }

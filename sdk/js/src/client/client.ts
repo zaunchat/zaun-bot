@@ -17,7 +17,7 @@
  * client` (or `export const { init, … } = client.exports()`) is the entry point.
  */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import * as api from '../api.js';
 import { audio } from '../audio.js';
 import { Collection } from '../collection.js';
@@ -40,13 +40,20 @@ import { Community } from './structures/community.js';
 import { Message } from './structures/message.js';
 import type { ClientUser } from './structures/user.js';
 import { UserManager } from './managers/members.js';
+import type { MemberSummary } from './managers/member-cache.js';
 
 /** Cache sizes, and whether to read channels and roles at `ready`. */
 export interface ClientOptions {
   /** How many of each the client keeps (least recently seen dropped first). */
   cache?: {
-    /** Members seen in events, interactions and fetches (default 1 000). */
+    /** Members seen in events, interactions and fetches (default 5 000). */
     members?: number;
+    /**
+     * How long (ms) a cached member is trusted before `members.fetch`, `displayName`, `hasRole`
+     * and `permissionsOf` ask the host again (default 600 000, ten minutes). Whether a member is a
+     * bot never changes, so `isBot` answers from an entry of any age.
+     */
+    memberTtl?: number;
     /** Identities (default 1 000). */
     users?: number;
     /**
@@ -99,7 +106,7 @@ export class Client {
   private reviewer: ReviewHandler | undefined;
 
   constructor(readonly options: ClientOptions = {}) {
-    this.community = new Community(this, { members: options.cache?.members ?? 1000 });
+    this.community = new Community(this, { members: options.cache?.members ?? 5000, memberTtl: options.cache?.memberTtl ?? 600_000 });
     this.users = new UserManager(this, options.cache?.users ?? 1000);
     this._messages = new LimitedCollection(options.cache?.messages ?? 200);
   }
@@ -224,9 +231,22 @@ export class Client {
     }
   }
 
-  /** The `zaun:bot/bot` world's exports. `export default client` uses them for you. */
+  /**
+   * The `zaun:bot/bot-sdk` world's exports. `export default client` uses them for you. A host that
+   * runs zaun:bot 1.2 calls `eventMembers.onEvent` with the members each event names (kept in
+   * `community.members`); an older one calls `onEvent`.
+   */
   exports() {
+    const onEvent = (event: wit.Event): void => {
+      if (this.seen.firstTime(event)) dispatchEvent(this, event);
+    };
     return {
+      eventMembers: {
+        onEvent: (event: wit.Event, members: MemberSummary[]): void => {
+          for (const m of members) this.community.members._remember(m.memberId, m);
+          onEvent(event);
+        },
+      },
       init: (config: [string, string][]): wit.Registration => {
         this.config = new Map(config);
         this.emit('init', this);
@@ -236,9 +256,7 @@ export class Client {
         this.config = new Map(config);
         this.emit('config', this.config, this);
       },
-      onEvent: (event: wit.Event): void => {
-        if (this.seen.firstTime(event)) dispatchEvent(this, event);
-      },
+      onEvent,
       onInteraction: (interaction: wit.Interaction): void => void this.interaction(interaction),
       onAutocomplete: (interaction: wit.Interaction): wit.Choice[] => {
         const i = this.interaction(interaction);

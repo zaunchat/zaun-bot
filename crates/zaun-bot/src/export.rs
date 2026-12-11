@@ -1,6 +1,7 @@
 //! [`export_bot!`](crate::export_bot).
 
-/// Exports a [`Bot`](crate::Bot) type as the component's `zaun:bot/bot` implementation.
+/// Exports a [`Bot`](crate::Bot) type as the component's `zaun:bot/bot-sdk` implementation (the
+/// `zaun:bot/bot` world, and the `event-members` export newer hosts call).
 ///
 /// The type must implement [`Bot`](crate::Bot) (and so [`Default`]). Use it once, in the
 /// bot crate's root.
@@ -44,6 +45,15 @@ macro_rules! export_bot {
             }
             fn on_review(item: $crate::types::ReviewItem) -> $crate::types::Verdict {
                 __ZAUN_BOT.with_borrow_mut(|bot| $crate::Bot::on_review(bot, item))
+            }
+        }
+
+        impl $crate::bindings::exports::zaun::bot::event_members::Guest for __ZaunBotExport {
+            fn on_event(
+                event: $crate::types::Event,
+                members: ::std::vec::Vec<$crate::MemberSummary>,
+            ) {
+                __ZAUN_BOT.with_borrow_mut(|bot| $crate::run::event_with(bot, event, &members))
             }
         }
 

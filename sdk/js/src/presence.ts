@@ -13,7 +13,7 @@
  * @module
  */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { call } from './errors.js';
 import * as w from './wit.js';
 

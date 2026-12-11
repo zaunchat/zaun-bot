@@ -1,15 +1,15 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/search@1.1.0' {
+declare module 'zaun:bot/search@1.2.0' {
   /**
    * `message.search`.
    *
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function messages(query: SearchQuery): SearchPage;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
-  export type Message = import('zaun:bot/types@1.1.0').Message;
-  export type Timestamp = import('zaun:bot/types@1.1.0').Timestamp;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
+  export type Message = import('zaun:bot/types@1.2.0').Message;
+  export type Timestamp = import('zaun:bot/types@1.2.0').Timestamp;
   export interface SearchQuery {
     /**
      * Up to 256 characters: words, `"phrases"` and `prefix*`.

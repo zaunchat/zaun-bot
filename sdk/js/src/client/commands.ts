@@ -3,7 +3,7 @@
  * command path (sub-commands included), each behind optional guards.
  */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../collection.js';
 import type { CommandLike, ContextMenuCommandBuilder } from '../builders/command.js';
 import { GuardState, type Guards } from '../guards.js';

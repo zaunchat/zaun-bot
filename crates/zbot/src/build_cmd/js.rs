@@ -42,6 +42,17 @@ fn wit(dir: &Path) -> Result<PathBuf, String> {
         })
 }
 
+/// The world a TypeScript bot is built as when its WIT has it (zaun:bot 1.2 and newer): `bot`
+/// and the exports newer hosts call (`event-members`), which older hosts ignore. An older
+/// `@zaun/bot` has only `bot`.
+fn world_name(wit: &Path) -> &'static str {
+    let sdk = std::fs::read_to_string(wit.join("host.wit")).is_ok_and(|w| {
+        w.lines()
+            .any(|l| l.trim_start().starts_with("world bot-sdk"))
+    });
+    if sdk { "bot-sdk" } else { "bot" }
+}
+
 /// The `zaun:bot/bot` world's exports, as a TypeScript bot names them.
 const WORLD_EXPORTS: [&str; 8] = [
     "init",
@@ -57,7 +68,7 @@ const WORLD_EXPORTS: [&str; 8] = [
 /// The module esbuild bundles (in `target/`): each world function from the entry's named
 /// exports, else from its default export's `exports()` (`export default client`), so either
 /// form of entry builds. A missing one stops the build with a sentence, not a jco error.
-pub fn shim(entry: &str) -> String {
+pub fn shim(entry: &str, sdk_world: bool) -> String {
     let mut s = format!(
         "import * as entry from '../{entry}';\n\
          const ns = entry;\n\
@@ -70,6 +81,14 @@ pub fn shim(entry: &str) -> String {
     );
     for name in WORLD_EXPORTS {
         s.push_str(&format!("export const {name} = pick('{name}');\n"));
+    }
+    // `bot-sdk`'s `event-members` export: the client's, else the world's `onEvent` without the
+    // members (an entry from before zaun:bot 1.2).
+    if sdk_world {
+        s.push_str(
+            "export const eventMembers = ns.eventMembers ?? made.eventMembers ?? \
+         { onEvent: (event, _members) => onEvent(event) };\n",
+        );
     }
     s
 }
@@ -90,8 +109,13 @@ fn npx(dir: &Path, tool: &str) -> Command {
 pub fn build(dir: &Path, output: Output) -> Result<(), String> {
     let entry = entry(dir)?;
     let wit = wit(dir)?;
+    let world = world_name(&wit);
     std::fs::create_dir_all(dir.join("target")).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("target/entry.mjs"), shim(entry)).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join("target/entry.mjs"),
+        shim(entry, world == "bot-sdk"),
+    )
+    .map_err(|e| e.to_string())?;
     status(
         npx(dir, "esbuild").args([
             "target/entry.mjs",
@@ -109,7 +133,7 @@ pub fn build(dir: &Path, output: Output) -> Result<(), String> {
         npx(dir, "jco")
             .args(["componentize", "target/bot.js", "--wit"])
             .arg(&wit)
-            .args(["--world-name", "bot"])
+            .args(["--world-name", world])
             .args(JCO_DISABLE)
             .args(["-o", "target/bot.wasm"]),
         output,
@@ -122,11 +146,13 @@ mod tests {
 
     #[test]
     fn the_shim_takes_named_exports_or_the_default_export() {
-        let s = shim("src/index.ts");
+        let s = shim("src/index.ts", true);
         assert!(s.starts_with("import * as entry from '../src/index.ts';\n"));
         assert!(s.contains("ns.default.exports()"));
         for name in WORLD_EXPORTS {
             assert!(s.contains(&format!("export const {name} = pick('{name}');")));
         }
+        assert!(s.contains("export const eventMembers = ns.eventMembers ?? made.eventMembers"));
+        assert!(!shim("src/index.ts", false).contains("eventMembers"));
     }
 }

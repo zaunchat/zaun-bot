@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/community@1.1.0' {
+declare module 'zaun:bot/community@1.2.0' {
   /**
    * Needs capability `members` for members the bot has not seen.
    *
@@ -87,10 +87,10 @@ declare module 'zaun:bot/community@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function membersWithRole(roleId: Id, after: Id | undefined, limit: number): Array<Member>;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
-  export type Member = import('zaun:bot/types@1.1.0').Member;
-  export type Channel = import('zaun:bot/types@1.1.0').Channel;
-  export type Role = import('zaun:bot/types@1.1.0').Role;
-  export type Timestamp = import('zaun:bot/types@1.1.0').Timestamp;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
+  export type Member = import('zaun:bot/types@1.2.0').Member;
+  export type Channel = import('zaun:bot/types@1.2.0').Channel;
+  export type Role = import('zaun:bot/types@1.2.0').Role;
+  export type Timestamp = import('zaun:bot/types@1.2.0').Timestamp;
 }

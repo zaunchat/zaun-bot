@@ -1,6 +1,6 @@
 /** `Invite`: an invitation, from an event, a fetch or `invites.create`. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { Collection } from '../../collection.js';
 import * as w from '../../wit.js';
 import type { invitesTypes as t } from '../../wit.js';

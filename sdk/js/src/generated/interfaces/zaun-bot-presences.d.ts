@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/presences@1.1.0' {
+declare module 'zaun:bot/presences@1.2.0' {
   /**
    * Member `member-id`'s presence (`offline` when the host has none).
    *
@@ -12,7 +12,7 @@ declare module 'zaun:bot/presences@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function list(): Array<Presence>;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
-  export type Presence = import('zaun:bot/types@1.1.0').Presence;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
+  export type Presence = import('zaun:bot/types@1.2.0').Presence;
 }

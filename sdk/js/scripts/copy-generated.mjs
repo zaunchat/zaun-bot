@@ -10,6 +10,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const entry = 'dist/index.d.ts';
 // (The SDK's own `globals.d.ts` stays private: public types never use those web APIs.)
-const refs = '/// <reference path="./generated/bot.d.ts" />\n';
+const refs = '/// <reference path="./generated/bot-sdk.d.ts" />\n';
 const text = readFileSync(entry, 'utf8');
 if (!text.startsWith(refs)) writeFileSync(entry, refs + text);

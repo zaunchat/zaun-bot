@@ -1,6 +1,6 @@
 /** `Attachment`: a file of a message. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { ZaunValidationError } from '../../errors.js';
 import * as w from '../../wit.js';
 import { request } from '../request.js';

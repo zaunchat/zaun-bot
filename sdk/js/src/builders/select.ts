@@ -1,6 +1,6 @@
 /** Select menus (component types 3, 5–8). */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import { ZaunValidationError } from '../errors.js';
 import { Limits } from '../limits.js';
 import { count, customId, emoji, int, text } from '../validate.js';

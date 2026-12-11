@@ -20,6 +20,7 @@ pub fn config<B: Bot>(bot: &mut B, config: Vec<(String, String)>) {
 
 /// `on-interaction`: hands it to [`Bot::on_interaction_create`].
 pub fn interaction<B: Bot>(bot: &mut B, interaction: Interaction) {
+    remember_interaction(&interaction);
     let (ctx, data) = InteractionContext::split(interaction);
     bot.on_interaction_create(ctx, data);
 }
@@ -37,6 +38,7 @@ pub fn split_interaction<B: Bot>(bot: &mut B, ctx: InteractionContext, data: Int
 
 /// `on-autocomplete`: at most 25 choices reach the host.
 pub fn autocomplete<B: Bot>(bot: &mut B, interaction: Interaction) -> Vec<Choice> {
+    remember_interaction(&interaction);
     let (ctx, data) = InteractionContext::split(interaction);
     let mut choices = bot.on_autocomplete_raw(ctx, data);
     choices.truncate(25);
@@ -58,12 +60,35 @@ pub fn me() -> Option<crate::types::Ready> {
     ME.with_borrow(Clone::clone)
 }
 
-/// `on-event`: remembers `ready`, drops a message event handed over again when the bot asks
+/// Keeps the invoker and the members a command or select resolved in the member cache.
+fn remember_interaction(interaction: &Interaction) {
+    crate::member_cache::remember(&interaction.member);
+    let resolved = match &interaction.data {
+        InteractionData::Command(c) | InteractionData::Autocomplete(c) => &c.resolved.members,
+        InteractionData::Component(c) => &c.resolved.members,
+        InteractionData::ModalSubmit(_) => return,
+    };
+    resolved.iter().for_each(crate::member_cache::remember);
+}
+
+/// `event-members.on-event` (hosts 1.2.0 and newer): keeps the members the event names in the
+/// member cache, then as [`event`].
+pub fn event_with<B: Bot>(
+    bot: &mut B,
+    event: crate::types::Event,
+    members: &[crate::MemberSummary],
+) {
+    crate::member_cache::remember_summaries(members);
+    self::event(bot, event);
+}
+
+/// `on-event`: keeps the member cache in step, remembers `ready`, drops a message event handed over again when the bot asks
 /// for it, then calls [`Bot::on_event`] with a [`Context`](crate::Context).
 pub fn event<B: Bot>(bot: &mut B, event: crate::types::Event) {
     if let crate::types::Event::Ready(r) = &event {
         ME.with_borrow_mut(|me| *me = Some(r.clone()));
     }
+    crate::member_cache::apply_event(&event);
     if B::DEDUPE_EVENTS && !SEEN.with_borrow_mut(|seen| seen.first_time(&event)) {
         return;
     }

@@ -84,6 +84,7 @@ pub mod kv;
 mod layout;
 mod managers;
 pub mod markdown;
+pub mod member_cache;
 mod member_object;
 pub mod mention;
 mod message_object;
@@ -111,11 +112,12 @@ pub mod text;
 pub mod time;
 pub mod voice;
 
-/// Generated bindings for the `zaun:bot/bot` world.
+/// Generated bindings for the `zaun:bot/bot-sdk` world: `zaun:bot/bot`, and the
+/// `event-members` export a host 1.2.0 or newer calls with each event's members.
 #[allow(missing_docs, clippy::all)]
 pub mod bindings {
     wit_bindgen::generate!({
-        world: "bot",
+        world: "bot-sdk",
         path: "wit",
         pub_export_macro: true,
         default_bindings_module: "zaun_bot::bindings",
@@ -173,6 +175,7 @@ pub use managers::{
     MemberManager, MemberRoleManager, MemberVoice, Members, MessageManager, ReactionManager,
     RoleManager,
 };
+pub use member_cache::{MemberCache, MemberRef, MemberSummary};
 pub use modal::{CreateInputText, CreateModal};
 pub use options::{CreateCommandOption, Options, text_choice};
 pub use options_ext::FromOption;
@@ -207,8 +210,8 @@ pub mod prelude {
         ComponentInteraction, Config, Container, Context, CreateActionRow, CreateButton,
         CreateCommand, CreateCommandOption, CreateEmbed, CreateInputText, CreateMessage,
         CreateModal, CreateReply, CreateSelectMenu, CreateSubCommand, CreateSubCommandGroup, Error,
-        EventHandler, Interaction, ModalInteraction, OverrideEdit, Permissions, Result, Voice,
-        export_bot, log_info, mention, text_choice,
+        EventHandler, Interaction, MemberCache, MemberRef, ModalInteraction, OverrideEdit,
+        Permissions, Result, Voice, export_bot, log_info, mention, text_choice,
     };
     pub use crate::{FromOption, Pages, Rng};
 }

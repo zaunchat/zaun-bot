@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const tmp = mkdtempSync(join(tmpdir(), 'zaun-types-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
-execFileSync('npx', ['jco', 'guest-types', '../../wit', '--world-name', 'bot', '-o', tmp], { stdio: 'ignore' });
+execFileSync('npx', ['jco', 'guest-types', '../../wit', '--world-name', 'bot-sdk', '-o', tmp], { stdio: 'ignore' });
 
 const files = (dir, base = '') => readdirSync(join(dir, base)).flatMap((f) => {
   const rel = join(base, f);

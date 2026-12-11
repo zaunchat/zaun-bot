@@ -28,6 +28,7 @@ export { MessageReaction, ReactionManager, ReactionUserManager, type ReactionEmo
 export { Community, Guild, GuildAuditLogsEntry } from './structures/community.js';
 export { GuildBan, Presence, Typing, type PresenceActivity } from './structures/event-objects.js';
 export { GuildMemberManager, GuildBanManager, UserManager, type UserResolvable } from './managers/members.js';
+export { MemberLookups, type MemberSummary } from './managers/member-cache.js';
 export { GuildChannelManager, type ChannelCreateOptions, type ChannelResolvable } from './managers/channels.js';
 export { RoleManager } from './managers/roles.js';
 export { MessageManager, type FetchMessagesOptions, type MessagePin } from './managers/messages.js';

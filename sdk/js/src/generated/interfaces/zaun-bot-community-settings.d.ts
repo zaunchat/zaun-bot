@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/community-settings@1.1.0' {
+declare module 'zaun:bot/community-settings@1.2.0' {
   /**
    * `community.get`.
    *
@@ -12,8 +12,8 @@ declare module 'zaun:bot/community-settings@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function edit(edit: CommunityEdit): CommunityInfo;
-  export type Id = import('zaun:bot/types@1.1.0').Id;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
+  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
   export interface CommunityInfo {
     communityId: Id,
     /**

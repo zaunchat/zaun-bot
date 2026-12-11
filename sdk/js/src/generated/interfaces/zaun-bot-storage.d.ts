@@ -1,5 +1,5 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/storage@1.1.0' {
+declare module 'zaun:bot/storage@1.2.0' {
   /**
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
@@ -44,5 +44,5 @@ declare module 'zaun:bot/storage@1.1.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function setExpiring(key: string, value: Uint8Array, ttlMs: bigint): void;
-  export type HostError = import('zaun:bot/types@1.1.0').HostError;
+  export type HostError = import('zaun:bot/types@1.2.0').HostError;
 }

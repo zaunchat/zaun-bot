@@ -1,4 +1,4 @@
-declare module 'zaun:bot/http@1.1.0' {
+declare module 'zaun:bot/http@1.2.0' {
   /**
    * @throws {Error & { payload: HttpError }} The error of the result, as the `payload` of the thrown error.
    */

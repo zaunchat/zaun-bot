@@ -1,4 +1,4 @@
-package zaun:bot@1.1.0;
+package zaun:bot@1.2.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14. WIT has no
 /// recursive types, so nesting (containers, sections, sub-commands) is spelled out level by

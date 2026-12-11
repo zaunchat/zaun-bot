@@ -1,6 +1,6 @@
 /** `GuildMember`: a community member you can act on. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import type { BanOptions } from '../../moderation.js';
 import { userMention } from '../../mention.js';
 import { Permissions } from '../../permissions.js';

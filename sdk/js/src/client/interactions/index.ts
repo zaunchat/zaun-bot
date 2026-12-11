@@ -1,6 +1,6 @@
 /** The object layer's interaction classes, and the class for each WIT interaction. */
 
-import type * as wit from 'zaun:bot/types@1.1.0';
+import type * as wit from 'zaun:bot/types@1.2.0';
 import type { Client } from '../client.js';
 import {
   AutocompleteInteraction, ChatInputCommandInteraction, MessageContextMenuCommandInteraction,
