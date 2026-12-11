@@ -354,14 +354,14 @@ dependencies = [
 
 [[package]]
 name = "example-feedback-modal"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "zaun-bot",
 ]
 
 [[package]]
 name = "example-music"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "serde_json",
  "zaun-bot",
@@ -369,14 +369,14 @@ dependencies = [
 
 [[package]]
 name = "example-ping"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "zaun-bot",
 ]
 
 [[package]]
 name = "example-poll-buttons"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "serde",
  "zaun-bot",
@@ -384,14 +384,14 @@ dependencies = [
 
 [[package]]
 name = "example-welcome-dm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "zaun-bot",
 ]
 
 [[package]]
 name = "example-word-filter"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "zaun-bot",
 ]
@@ -1588,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "zaun-bot"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1640,7 +1640,7 @@ dependencies = [
 
 [[package]]
 name = "zbot"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "clap",
  "serde",
