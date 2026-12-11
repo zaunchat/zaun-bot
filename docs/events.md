@@ -60,6 +60,12 @@ From `zaun:bot@0.5.0`:
   are [`voice_event`](voice-and-music.md).
 - **Invitations** never carry the invitation's link.
 
+**Who it is about (zaun:bot 1.2).** On a host after zaun-host 0.11.0, message and reaction
+events come with the member they name (a message's author, a reaction's member: id, bot id,
+display name, roles), through the `event-members` export. The SDKs keep it in their member
+cache before the handler runs, so `msg.author().is_bot()` / `message.author.bot` needs no host
+call ([members](members.md)).
+
 **Message content.** Without the `message_content` capability, message events of other
 members arrive with empty content, no embeds and no attachments, except messages that mention
 the bot, reply to it, or are in a direct message with it. Every member can see on the bot card

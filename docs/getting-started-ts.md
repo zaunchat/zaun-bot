@@ -108,6 +108,10 @@ already resolved, finishes inside the same call. Two things do **not** work:
 
 There is no `fetch`; use `client.http.fetch(url)` to hosts in the bot's `network` grant.
 
+Members: `message.author.bot`, and `client.community.members.isBot(id)`, `displayName(id)`,
+`hasRole(id, roleId)`, answer from the client's member cache, with no host call on a host that
+hands over each message's author ([members](members.md)). Don't keep a cache of your own.
+
 ## 4. Build, pack, inspect
 
 ```sh

@@ -35,7 +35,8 @@ per major version that grows additively:
 | World | Needs | Adds |
 |---|---|---|
 | `zaun:bot@1.0.0` | zaun-host 0.9.0 | `channels` (section 12) |
-| `zaun:bot@1.1.0` | **zaun-host 0.10.0 (unreleased)** | roles, voice moderation, AutoMod, invitations, attachments, search, … (section 13) |
+| `zaun:bot@1.1.0` | zaun-host 0.10.0 | roles, voice moderation, AutoMod, invitations, attachments, search, … (section 13) |
+| `zaun:bot@1.2.0` | nothing (the export is optional; a host after 0.11.0 calls it) | the `event-members` export: each event's members, handed over (section 14) |
 
 The rest of this section is the 0.x history, which hosts keep running unchanged.
 
@@ -440,4 +441,24 @@ audits it, as for a member):
 - `http.fetch-stream` / `read-stream` / `close-stream` run in the runtime with `fetch`'s
   grants, address rules and redirects: at most 4 open streams, 1 MiB a read, a 10 s wait,
   256 MiB a stream, closed after 60 s unread.
+
+## 14. zaun:bot 1.2.0
+
+1.2.0 adds no import: only an exported interface, `event-members`, in a new world `bot-sdk`
+(`bot` plus that export). Hosts keep binding `bot`; the SDKs build `bot-sdk`. A bot's header
+is unchanged (its minimum comes from its imports), so it installs on every host it did before.
+
+A host that knows 1.2.0 (zaun-host after 0.11.0):
+
+- looks up `zaun:bot/event-members@1.2.0` in each 1.x instance (wasmtime finds a `@1.n` export
+  by its line); when present it calls `event-members.on-event(event, members)` instead of the
+  world's `on-event`, for every event;
+- fills `members` from the engine's copy of the envelope for bots: `body.members`, the author of
+  a `message.created` / `message.updated`, the member of a `reaction.added` /
+  `reaction.removed`, as `{member_id, bot_id?, display_name, role_ids}`. Members that left, are
+  banned or wait for admission are left out. It is what every member sees beside a message, so
+  it needs no capability; people's copies never carry it.
+
+An older host never looks for the export and calls `on-event`; the SDKs then fill their member
+cache from events and fetches as before ([members](members.md)).
 

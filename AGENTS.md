@@ -10,7 +10,7 @@ that a community's own `zaun-host` runs in a sandbox (design: ADR-0019 in
 | Path | What | Licence |
 |---|---|---|
 | `wit/types.wit` | every shared type (components, commands, interactions, messages, events) | MIT OR Apache-2.0 |
-| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`, `audit`; from 1.1.0 `roles`, `voice-moderation`, `automod`, `invites`, `attachments`, `reactions`, `search`, `community-settings`, `access`, `presences`, `expressions`) and the `bot` world | MIT OR Apache-2.0 |
+| `wit/host.wit` | host interfaces (`messages`, `interactions`, `commands`, `dms`, `community`, `channels`, `storage`, `http`, `timers`, `voice`, `audio`, `log`, `presence`, `audit`; from 1.1.0 `roles`, `voice-moderation`, `automod`, `invites`, `attachments`, `reactions`, `search`, `community-settings`, `access`, `presences`, `expressions`) and the worlds: `bot` (what hosts bind) and `bot-sdk` (`bot` plus the optional `event-members` export, what the SDKs build) | MIT OR Apache-2.0 |
 | `crates/zaun-bot/` | Rust SDK. The API is the object layer: `EventHandler` (`handler/`; every one is a `Bot` through `handler/bridge.rs`), `Context` (`events.rs`), the `Interaction` objects (`interaction/`), methods on the WIT records (`objects.rs`, `channel_object.rs`, `message_object.rs`, `member_object.rs`, `role_*.rs`, `channel_overrides.rs`), `Community` and the managers (`managers/`), the `Create*` builders, `Cache`; see `docs/objects.md`. Routes: `framework` (`Router`, `App`, `Framework: EventHandler`). Helpers (`Permissions`, `markdown`, `text`, `duration`, `time`, `Rng`, `custom_id`, `kv::Store`, `Scheduler`, `Pages`; `docs/sdk-helpers.md`). Low level: `raw` (every WIT interface, only there), the `Bot` trait, `InteractionContext`, `bindings` (generated). The SDK's own code reaches the host through `host.rs`: the WIT imports in a component, the fake host of `testing/` natively | MIT OR Apache-2.0 |
 | `crates/zbot/` | CLI: `new`, `build`, `pack`, `inspect`, `dev` (runs the `zaun-host dev` binary as a child process, never links it), `keygen`, `sign`, `verify`, `check`, `release`, `submit` | AGPL-3.0-only |
 | `sdk/js/` | TypeScript SDK `@zaun/bot`: `src/generated/` (WIT declarations, generated), builders; the `Client` in `src/client/` (events carrying objects, structures, managers, interaction classes, `Promise`-returning calls; `client.commands` with sub-commands and guards, `client.components`, `client.modals`, `UserError`; `docs/objects.md`); the same helpers as the Rust SDK (`permissions.ts`, `format.ts`, `time.ts`, `rng.ts`, `custom-id.ts`, `store.ts`, `pages.ts`, `guards.ts`, `seen.ts`); `@zaun/bot/raw` (`src/raw.ts`, only there) has every typed wrapper over the host's functions, taking and returning plain records | MIT OR Apache-2.0 |
@@ -175,6 +175,12 @@ must stay one.
   `docs/events.md` (with its group).
 - Event groups and the capability each needs are defined by the host (zaun-community
   `command::object::bot_events`); keep `docs/events.md` in step with it.
+- Members an event names (zaun:bot 1.2): the host calls `event-members.on-event(event,
+  members)` instead of the world's `on-event` when a bot exports it (world `bot-sdk`). Both
+  SDKs feed the members into their member cache (`crates/zaun-bot/src/member_cache/`,
+  `sdk/js/src/client/managers/member-cache.ts`) before dispatching; every other event source
+  (member events, interactions, fetches) feeds it too. A new optional export goes into
+  `bot-sdk`, never into `bot` (hosts bind `bot`'s exports exactly).
 - DMs: `messages.dm` (open + send) and the `dms` interface; `ctx.dm(..)` on both contexts. A
   `dms_closed` refusal is normal, never retry it in a loop.
 

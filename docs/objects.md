@@ -298,12 +298,17 @@ the text before it, when the bot reads the message whole.
 
 ### Caches
 
-Managers keep what the bot saw. Their `fetch` always asks the host.
+Managers keep what the bot saw. Their `fetch` asks the host (a member's answers from the cache
+while it is trusted; see [members](members.md)).
 
 - **Channels and roles** are read once at `ready` (two host calls; `new Client({ prefetch: false })`
   skips them). After that, the `channels`, `roles` and `dms` events keep them up to date.
-- **Members** come from events, interactions (the invoker and resolved options) and fetches.
-  At most `cache.members` are kept (1 000 by default), dropping the least recently seen.
+- **Members** come from events (on zaun-host after 0.11.0, every message's author and
+  reaction's member too), interactions (the invoker and resolved options) and fetches. At most
+  `cache.members` are kept (5 000 by default), dropping the least recently seen, each trusted for
+  `cache.memberTtl` ms (ten minutes). `message.author.bot`, `members.isBot(id)`,
+  `displayName(id)`, `hasRole(id, role)` and `permissionsOf(id)` answer from it, asking the host
+  once on a miss ([members](members.md)).
 - **Messages** come from `messageCreate` and `messageUpdate` only. At most `cache.messages` are
   kept (200 by default; 0 keeps none). Deletions belong to the same `messages` group, so a
   deleted message leaves the cache, content included. `channel.messages.fetch()` does not cache

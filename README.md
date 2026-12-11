@@ -221,7 +221,7 @@ docs/                 guides and references
 [Storage, timers, HTTP](docs/storage-timers-http.md) ·
 [Moderation](docs/moderation.md) ·
 [Messages, members and the community](docs/community-data.md) ·
-[SDK helpers and routes](docs/sdk-helpers.md) ·
+[SDK helpers and routes](docs/sdk-helpers.md) · [Members](docs/members.md) ·
 [Voice and music](docs/voice-and-music.md) ·
 [Presence and status](docs/presence.md) ·
 [Packaging and updates](docs/packaging-and-updates.md) ·
@@ -256,6 +256,8 @@ docs/                 guides and references
 - [x] WIT 1.1.0: roles, voice moderation, AutoMod, invitations, attachment bytes, search,
       reactions, settings, permissions, presences, emoji and stickers, atomic storage,
       streamed HTTP; `zbot pack` writes the minimum 1.x world (needs zaun-host 0.10.0)
+- [x] WIT 1.2.0: the `event-members` export: each message's author and reaction's member,
+      handed over with the event; a built-in member cache in both SDKs ([members](docs/members.md))
 - [x] The object style is the API in both SDKs: `EventHandler` and `zaun_bot::raw` in Rust,
       `Client` and `@zaun/bot/raw` in TypeScript ([upgrading to 0.8](docs/upgrading-0.8.md))
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus

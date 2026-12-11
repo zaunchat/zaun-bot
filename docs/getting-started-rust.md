@@ -103,6 +103,10 @@ What to know:
   works wherever a message goes.
 - **Events** arrive only for what the manifest's `events` asks for ([events](events.md)). A
   direct message goes to `direct_message`, which by default calls `message_create`.
+- **Members**: `msg.author().is_bot()`, `.display_name()`, `.has_role(id)`, and
+  `ctx.members()` for any member id, answer from the SDK's member cache, with no host call on a
+  host that hands over each message's author ([members](members.md)). Don't keep a cache of
+  your own.
 - **Routes**: for one handler per command or button with guards and cooldowns, add a `Router`
   ([SDK helpers](sdk-helpers.md)); routes run first and the rest reaches `interaction_create`.
 

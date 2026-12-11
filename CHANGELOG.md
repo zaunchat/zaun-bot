@@ -3,6 +3,40 @@
 Notable changes to the zaun-bot SDKs (`zaun-bot` crate, `@zaun/bot` package) and `zbot`.
 Each GitHub release also lists its commits.
 
+## 0.9.0
+
+A built-in member cache in both SDKs, and zaun:bot 1.2.0: the host hands a bot the member each
+message and reaction event is about, so telling people from bots needs no host call. Additive:
+bots built with 0.9 install on the same hosts as before (`zbot pack` still writes the oldest
+world a bot imports; 1.2.0 adds only an optional export). The zero-call path needs a zaun-host
+after 0.11.0; older hosts get one cached lookup per member, as a hand-written cache did.
+
+### Added
+
+- **WIT 1.2.0**: the exported interface `event-members` (`on-event(event, members)`, with
+  `member-summary {member-id, bot-id, display-name, role-ids}`) and the world `bot-sdk` (`bot`
+  plus that export), which both SDKs and `zbot build` now build. Hosts keep binding `bot`.
+- **Rust**: `ctx.members()` → `MemberCache`: `is_bot(id)`, `display_name(id)`, `has_role(id,
+  role)`, `permissions(id)` (estimate from roles), `fetch(id)` (cached while trusted),
+  `get(id)` / `summary(id)` (no host call), `forget`, `clear`, `configure(capacity, ttl_ms)`
+  (defaults 5 000 members, 10 minutes). Fed by the members events hand over, member and role
+  events, interactions and fetches; a refused lookup is remembered. `msg.author()` and
+  `reaction.member()` return a `MemberRef` with the same questions. `ctx.mentions_me` reads the
+  bot's roles from it.
+- **TypeScript**: `client.community.members.isBot(id)`, `displayName(id)`, `hasRole(id,
+  roleId)`, `permissionsOf(id)`, `summary(id)`, `forget(id)`; `ClientOptions.cache.memberTtl`.
+  `client.exports()` has `eventMembers`.
+- `docs/members.md`.
+
+### Changed
+
+- **TypeScript**: `message.author.bot` (and `user.bot`) is right for a member the bot has not
+  seen yet: it asks the host once (or knows from the event) instead of answering `false`.
+  `members.fetch(id)` answers from the cache while the copy is trusted; `{ force: true }` asks
+  the host. The member cache keeps 5 000 by default (was 1 000).
+- `zbot build` (TypeScript) builds the world `bot-sdk` when the project's `@zaun/bot` has it, and
+  exports `eventMembers` (an entry without one gets a wrapper over `onEvent`).
+
 ## 0.8.0
 
 The object style is the API of both SDKs. This is a breaking release for bot source code;
