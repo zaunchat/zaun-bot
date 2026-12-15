@@ -348,6 +348,16 @@ the API expects. Each read is a host call, and a refusal throws `ZaunAPIError`. 
 HTTP helpers are synchronous too. A stream's reads wait up to 10 s each for bytes, inside the
 call that reads them.
 
+## zaun:bot 1.3: encrypted channels
+
+These need a host that runs zaun:bot 1.3 ([encrypted channels](concepts.md#encrypted-channels)).
+
+| Need | TypeScript | Rust |
+|---|---|---|
+| Is it encrypted? | `channel.isEncrypted()` (asked once per channel object), raw `channels.encrypted(id)` | `channel.is_encrypted()`, `ctx.channel(id).is_encrypted()`, `message.channel().is_encrypted()` |
+| Create one | `community.channels.create({ name, encrypted: true })`, raw `channels.createEncrypted(..)` | `NewChannel::text(..).create_encrypted()`, `community.channels().create_encrypted(&..)` |
+| A post refused there | `e.isEncryptedChannel()` on a `ZaunError` / `ZaunAPIError` | `err.is_encrypted_channel()` on a `HostError` |
+
 ## How Zaun differs, and why
 
 - **One community.** A bot is installed in one community, so `client.community` is the only one

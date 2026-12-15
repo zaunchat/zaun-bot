@@ -112,6 +112,14 @@ fn a_1_1_function_or_interface_needs_a_1_1_host() {
 }
 
 #[test]
+fn a_1_3_function_needs_a_1_3_host() {
+    let old = component(&[("zaun:bot/channels@1.3.0", &["create", "edit"])]);
+    assert_eq!(pack(&old).0, "zaun:bot/bot@1.0.0");
+    let encrypted = component(&[("zaun:bot/channels@1.3.0", &["create", "encrypted"])]);
+    assert_eq!(pack(&encrypted).0, "zaun:bot/bot@1.3.0");
+}
+
+#[test]
 fn an_unknown_function_keeps_the_build_version() {
     let wasm = component(&[("zaun:bot/messages@1.1.0", &["send", "teleport"])]);
     assert_eq!(pack(&wasm).0, "zaun:bot/bot@1.1.0");

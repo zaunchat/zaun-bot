@@ -121,6 +121,8 @@ mod tests {
         assert_eq!(gate("automod", "list"), Some([1, 1, 0]));
         assert_eq!(gate("voice-moderation", "move"), Some([1, 1, 0]));
         assert_eq!(gate("channels", "set-overrides"), Some([1, 0, 0]));
+        assert_eq!(gate("channels", "encrypted"), Some([1, 3, 0]));
+        assert_eq!(gate("channels", "create-encrypted"), Some([1, 3, 0]));
         let all = interfaces();
         assert!(
             all.iter()

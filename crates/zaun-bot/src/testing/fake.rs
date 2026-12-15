@@ -82,6 +82,8 @@ pub mod channels {
         fn delete(channel_id: &str) -> Result<(), HostError> = d::unit;
         fn overrides(channel_id: &str) -> Result<Vec<PermissionOverride>, HostError> = d::empty;
         fn set_overrides(channel_id: &str, set: &[PermissionOverride], remove: &[OverrideTarget]) -> Result<(), HostError> = d::unit;
+        fn encrypted(channel_id: &str) -> Result<bool, HostError> = d::missing;
+        fn create_encrypted(channel: &NewChannel) -> Result<Channel, HostError> = d::missing;
     }
 }
 

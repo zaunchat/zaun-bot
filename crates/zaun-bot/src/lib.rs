@@ -73,6 +73,7 @@ mod context;
 pub mod custom_id;
 pub mod duration;
 mod embed;
+mod encrypted;
 mod events;
 mod export;
 pub mod framework;

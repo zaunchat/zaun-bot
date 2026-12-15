@@ -1,6 +1,6 @@
 /** `BaseChannel` and `GuildChannel`: what every channel has, and what community channels add. */
 
-import type * as wit from 'zaun:bot/types@1.2.0';
+import type * as wit from 'zaun:bot/types@1.3.0';
 import { channelMention } from '../../format.js';
 import * as w from '../../wit.js';
 import { request, requestSync } from '../request.js';
@@ -51,6 +51,8 @@ export class BaseChannel {
   raw: wit.Channel;
   /** Whether only the id is known. */
   partial: boolean;
+  /** Whether it is end-to-end encrypted, once asked (it never changes). */
+  private encrypted: boolean | undefined;
 
   constructor(readonly client: Client, data: wit.Channel | { channelId: string; kind?: string }) {
     this.partial = !('name' in data);
@@ -95,6 +97,24 @@ export class BaseChannel {
 
   isDMBased(): this is DMChannel {
     return this.type === ChannelType.DM;
+  }
+
+  /**
+   * Whether it is end-to-end encrypted (zaun:bot 1.3). A bot never holds an encrypted channel's
+   * keys: its messages arrive with empty content and no embeds, and the host refuses the bot's
+   * posts and public interaction responses there (`ZaunError.isEncryptedChannel()`); ephemeral
+   * responses work. Fixed when the channel was created, so the host is asked once per channel
+   * object. A host call; throws `ZaunAPIError`.
+   */
+  isEncrypted(): boolean {
+    this.encrypted ??= requestSync('channels.encrypted', () => w.channels.encrypted(this.id));
+    return this.encrypted;
+  }
+
+  /** @internal Records what the host said (a channel the bot just created encrypted). */
+  _knowEncrypted(encrypted: boolean): this {
+    this.encrypted = encrypted;
+    return this;
   }
 
   /** `<#id>`. */

@@ -258,6 +258,9 @@ docs/                 guides and references
       streamed HTTP; `zbot pack` writes the minimum 1.x world (needs zaun-host 0.10.0)
 - [x] WIT 1.2.0: the `event-members` export: each message's author and reaction's member,
       handed over with the event; a built-in member cache in both SDKs ([members](docs/members.md))
+- [x] WIT 1.3.0: end-to-end encrypted channels: `channels.encrypted` and
+      `channels.create-encrypted`; bots the host runs get metadata only there and cannot post
+      ([concepts](docs/concepts.md#encrypted-channels))
 - [x] The object style is the API in both SDKs: `EventHandler` and `zaun_bot::raw` in Rust,
       `Client` and `@zaun/bot/raw` in TypeScript ([upgrading to 0.8](docs/upgrading-0.8.md))
 - [ ] Volume and formats other than Opus in the host (the WIT has `set-volume`; needs an Opus

@@ -5,7 +5,7 @@
  * members below it (or itself).
  */
 
-import type * as wit from 'zaun:bot/types@1.2.0';
+import type * as wit from 'zaun:bot/types@1.3.0';
 import { call } from './errors.js';
 import * as w from './wit.js';
 
@@ -40,5 +40,17 @@ export const channels = {
   /** Sets each of `set` and removes the overrides of `remove`. */
   setOverrides(channelId: string, set: wit.PermissionOverride[], remove: wit.OverrideTarget[] = []): void {
     call(() => w.channels.setOverrides(channelId, set, remove));
+  },
+  /**
+   * Whether the channel is end-to-end encrypted (zaun:bot 1.3); fixed when it was created. A
+   * bot never holds an encrypted channel's keys: its messages arrive with empty content, and
+   * the host refuses the bot's posts there (`BAD_REQUEST`, detail `sealed`).
+   */
+  encrypted(channelId: string): boolean {
+    return call(() => w.channels.encrypted(channelId));
+  },
+  /** `channel.create` end-to-end encrypted (zaun:bot 1.3): a `text` or `announcement` channel. */
+  createEncrypted(channel: wit.NewChannel): wit.Channel {
+    return call(() => w.channels.createEncrypted(channel));
   },
 };

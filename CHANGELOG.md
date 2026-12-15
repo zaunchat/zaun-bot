@@ -3,6 +3,29 @@
 Notable changes to the zaun-bot SDKs (`zaun-bot` crate, `@zaun/bot` package) and `zbot`.
 Each GitHub release also lists its commits.
 
+## 0.10.0
+
+zaun:bot 1.3.0: end-to-end encrypted channels. A bot the host runs never holds such a channel's
+keys: its messages there arrive with empty content, and the host refuses its posts there.
+Additive: a Rust bot that calls neither new function keeps its minimum world; a TypeScript bot
+imports the whole world, so one built with 0.10 needs a host that runs 1.3.0.
+
+### Added
+
+- **WIT 1.3.0**: `channels.encrypted(channel-id) -> result<bool, host-error>` and
+  `channels.create-encrypted(new-channel) -> result<channel, host-error>`; the message events,
+  `messages.send` / `edit`, `interactions` and `on-review` document what happens in an
+  encrypted channel.
+- **Rust**: `channel.is_encrypted()` (on `Channel` and `ChannelHandle`, so
+  `message.channel().is_encrypted()`), `NewChannel::create_encrypted()`,
+  `community.channels().create_encrypted(..)`, `HostError::is_encrypted_channel()`.
+- **TypeScript**: `channel.isEncrypted()` (asked once per channel object),
+  `channels.create({ …, encrypted: true })`, `ZaunError.isEncryptedChannel()`; raw
+  `channels.encrypted` and `channels.createEncrypted`.
+- `zbot` builds for `zaun:bot/bot@1.3.0`; `zbot pack` writes 1.3.0 as the minimum world only
+  for a component that imports a new function.
+- Docs: [encrypted channels](docs/concepts.md#encrypted-channels), host requirements section 15.
+
 ## 0.9.1
 
 ### Fixed

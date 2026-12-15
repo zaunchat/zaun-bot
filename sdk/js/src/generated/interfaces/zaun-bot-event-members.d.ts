@@ -1,11 +1,11 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/event-members@1.2.0' {
+declare module 'zaun:bot/event-members@1.3.0' {
   /**
    * A subscribed event, as the world's `on-event`, with the members it names.
    */
   export function onEvent(event: Event, members: Array<MemberSummary>): void;
-  export type Event = import('zaun:bot/types@1.2.0').Event;
-  export type Id = import('zaun:bot/types@1.2.0').Id;
+  export type Event = import('zaun:bot/types@1.3.0').Event;
+  export type Id = import('zaun:bot/types@1.3.0').Id;
   /**
    * A member as an event names it.
    */

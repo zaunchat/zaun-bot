@@ -1,4 +1,4 @@
-package zaun:bot@1.2.0;
+package zaun:bot@1.3.0;
 
 /// Shared data types. Shapes follow the Zaun specification §8.5, §8.13 and §8.14. WIT has no
 /// recursive types, so nesting (containers, sections, sub-commands) is spelled out level by
@@ -72,6 +72,8 @@ interface types {
         participants: list<id>,
         /// The channel's retention, when it has one.
         retention: option<retention>,
+        // Whether it is end-to-end encrypted: `channels.encrypted` (1.3.0; a record cannot
+        // gain a field within 1.x).
     }
 
     /// Whom a permission override applies to: a role (`@everyone` is the role
@@ -90,7 +92,8 @@ interface types {
         deny: permissions,
     }
 
-    /// A channel to create (`channel.create`, specification §8.2).
+    /// A channel to create (`channel.create`, specification §8.2); an end-to-end encrypted
+    /// one with `channels.create-encrypted` (1.3.0).
     record new-channel {
         /// `text`, `announcement`, `voice` or `category`.
         kind: string,
@@ -352,7 +355,9 @@ interface types {
         author-id: id,
         created-at: timestamp,
         edited-at: option<timestamp>,
-        /// Empty when the bot lacks `message_content` (unless it is mentioned).
+        /// Empty when the bot lacks `message_content` (unless it is mentioned), and always in
+        /// an end-to-end encrypted channel (`channels.encrypted`), as are `embeds` and
+        /// `components` there.
         content: string,
         embeds: list<embed>,
         components: list<component>,
@@ -671,8 +676,11 @@ interface types {
     variant event {
         /// Always delivered first, once the bot's connection is up.
         ready(ready),
+        /// In an end-to-end encrypted channel (`channels.encrypted`) the message carries
+        /// metadata only: empty `content`, no embeds or components.
         message-created(message-event),
-        /// `before` needs the message read whole, as the message itself does.
+        /// `before` needs the message read whole, as the message itself does; in an encrypted
+        /// channel it is `none` and the message carries metadata only.
         message-updated(message-update),
         message-deleted(message-deleted),
         messages-bulk-deleted(messages-deleted),

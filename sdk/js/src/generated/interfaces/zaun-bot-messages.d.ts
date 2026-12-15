@@ -1,13 +1,18 @@
 /// <reference path="./zaun-bot-types.d.ts" />
-declare module 'zaun:bot/messages@1.2.0' {
+declare module 'zaun:bot/messages@1.3.0' {
   /**
    * `message.send`. Returns the new message id.
+   * 
+   * In an end-to-end encrypted channel (`channels.encrypted`) only members holding the
+   * channel's keys can post, and a bot the host runs never holds them: the host refuses
+   * with `BAD_REQUEST`, detail `sealed`. The same holds for `edit`.
    *
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function send(channelId: Id, body: MessageBody, replyTo: Id | undefined): Id;
   /**
-   * `message.edit` of one of the bot's messages.
+   * `message.edit` of one of the bot's messages (`BAD_REQUEST`, detail `sealed`, in an
+   * encrypted channel, as `send`).
    *
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
@@ -94,10 +99,10 @@ declare module 'zaun:bot/messages@1.2.0' {
    * @throws {Error & { payload: HostError }} The error of the result, as the `payload` of the thrown error.
    */
   export function get(channelId: Id, messageId: Id): Message;
-  export type Id = import('zaun:bot/types@1.2.0').Id;
-  export type HostError = import('zaun:bot/types@1.2.0').HostError;
-  export type Message = import('zaun:bot/types@1.2.0').Message;
-  export type MessageBody = import('zaun:bot/types@1.2.0').MessageBody;
-  export type PinnedMessage = import('zaun:bot/types@1.2.0').PinnedMessage;
-  export type Timestamp = import('zaun:bot/types@1.2.0').Timestamp;
+  export type Id = import('zaun:bot/types@1.3.0').Id;
+  export type HostError = import('zaun:bot/types@1.3.0').HostError;
+  export type Message = import('zaun:bot/types@1.3.0').Message;
+  export type MessageBody = import('zaun:bot/types@1.3.0').MessageBody;
+  export type PinnedMessage = import('zaun:bot/types@1.3.0').PinnedMessage;
+  export type Timestamp = import('zaun:bot/types@1.3.0').Timestamp;
 }

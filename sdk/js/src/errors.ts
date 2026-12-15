@@ -1,6 +1,6 @@
 /** Errors the SDK throws. */
 
-import type * as wit from 'zaun:bot/types@1.2.0';
+import type * as wit from 'zaun:bot/types@1.3.0';
 
 /** The host refused a call (`FORBIDDEN`, `NOT_FOUND`, `RATE_LIMITED`, `NOT_GRANTED`, …). */
 export class ZaunError extends Error {
@@ -26,6 +26,15 @@ export class ZaunError extends Error {
    */
   isUnsupported(): boolean {
     return this.code === 'UNSUPPORTED';
+  }
+
+  /**
+   * Whether the host refused a post, edit or public interaction response because the channel is
+   * end-to-end encrypted (`BAD_REQUEST`, detail `sealed`; zaun:bot 1.3): a bot cannot write
+   * there. Trying again will not help; answer ephemerally or elsewhere.
+   */
+  isEncryptedChannel(): boolean {
+    return this.code === 'BAD_REQUEST' && this.detail === 'sealed';
   }
 
   /** From the WIT `host-error`. */

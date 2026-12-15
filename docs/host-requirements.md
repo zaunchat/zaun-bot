@@ -37,6 +37,7 @@ per major version that grows additively:
 | `zaun:bot@1.0.0` | zaun-host 0.9.0 | `channels` (section 12) |
 | `zaun:bot@1.1.0` | zaun-host 0.10.0 | roles, voice moderation, AutoMod, invitations, attachments, search, … (section 13) |
 | `zaun:bot@1.2.0` | nothing (the export is optional; a host after 0.11.0 calls it) | the `event-members` export: each event's members, handed over (section 14) |
+| `zaun:bot@1.3.0` | a zaun-host with encrypted channels (ADR-0023) | `channels.encrypted`, `channels.create-encrypted`; metadata-only delivery in encrypted channels (section 15) |
 
 The rest of this section is the 0.x history, which hosts keep running unchanged.
 
@@ -462,3 +463,39 @@ A host that knows 1.2.0 (zaun-host after 0.11.0):
 An older host never looks for the export and calls `on-event`; the SDKs then fill their member
 cache from events and fetches as before ([members](members.md)).
 
+## 15. zaun:bot 1.3.0: encrypted channels
+
+ADR-0023 and specification §8.18 in zaun-community. 1.3.0 adds two functions to `channels`,
+both gated `@since(version = 1.3.0)`; no type or function of 1.2.0 changes (`channel` cannot
+gain an `encrypted` field within 1.x, hence a function). A bot that imports neither keeps its
+older minimum world. A TypeScript bot imports the whole world, so one built with `@zaun/bot`
+0.10.0 needs a host that runs 1.3.0.
+
+A host that implements 1.3.0:
+
+- **links the new functions.** `channels.encrypted(channel-id)` answers the channel's
+  `encrypted` flag from the bot's `sync.snapshot` (absent is `false`), `NOT_FOUND` for a channel
+  the bot cannot see. `channels.create-encrypted(channel)` is `channel.create` with
+  `encrypted: true`, otherwise exactly as `create` (`BAD_REQUEST`, field `encrypted`, for a kind
+  other than `text` or `announcement`). A hosted bot is never added to the channel's MLS group
+  (the engine refuses such a commit); creating the channel does not make it a member of one.
+- **delivers metadata only in encrypted channels.** `message-created` and `message-updated` carry
+  `content: ""`, no `embeds` and no `components`, and `message-update.before` is `none`, whatever
+  the bot's `message_content` grant. The rest of the message stays as for any member: author,
+  timestamps, flags, `reply-to`, `mentions`, attachment records, interaction metadata. The
+  `sealed` ciphertext is never handed to a hosted bot (no WIT type carries it).
+  `messages.history`, `messages.get`, `messages.pins` and `search.messages` return messages of
+  an encrypted channel the same way (search finds none: sealed messages are not indexed).
+  `on-review` is never called for a post or edit there.
+- **refuses posts there.** `messages.send` and `messages.edit` in an encrypted channel answer
+  `host-error { code: "BAD_REQUEST", detail: some("sealed") }`, the engine's
+  `BAD_REQUEST{field: "sealed"}`, mapped as every `BAD_REQUEST` is. So does an interaction
+  response or follow-up that would create or edit a message in the channel; ephemeral responses
+  (and the runtime's own ephemeral defer at 2.5 s) are not posted in the channel and work as
+  elsewhere. The SDKs recognise this refusal (`is_encrypted_channel`, `isEncryptedChannel`).
+- System messages the host writes for the bot's own actions (the "pinned a message" notice)
+  carry no text and are allowed, as for members.
+
+Attachment bytes in an encrypted channel are the uploader's ciphertext; `attachments.download`
+and `read` hand over bytes the bot cannot decrypt. A host may refuse them there instead; the
+SDKs do not depend on either answer.

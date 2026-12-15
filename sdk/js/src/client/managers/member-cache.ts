@@ -9,8 +9,8 @@
  * Bounded by `ClientOptions.cache.members`, trusted for `ClientOptions.cache.memberTtl` ms.
  */
 
-import type * as wit from 'zaun:bot/types@1.2.0';
-import type { MemberSummary } from 'zaun:bot/event-members@1.2.0';
+import type * as wit from 'zaun:bot/types@1.3.0';
+import type { MemberSummary } from 'zaun:bot/event-members@1.3.0';
 import { Permissions } from '../../permissions.js';
 import * as w from '../../wit.js';
 import { LimitedCollection } from '../limited.js';

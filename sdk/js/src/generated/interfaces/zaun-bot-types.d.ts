@@ -1,4 +1,4 @@
-declare module 'zaun:bot/types@1.2.0' {
+declare module 'zaun:bot/types@1.3.0' {
   /**
    * A Zaun id: base64url without padding (22 characters for 16-byte ids).
    */
@@ -119,7 +119,8 @@ declare module 'zaun:bot/types@1.2.0' {
     deny: Permissions,
   }
   /**
-   * A channel to create (`channel.create`, specification §8.2).
+   * A channel to create (`channel.create`, specification §8.2); an end-to-end encrypted
+   * one with `channels.create-encrypted` (1.3.0).
    */
   export interface NewChannel {
     /**
@@ -640,7 +641,9 @@ declare module 'zaun:bot/types@1.2.0' {
     createdAt: Timestamp,
     editedAt?: Timestamp,
     /**
-     * Empty when the bot lacks `message_content` (unless it is mentioned).
+     * Empty when the bot lacks `message_content` (unless it is mentioned), and always in
+     * an end-to-end encrypted channel (`channels.encrypted`), as are `embeds` and
+     * `components` there.
      */
     content: string,
     embeds: Array<Embed>,
@@ -1265,12 +1268,17 @@ declare module 'zaun:bot/types@1.2.0' {
     tag: 'ready',
     val: Ready,
   }
+  /**
+   * In an end-to-end encrypted channel (`channels.encrypted`) the message carries
+   * metadata only: empty `content`, no embeds or components.
+   */
   export interface EventMessageCreated {
     tag: 'message-created',
     val: MessageEvent,
   }
   /**
-   * `before` needs the message read whole, as the message itself does.
+   * `before` needs the message read whole, as the message itself does; in an encrypted
+   * channel it is `none` and the message carries metadata only.
    */
   export interface EventMessageUpdated {
     tag: 'message-updated',

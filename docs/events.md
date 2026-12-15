@@ -71,6 +71,11 @@ members arrive with empty content, no embeds and no attachments, except messages
 the bot, reply to it, or are in a direct message with it. Every member can see on the bot card
 whether a bot reads all messages.
 
+**Encrypted channels.** In an end-to-end encrypted channel (zaun:bot 1.3) message events carry
+metadata only, with `message_content` too: empty content, no embeds or components, no `before`.
+Check `channel.is_encrypted()` / `channel.isEncrypted()` before treating empty content as
+empty ([encrypted channels](concepts.md#encrypted-channels)).
+
 **Deletions.** A bot holding `message_content` always gets `message.deleted` and
 `messages.bulk_deleted` (`message_delete`, `message_delete_bulk`), whatever its `events`
 say. That includes the host's own bulk deletion when a channel's retention removes messages. A

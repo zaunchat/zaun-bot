@@ -52,6 +52,37 @@ delivered to the bot, except messages that mention it, reply to it, or that it w
 Interactions always arrive whole. A bot with `message_content` always gets message deletions,
 and must drop any content it kept when they arrive ([events](events.md#asking-for-events)).
 
+## Encrypted channels
+
+A text or announcement channel can be created **end-to-end encrypted** (zaun:bot 1.3). Its
+messages are encrypted between the members who may view it; the host stores only ciphertext and
+cannot read them. The setting is fixed when the channel is created.
+
+A bot the host runs is inside the host, so it never holds an encrypted channel's keys, whatever
+it is granted (`message_content` included). In an encrypted channel the bot:
+
+- **sees metadata only.** `message-created` and `message-updated` arrive with empty `content`,
+  no embeds and no components, and no `before`; `history`, `get` and `pins` return the same.
+  The author, time, mentions, reply, attachment ids, reactions and pins stay. Attachment bytes
+  are encrypted by their uploader, so the bot cannot read them either.
+- **cannot write.** `messages.send` and `messages.edit` there are refused with `BAD_REQUEST`,
+  detail `sealed` (`HostError::is_encrypted_channel()` in Rust, `isEncryptedChannel()` in
+  TypeScript), as is an interaction response or follow-up that would post in the channel.
+  Ephemeral responses go to the invoker only, so they still work.
+- **is never asked to review.** The host cannot read the posts, so `on-review` is not called for
+  them.
+- **can still manage the channel**: rename it, move it, change its overrides, delete it, pin and
+  react.
+
+Ask whether a channel is encrypted with `channels.encrypted(channel-id)` (`channel.is_encrypted()`
+in Rust, `channel.isEncrypted()` in TypeScript); a bot that reads or answers messages should check
+it before treating empty content as empty. A bot with `MANAGE_CHANNELS` creates one with
+`channels.create-encrypted` (`NewChannel::create_encrypted()`, `channels.create({ …, encrypted:
+true })`).
+
+A bot that must read an encrypted channel has to be an [external bot](#external-bots): a client
+that holds keys like any member.
+
 ## Transparency: the bot card
 
 Every member can open any bot's **card**: name, publisher, version, signed or not, state, its
@@ -75,4 +106,5 @@ survive in [storage](storage-timers-http.md), not in struct fields.
 
 A client that joined over SimpleX can be marked a bot by the owner (`bot.register`) and then
 uses the same commands and interactions. It is slower (every exchange crosses SimpleX) and is
-not sandboxed by the host, but the protocol is identical.
+not sandboxed by the host, but the protocol is identical. Unlike a bot the host runs, it holds
+the keys of the [encrypted channels](#encrypted-channels) it may view, like any member.
