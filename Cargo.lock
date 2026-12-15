@@ -1597,8 +1597,8 @@ dependencies = [
 
 [[package]]
 name = "zaun-community-protocol"
-version = "0.8.0"
-source = "git+https://github.com/zaunchat/zaun-community?rev=7151d0f854a0bb7012644d0ba9d405afc7d82821#7151d0f854a0bb7012644d0ba9d405afc7d82821"
+version = "0.13.0"
+source = "git+https://github.com/zaunchat/zaun-community?rev=3ee4da5d105ffae69f74ab4121a1ac538976e5cc#3ee4da5d105ffae69f74ab4121a1ac538976e5cc"
 dependencies = [
  "aes-gcm",
  "base64",
@@ -1618,8 +1618,8 @@ dependencies = [
 
 [[package]]
 name = "zaun-registry"
-version = "0.1.3"
-source = "git+https://github.com/zaunchat/zaun-registry?rev=9a568bf536bf3bbc093121d0a004339ac67c43ff#9a568bf536bf3bbc093121d0a004339ac67c43ff"
+version = "0.1.4"
+source = "git+https://github.com/zaunchat/zaun-registry?rev=353ef08a2977798088d6f0180e388a329b32eca4#353ef08a2977798088d6f0180e388a329b32eca4"
 dependencies = [
  "icu_normalizer",
  "icu_properties",
